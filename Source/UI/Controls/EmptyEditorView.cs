@@ -64,6 +64,7 @@ internal sealed partial class EmptyEditorView : ContentControl
 
 	private async void OpenFolderClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
 	{
+		Focus();
 		if (_editorContext is null) return;
 		var topLevel = TopLevel.GetTopLevel(this);
 		if (topLevel is null || !topLevel.StorageProvider.CanPickFolder) return;
@@ -76,7 +77,6 @@ internal sealed partial class EmptyEditorView : ContentControl
 		if (folders.Count == 0 || !folders[0].Path.IsFile) return;
 
 		_editorContext.ProjectManager.OpenProject(folders[0].Path.LocalPath);
-		Focus();
 	}
 
 	private static Control Hint(string keys, string description)

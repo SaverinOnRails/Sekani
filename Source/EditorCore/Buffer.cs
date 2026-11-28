@@ -35,16 +35,16 @@ internal readonly record struct PieceDescriptor(PieceBuffer Buffer, int Start, i
 	public int Length => End - Start;
 }
 
-internal interface ITextEdit;
-internal readonly record struct TextInsertionEdit(int Offset, PieceDescriptor InsertedPiece) : ITextEdit;
+internal union TextEdit(TextInsertionEdit, TextDeletionEdit);
+internal readonly record struct TextInsertionEdit(int Offset, PieceDescriptor InsertedPiece);
 
 //The list of Pieces here MUST all be joined end to end, pointing to one contiguous slice of the text
-internal readonly record struct TextDeletionEdit(int Offset, IReadOnlyList<PieceDescriptor> DeletedPieces) : ITextEdit;
+internal readonly record struct TextDeletionEdit(int Offset, IReadOnlyList<PieceDescriptor> DeletedPieces);
 
 
 internal sealed class EditTransaction(SelectionSet selectionsBefore)
 {
-	public List<ITextEdit> TextEdits { get; } = [];
+	public List<TextEdit> TextEdits { get; } = [];
 	public SelectionSet SelectionsBefore = selectionsBefore;
 	public SelectionSet SelectionsAfter { get; set; } = selectionsBefore;
 
@@ -563,10 +563,15 @@ internal class PieceTable
 			for (int i = transaction.TextEdits.Count - 1; i >= 0; i--)
 			{
 				var edit = transaction.TextEdits[i];
-				if (edit is TextInsertionEdit insertion)
-					Delete(insertion.Offset, insertion.InsertedPiece.Length);
-				else if (edit is TextDeletionEdit deletion)
-					Reinsert(deletion.Offset, deletion.DeletedPieces);
+				switch (edit)
+				{
+					case TextInsertionEdit insertion:
+						Delete(insertion.Offset, insertion.InsertedPiece.Length);
+						break;
+					case TextDeletionEdit deletion:
+						Reinsert(deletion.Offset, deletion.DeletedPieces);
+						break;
+				}
 			}
 			selections = transaction.SelectionsBefore;
 		}
@@ -588,10 +593,15 @@ internal class PieceTable
 			for (int i = 0; i < transaction.TextEdits.Count; i++)
 			{
 				var edit = transaction.TextEdits[i];
-				if (edit is TextInsertionEdit insertion)
-					Reinsert(insertion.Offset, [insertion.InsertedPiece]);
-				else if (edit is TextDeletionEdit deletion)
-					Delete(deletion.Offset, deletion.DeletedPieces.Sum(p => p.Length));
+				switch (edit)
+				{
+					case TextInsertionEdit insertion:
+						Reinsert(insertion.Offset, [insertion.InsertedPiece]);
+						break;
+					case TextDeletionEdit deletion:
+						Delete(deletion.Offset, deletion.DeletedPieces.Sum(p => p.Length));
+						break;
+				}
 			}
 			range = transaction.SelectionsAfter;
 		}
@@ -811,8 +821,8 @@ internal class PieceTable
 
 	private void DeleteNode(PieceNode z)
 	{
-		PieceNode x; 
-		PieceNode y; 
+		PieceNode x;
+		PieceNode y;
 
 		if (z.Left == NULL_NODE)
 		{

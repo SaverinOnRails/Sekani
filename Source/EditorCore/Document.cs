@@ -23,7 +23,7 @@ public sealed class SekaniDocument : IDisposable
 	}
 	private LineCache? _lineCache;
 	private LineCache? _nonWrappingLineCache;
-	private LSPClient? _languageServer;
+	private static LSPClient _lspClient;
 	private TreeSitterClient? _treeSitterClient;
 	private bool _disposed;
 
@@ -101,6 +101,12 @@ public sealed class SekaniDocument : IDisposable
 			_treeSitterClient.ParseBuffer("");
 		}
 		SubscribeToEvents();
+	}
+
+	//Hard code this for now
+	static SekaniDocument()
+	{
+		_lspClient = new("/home/noble/Projects/Sekani", "omnisharp", "-lsp");
 	}
 
 	public void Dispose()
