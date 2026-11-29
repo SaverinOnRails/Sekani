@@ -723,7 +723,7 @@ internal sealed partial class EditorView : Control
 			Brushes.White);
 
 		var charAdvance = (float)text.WidthIncludingTrailingWhitespace;
-		var lineHeight = text.Height * 1.25;
+		var lineHeight = text.Height * 1.15;
 		var tabSize = 4;
 		_editorMetrics = new(charAdvance, lineHeight, tabSize);
 	}

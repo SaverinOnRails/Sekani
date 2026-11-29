@@ -144,6 +144,7 @@ public sealed class SekaniDocument : IDisposable
 			_treeSitterClient = new(_pieceTable.Slice, Path.GetExtension(filePath).TrimStart('.'));
 			_treeSitterClient.ParseBuffer(string.Concat(_pieceTable.OriginalBuffer));
 		}
+		_lspClient.OpenTextDocument(filePath, buffer);
 		SubscribeToEvents();
 	}
 

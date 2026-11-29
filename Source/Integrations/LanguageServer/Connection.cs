@@ -45,8 +45,12 @@ internal sealed class LSPConnection : IDisposable
 		return _jsonRpc.InvokeWithParameterObjectAsync<TResult>(method, param, ctx);
 	}
 
-	public Task SendNotificationAsync<TParam>(string target, TParam param, CancellationToken ctx = default)
+	public Task SendNotificationAsync<TParam>(string target, TParam param)
 	{
 		return _jsonRpc.NotifyWithParameterObjectAsync(target, param);
+	}
+
+	public Task SendNotificationAsync(string target) {
+		return _jsonRpc.NotifyAsync(target);
 	}
 }
