@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace Sekani.Integrations.LanguageServer;
@@ -9,6 +10,12 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(InitializedNotificationParams))]
 [JsonSerializable(typeof(InitializeResult))]
 [JsonSerializable(typeof(DidOpenTextDocumentParams))]
+[JsonSerializable(typeof(DidChangeTextDocumentParam))]
+[JsonSerializable(typeof(VersionedTextDocumentIdentifier))]
+[JsonSerializable(typeof(TextDocumentIdentifier))]
+[JsonSerializable(typeof(RegistrationParams))]
+[JsonSerializable(typeof(TextDocumentRegistrationOptions))]
+[JsonSerializable(typeof(TextDocumentChangeRegistrationOptions))]
 internal partial class LspJsonContext : JsonSerializerContext;
 
 internal record InitializeParams
@@ -61,6 +68,9 @@ internal static class LSPMethod
 	public const string Shutdown = "shutdown";
 	public const string Exit = "exit";
 	public const string DidOpen = "textDocument/didOpen";
+	public const string DidChange = "textDocument/didChange";
+	public const string RegisterCapability = "client/registerCapability";
+	public const string UnregisterCapability = "client/unregister/Capability";
 }
 
 internal enum MessageType
@@ -107,7 +117,7 @@ internal record SaveOptions
 {
 	public bool? IncludeText { get; set; }
 }
-internal enum TextDocumentSyncKind
+public enum TextDocumentSyncKind
 {
 	None = 0,
 	Full = 1,
@@ -133,4 +143,92 @@ internal record TextDocumentItem
 internal record DidOpenTextDocumentParams
 {
 	public TextDocumentItem? TextDocument { get; set; }
+}
+
+internal record DidChangeTextDocumentParam
+{
+	public VersionedTextDocumentIdentifier? TextDocument { get; set; }
+	public List<TextDocumentContentChangedEvent>? ContentChanges { get; set; }
+}
+
+internal record TextDocumentIdentifier
+{
+	public Uri? Uri { get; set; }
+}
+
+internal record VersionedTextDocumentIdentifier : TextDocumentIdentifier
+{
+	public int? Version { get; set; }
+}
+
+public union TextDocumentContentChangedEvent(TextDocumentContentChangeRangeEvent, TextDocumentContentChangeFullEvent);
+
+public record TextDocumentContentChangeRangeEvent
+{
+	public required LSPTextRange Range { get; set; }
+
+	public uint? RangeLength { get; set; }
+
+	public required string Text { get; set; }
+}
+
+public record TextDocumentContentChangeFullEvent
+{
+	public required string Text { get; set; }
+}
+
+public record LSPTextRange
+{
+	public Position? Start { get; set; }
+	public Position? End { get; set; }
+}
+
+public record Position
+{
+	public int? Line { get; set; }
+	public int? Character { get; set; }
+}
+
+internal record RegistrationParams
+{
+	public required Registration[] Registrations { get; set; }
+}
+
+internal record Registration
+{
+	public required string Id { get; set; }
+	public required string Method { get; set; }
+	public JsonObject? RegisterOptions { get; set; }
+}
+internal record Registration<T>
+{
+	public required string Id { get; set; }
+	public required T RegisterOptions { get; set; }
+}
+
+internal record UnregistrationParams
+{
+	public required Unregistration[] Unregisterations { get; set; }
+}
+
+internal record Unregistration
+{
+	public required string Id { get; set; }
+	public required string Method { get; set; }
+}
+
+internal record TextDocumentRegistrationOptions
+{
+	public DocumentFilter[]? DocumentSelector { get; set; }
+}
+internal record TextDocumentChangeRegistrationOptions : TextDocumentRegistrationOptions
+{
+	public required TextDocumentSyncKind SyncKind { get; set; }
+}
+
+internal record DocumentFilter
+{
+	public string? Language { get; set; }
+	public string? Scheme { get; set; }
+	public string? Pattern { get; set; }
 }

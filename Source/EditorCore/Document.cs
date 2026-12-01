@@ -106,7 +106,7 @@ public sealed class SekaniDocument : IDisposable
 	//Hard code this for now
 	static SekaniDocument()
 	{
-		_lspClient = new("/home/noble/Projects/Sekani", "omnisharp", "-lsp");
+		_lspClient = new("/home/noble/Projects/Sekani", "omnisharp", " -lsp");
 	}
 
 	public void Dispose()
@@ -176,8 +176,71 @@ public sealed class SekaniDocument : IDisposable
 	private void BufferNetChanged(object? sender, BufferNetChangeData e)
 	{
 		EditTreeSitter(e);
+		//TODO: This does this per cursor when LSP specifies a way to do it per edit so it's kinda slow when we have many cursors
+		EditLspDocument(e);
 	}
 
+	//inform the Language Server of changed to the buffer in memory
+	private void EditLspDocument(BufferNetChangeData e)
+	{
+		if (_filePath is null) return;
+		if (!_lspClient.CanChangeDocument(_filePath, out TextDocumentSyncKind syncKind)) return;
+
+		switch (syncKind)
+		{
+			case TextDocumentSyncKind.Incremental:
+				EditLspDocumentIncremental(e);
+				break;
+			case TextDocumentSyncKind.Full:
+				EditLspDocumentFull();
+				break;
+		}
+	}
+
+	private void EditLspDocumentIncremental(BufferNetChangeData e)
+	{
+		if (_filePath is null) return;
+		var start = GetCoordinate(e.StartOffset);
+		var startPosition = new Position { Line = start.Line, Character = start.Col };
+
+		TextDocumentContentChangedEvent change;
+		if (e.Operation == BufferOperation.Insertion)
+		{
+			change = new TextDocumentContentChangeRangeEvent
+			{
+				Range = new() { Start = startPosition, End = startPosition },
+				Text = GetBufferText(e.StartOffset, e.Length)
+			};
+		}
+		else
+		{
+			var oldEnd = e.OldEndPointBeforeDelete!;
+			change = new TextDocumentContentChangeRangeEvent
+			{
+				Range = new() { Start = startPosition, End = new Position { Line = oldEnd.Line, Character = oldEnd.Col } },
+				Text = ""
+			};
+		}
+		_lspClient.ChangeTextDocument(_filePath, change);
+	}
+
+	private void EditLspDocumentFull()
+	{
+		if (_filePath is null) return;
+		TextDocumentContentChangedEvent change = new TextDocumentContentChangeFullEvent
+		{
+			Text = GetBufferText(0, BufferLength)
+		};
+		_lspClient.ChangeTextDocument(_filePath, change);
+	}
+
+	private string GetBufferText(int offset, int length)
+	{
+		if (length <= 0) return "";
+		var buffer = new char[length];
+		var written = _pieceTable.Slice(offset, length, buffer);
+		return new string(buffer, 0, written);
+	}
 	//inform tree-sitter of changes to the buffer in memory
 	private void EditTreeSitter(BufferNetChangeData e)
 	{

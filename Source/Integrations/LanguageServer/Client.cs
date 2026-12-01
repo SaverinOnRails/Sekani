@@ -1,30 +1,30 @@
-using System.Collections.Concurrent;
+using System.Text.Json;
 using System.Threading.Channels;
 using StreamJsonRpc;
+using Microsoft.Extensions.FileSystemGlobbing;
 
 namespace Sekani.Integrations.LanguageServer;
 
 public class LSPClient
 {
 	private string _workspaceRoot;
-
 	private LSPProcess _process;
-
 	private LSPConnection _connection;
-
 	public bool Active { get; private set; } = false;
-
 	private ServerCapabilities? _serverCapabilities = null;
-
 	private TextDocumentSyncOptions? _resolvedTextDocumentSyncOptions { get; set; }
-
 	private Dictionary<string, int> FileVersion = [];
-
-
 	private readonly Channel<Func<Task>> _notifications =
 			Channel.CreateUnbounded<Func<Task>>(new UnboundedChannelOptions { SingleReader = true });
-
 	private readonly Task _pump;
+	private readonly TaskCompletionSource _firstRegistration = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	private readonly string[] _fileExtensions = ["cs"];
+
+	//Dynamic Registrations
+	private readonly Lock _registrationsLock = new();
+	private List<Registration<TextDocumentRegistrationOptions>> _textDocumentDidOpenDynamicRegistrations = [];
+	private List<Registration<TextDocumentChangeRegistrationOptions>> _textDocumentDidChangeDynamicRegistrations = [];
 
 	public LSPClient(string workspaceRoot, string serverProgram, string serverArguments = "")
 	{
@@ -33,21 +33,56 @@ public class LSPClient
 
 		_connection = _process.Connection;
 		_connection.OnNotification<LogMessageParams>("window/logMessage", OnLogMessage);
+
+		//Requests
+		_connection.OnNotification<RegistrationParams>(LSPMethod.RegisterCapability, OnRegisterCapability);
 		_connection.StartListening();
 		_connection.Disconnected += Disconnected;
 
 		_pump = PumpNotificationsAsync(InitAsync());
+
+	}
+
+	private void OnRegisterCapability(RegistrationParams @params)
+	{
+		lock (_registrationsLock)
+		{
+			for (int i = 0; i < @params.Registrations.Length; i++)
+			{
+				var registration = @params.Registrations[i];
+				if (registration.Method == LSPMethod.DidOpen)
+				{
+					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.TextDocumentRegistrationOptions);
+					_textDocumentDidOpenDynamicRegistrations.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
+				}
+				else if (registration.Method == LSPMethod.DidChange)
+				{
+					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.TextDocumentChangeRegistrationOptions);
+					_textDocumentDidChangeDynamicRegistrations.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
+				}
+			}
+		}
+		_firstRegistration.TrySetResult();
 	}
 
 	private async Task PumpNotificationsAsync(Task init)
 	{
-		await init;
+		try
+		{
+			await init;
+		}
+		catch (Exception e)
+		{
+			Console.WriteLine(e);
+		}
 		if (!Active)
 		{
 			_notifications.Writer.TryComplete();
 			return;
 		}
 
+		//Wait a little for any dynamic registrations before handling initial queued work
+		await Task.WhenAny(_firstRegistration.Task, Task.Delay(TimeSpan.FromSeconds(2)));
 		await foreach (var work in _notifications.Reader.ReadAllAsync())
 		{
 			try
@@ -67,6 +102,65 @@ public class LSPClient
 		Active = false;
 	}
 
+	private bool CanOpenDocument(string path)
+	{
+		lock (_registrationsLock)
+		{
+			foreach (var registration in _textDocumentDidOpenDynamicRegistrations)
+			{
+				//TODO: Scheme Matching
+				var filters = registration.RegisterOptions.DocumentSelector;
+				if (filters is null) continue;
+				foreach (var filter in filters)
+				{
+					if (filter.Pattern is null) continue;
+					if (MatchesPattern(filter.Pattern, path))
+					{
+						return true;
+					}
+				}
+			}
+		}
+		var syncOptions = _resolvedTextDocumentSyncOptions;
+		if (syncOptions?.OpenClose is not false &&
+			_fileExtensions.Contains(Path.GetExtension(path).TrimStart('.')))
+		{
+			return true;
+		}
+		return false;
+	}
+
+	public bool CanChangeDocument(string path, out TextDocumentSyncKind syncKind)
+	{
+		syncKind = TextDocumentSyncKind.None;
+		lock (_registrationsLock)
+		{
+			foreach (var registration in _textDocumentDidChangeDynamicRegistrations)
+			{
+				var filters = registration.RegisterOptions.DocumentSelector;
+				if (filters is null) continue;
+				foreach (var filter in filters)
+				{
+					if (filter.Pattern is null) continue;
+					if (MatchesPattern(filter.Pattern, path))
+					{
+						syncKind = registration.RegisterOptions.SyncKind;
+						return true;
+					}
+				}
+			}
+		}
+		var syncOptions = _resolvedTextDocumentSyncOptions;
+		if (syncOptions?.Change is { } change &&
+			change != TextDocumentSyncKind.None &&
+			_fileExtensions.Contains(Path.GetExtension(path).TrimStart('.')))
+		{
+			syncKind = change;
+			return true;
+		}
+		return false;
+	}
+
 	private void OnLogMessage(LogMessageParams @params)
 	{
 		Console.WriteLine(@params.Type);
@@ -78,8 +172,13 @@ public class LSPClient
 		_notifications.Writer.TryWrite(async () =>
 		{
 			ThrowIfNotActive();
-			if (_resolvedTextDocumentSyncOptions is null || _resolvedTextDocumentSyncOptions.OpenClose == false) return;
-			Console.WriteLine("opening file");
+			if (!CanOpenDocument(path))
+			{
+				Console.WriteLine("LSP cannot open this document type");
+				return;
+			}
+			Console.WriteLine("Opening document");
+			if (_resolvedTextDocumentSyncOptions?.OpenClose == false) return;
 			if (FileVersion.ContainsKey(path)) return; //already open
 			FileVersion[path] = 1;
 			var param = new DidOpenTextDocumentParams()
@@ -96,6 +195,31 @@ public class LSPClient
 		});
 	}
 
+	public void ChangeTextDocument(string path, TextDocumentContentChangedEvent change)
+	{
+		_notifications.Writer.TryWrite(async () =>
+		{
+			ThrowIfNotActive();
+			if (!FileVersion.ContainsKey(path))
+			{
+				Console.WriteLine("Trying to edit a document that has not been opened");
+				return;
+			}
+			FileVersion[path]++;
+			var param = new DidChangeTextDocumentParam()
+			{
+				TextDocument = new()
+				{
+					Uri = new Uri(path),
+					Version = FileVersion[path],
+				},
+				ContentChanges = [change]
+			};
+			await _connection.SendNotificationAsync(LSPMethod.DidChange, param);
+		});
+	}
+
+
 	private void ThrowIfNotActive()
 	{
 		if (!Active) throw new LspServerNotActiveException();
@@ -107,7 +231,16 @@ public class LSPClient
 		{
 			ProcessId = Environment.ProcessId,
 			ClientInfo = new ClientInfo { Name = "Sekani" },
-			Capabilities = new ClientCapabilities(),
+			Capabilities = new ClientCapabilities()
+			{
+				TextDocument = new()
+				{
+					Synchronization = new()
+					{
+						DynamicRegistration = true,
+					}
+				}
+			},
 			WorkspaceFolders = [new WorkspaceFolder { Uri = new Uri(_workspaceRoot), Name = Path.GetFileName(_workspaceRoot) }]
 		};
 
@@ -115,7 +248,6 @@ public class LSPClient
 		if (result is not null)
 		{
 			_serverCapabilities = result.Capabilities;
-			 
 			//Only support utf-16 for positions
 			if (result.Capabilities.PositionEncodingKind is not null && result.Capabilities.PositionEncodingKind != "utf-16")
 			{
@@ -124,14 +256,24 @@ public class LSPClient
 				return;
 			}
 			ResolveTextDocumentSyncOption(result.Capabilities.TextDocumentSync);
-			await _connection.SendNotificationAsync(LSPMethod.Initialized);
+			await _connection.SendNotificationAsync(LSPMethod.Initialized, new InitializedNotificationParams());
 			Active = true;
 		}
 	}
 
-	private void ResolveTextDocumentSyncOption(TextDocumentSync? textDocumentSync)
+
+	private static bool MatchesPattern(string pattern, string relativePath) =>
+		new Matcher(StringComparison.OrdinalIgnoreCase)
+			.AddInclude(pattern)
+			.Match(relativePath)
+			.HasMatches;
+
+	private bool ResolveTextDocumentSyncOption(TextDocumentSync? textDocumentSync)
 	{
-		if (textDocumentSync is null) return;
+		if (textDocumentSync is null)
+		{
+			return false;
+		}
 		if (textDocumentSync.Value is TextDocumentSyncKind kind)
 		{
 			if (kind is TextDocumentSyncKind.None)
@@ -147,6 +289,7 @@ public class LSPClient
 		{
 			_resolvedTextDocumentSyncOptions = opts;
 		}
+		return true;
 	}
 }
 public class LspServerNotActiveException : Exception;

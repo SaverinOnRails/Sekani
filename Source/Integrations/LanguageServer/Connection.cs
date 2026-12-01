@@ -30,6 +30,17 @@ internal sealed class LSPConnection : IDisposable
 		_jsonRpc.AddLocalRpcMethod(handler.Method, handler.Target,
 			new JsonRpcMethodAttribute(method) { UseSingleObjectParameterDeserialization = true });
 
+	public void OnRequest<TParams, TResult>(
+		string method,
+		Func<TParams, Task<TResult>> handler) =>
+		_jsonRpc.AddLocalRpcMethod(
+			handler.Method,
+			handler.Target,
+			new JsonRpcMethodAttribute(method)
+			{
+				UseSingleObjectParameterDeserialization = true
+			});
+
 	public void StartListening()
 	{
 		_jsonRpc.StartListening();
@@ -50,7 +61,8 @@ internal sealed class LSPConnection : IDisposable
 		return _jsonRpc.NotifyWithParameterObjectAsync(target, param);
 	}
 
-	public Task SendNotificationAsync(string target) {
+	public Task SendNotificationAsync(string target)
+	{
 		return _jsonRpc.NotifyAsync(target);
 	}
 }
