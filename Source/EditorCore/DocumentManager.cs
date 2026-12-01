@@ -28,6 +28,7 @@ public class DocumentManager
 	{
 		var view = _documentViews.FirstOrDefault(p => p.Document.FilePath == path);
 		if (view is null) return;
+		view.Close();
 		_documentViews.Remove(view);
 
 		if (_context.ActiveDocumentView == view)
@@ -80,5 +81,10 @@ public class DocumentView
 	public DocumentView(SekaniDocument document)
 	{
 		Document = document;
+	}
+
+	public void Close()
+	{
+		Document.Close();
 	}
 }

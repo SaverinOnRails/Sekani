@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Threading.Channels;
 using StreamJsonRpc;
 using Microsoft.Extensions.FileSystemGlobbing;
+using System.Collections.Concurrent;
 
 namespace Sekani.Integrations.LanguageServer;
 
@@ -26,6 +27,8 @@ public class LSPClient
 	private List<Registration<TextDocumentRegistrationOptions>> _textDocumentDidOpenDynamicRegistrations = [];
 	private List<Registration<TextDocumentChangeRegistrationOptions>> _textDocumentDidChangeDynamicRegistrations = [];
 
+	//Push Diagnostics
+	private readonly ConcurrentDictionary<Uri, IReadOnlyList<Diagnostic>> _diagnostics = [];
 	public LSPClient(string workspaceRoot, string serverProgram, string serverArguments = "")
 	{
 		_workspaceRoot = workspaceRoot;
@@ -36,11 +39,24 @@ public class LSPClient
 
 		//Requests
 		_connection.OnNotification<RegistrationParams>(LSPMethod.RegisterCapability, OnRegisterCapability);
+		_connection.OnNotification<PublishDiagnosticsParams>(LSPMethod.PublishDiagnostics, OnPublishDiagnostics);
 		_connection.StartListening();
 		_connection.Disconnected += Disconnected;
 
 		_pump = PumpNotificationsAsync(InitAsync());
 
+	}
+
+	private void OnPublishDiagnostics(PublishDiagnosticsParams @params)
+	{
+		_diagnostics[@params.Uri] = @params.Diagnostics;
+	}
+
+	public IReadOnlyList<Diagnostic> GetDiagnostics(Uri uri)
+	{
+		return _diagnostics.TryGetValue(uri, out IReadOnlyList<Diagnostic>? diagnostics) && diagnostics is not null
+			? diagnostics
+			: [];
 	}
 
 	private void OnRegisterCapability(RegistrationParams @params)
@@ -177,7 +193,6 @@ public class LSPClient
 				Console.WriteLine("LSP cannot open this document type");
 				return;
 			}
-			Console.WriteLine("Opening document");
 			if (_resolvedTextDocumentSyncOptions?.OpenClose == false) return;
 			if (FileVersion.ContainsKey(path)) return; //already open
 			FileVersion[path] = 1;
@@ -219,6 +234,24 @@ public class LSPClient
 		});
 	}
 
+	public void CloseTextDocument(string path)
+	{
+		_notifications.Writer.TryWrite(async () =>
+		{
+			ThrowIfNotActive();
+			if (!FileVersion.Remove(path)) return; //only close documents we opened
+
+			var param = new DidCloseTextDocumentParams()
+			{
+				TextDocument = new()
+				{
+					Uri = new Uri(path),
+				}
+			};
+			await _connection.SendNotificationAsync(LSPMethod.DidClose, param);
+		});
+	}
+
 
 	private void ThrowIfNotActive()
 	{
@@ -238,6 +271,17 @@ public class LSPClient
 					Synchronization = new()
 					{
 						DynamicRegistration = true,
+					},
+					PublishDiagnostics = new()
+					{
+						RelatedInformation = true,
+						TagSupport = new()
+						{
+							ValueSet = [DiagnosticTag.Unnecessary, DiagnosticTag.Deprecated],
+						},
+						VersionSupport = true,
+						CodeDescriptionSupport = true,
+						DataSupport = true,
 					}
 				}
 			},

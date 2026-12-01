@@ -1,3 +1,5 @@
+using Sekani.Integrations.LanguageServer;
+
 namespace Sekani.EditorCore;
 
 public delegate int GetPosAdvanceDelegate(int offset, int count);

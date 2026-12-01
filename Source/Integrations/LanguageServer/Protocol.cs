@@ -10,7 +10,17 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(InitializedNotificationParams))]
 [JsonSerializable(typeof(InitializeResult))]
 [JsonSerializable(typeof(DidOpenTextDocumentParams))]
+[JsonSerializable(typeof(DidCloseTextDocumentParams))]
 [JsonSerializable(typeof(DidChangeTextDocumentParam))]
+[JsonSerializable(typeof(PublishDiagnosticsParams))]
+[JsonSerializable(typeof(Diagnostic))]
+[JsonSerializable(typeof(LSPTextRange))]
+[JsonSerializable(typeof(Position))]
+[JsonSerializable(typeof(CodeDescription))]
+[JsonSerializable(typeof(DiagnosticRelatedInformation))]
+[JsonSerializable(typeof(Location))]
+[JsonSerializable(typeof(DiagnosticSeverity))]
+[JsonSerializable(typeof(DiagnosticTag))]
 [JsonSerializable(typeof(VersionedTextDocumentIdentifier))]
 [JsonSerializable(typeof(TextDocumentIdentifier))]
 [JsonSerializable(typeof(RegistrationParams))]
@@ -42,6 +52,27 @@ internal record ClientCapabilities
 internal record TextDocumentClientCapabilities
 {
 	public TextDocumentSyncClientCapabilities? Synchronization { get; set; }
+	public PublishDiagnosticsClientCapabilities? PublishDiagnostics { get; set; }
+}
+
+internal record PublishDiagnosticsClientCapabilities
+{
+	public bool? RelatedInformation { get; set; }
+	public DiagnosticTagSupport? TagSupport { get; set; }
+	public bool? VersionSupport { get; set; }
+	public bool? CodeDescriptionSupport { get; set; }
+	public bool? DataSupport { get; set; }
+}
+
+internal record DiagnosticTagSupport
+{
+	public DiagnosticTag[]? ValueSet { get; set; }
+}
+
+public enum DiagnosticTag
+{
+	Unnecessary = 1,
+	Deprecated = 2,
 }
 
 internal record WorkspaceFolder
@@ -68,7 +99,9 @@ internal static class LSPMethod
 	public const string Shutdown = "shutdown";
 	public const string Exit = "exit";
 	public const string DidOpen = "textDocument/didOpen";
+	public const string DidClose = "textDocument/didClose";
 	public const string DidChange = "textDocument/didChange";
+	public const string PublishDiagnostics = "textDocument/publishDiagnostics";
 	public const string RegisterCapability = "client/registerCapability";
 	public const string UnregisterCapability = "client/unregister/Capability";
 }
@@ -145,10 +178,66 @@ internal record DidOpenTextDocumentParams
 	public TextDocumentItem? TextDocument { get; set; }
 }
 
+internal record DidCloseTextDocumentParams
+{
+	public TextDocumentIdentifier? TextDocument { get; set; }
+}
+
 internal record DidChangeTextDocumentParam
 {
 	public VersionedTextDocumentIdentifier? TextDocument { get; set; }
 	public List<TextDocumentContentChangedEvent>? ContentChanges { get; set; }
+}
+
+internal record PublishDiagnosticsParams
+{
+	public required Uri Uri { get; set; }
+	public int? Version { get; set; }
+	public required Diagnostic[] Diagnostics { get; set; }
+}
+
+public record Diagnostic
+{
+	public required LSPTextRange Range { get; set; }
+	public DiagnosticSeverity? Severity { get; set; }
+	public JsonNode? Code { get; set; }
+	public CodeDescription? CodeDescription { get; set; }
+	public string? Source { get; set; }
+	public required string Message { get; set; }
+	public DiagnosticTag[]? Tags { get; set; }
+	public DiagnosticRelatedInformation[]? RelatedInformation { get; set; }
+	public JsonNode? Data { get; set; }
+}
+
+public enum DiagnosticSeverity
+{
+	Error = 1,
+	Warning = 2,
+	Information = 3,
+	Hint = 4,
+}
+
+public record CodeDescription
+{
+	public required Uri Href { get; set; }
+}
+
+public record DiagnosticRelatedInformation
+{
+	public required Location Location { get; set; }
+	public required string Message { get; set; }
+}
+
+public record Location
+{
+	public required Uri Uri { get; set; }
+	public required LSPTextRange Range { get; set; }
+}
+
+public record LSPTextRange
+{
+	public required Position Start { get; set; }
+	public required Position End { get; set; }
 }
 
 internal record TextDocumentIdentifier
@@ -177,16 +266,10 @@ public record TextDocumentContentChangeFullEvent
 	public required string Text { get; set; }
 }
 
-public record LSPTextRange
-{
-	public Position? Start { get; set; }
-	public Position? End { get; set; }
-}
-
 public record Position
 {
-	public int? Line { get; set; }
-	public int? Character { get; set; }
+	public required int Line { get; set; }
+	public required int Character { get; set; }
 }
 
 internal record RegistrationParams

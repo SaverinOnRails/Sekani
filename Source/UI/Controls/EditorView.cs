@@ -12,6 +12,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Sekani.EditorCore;
+using Sekani.Integrations.LanguageServer;
 
 namespace SekaniUI.Controls;
 
@@ -22,7 +23,7 @@ internal sealed partial class EditorView : Control
 	private IEditorContext _editorContext;
 	private Typeface _normalLineNumberFontFace = Typeface.Default;
 	private Typeface _focusedLineNumberTypeFace = Typeface.Default;
-	private readonly double _fontSize = 16.5F;
+	private readonly double _fontSize = 15F;
 	private LineCache _lineCache = null!;
 	private bool HasDocument => DocumentView is not null && _lineCache is not null;
 	private
@@ -763,6 +764,7 @@ internal sealed partial class EditorView : Control
 		DrawCaretFocusBubble(context);
 		DrawHorizontalScrollbar(context);
 		DrawVerticalScrollbar(context);
+		DrawDiagnostics(context);
 
 		// This is a hack to fix the weird bug where EnsureCaretVisible() undershoots for long distances because of newly measured lines
 		// Drawing creates layouts for visible lines. If that changed the visual-line
@@ -778,6 +780,78 @@ internal sealed partial class EditorView : Control
 		_didScrollWithWheel = false;
 	}
 
+	private void DrawDiagnostics(DrawingContext context)
+	{
+		var diagnostics = Document.Diagnostics;
+		//Bugs in the LSP server can crash us so we try catch here
+		try
+		{
+			foreach (var diagnostic in diagnostics)
+			{
+				DrawDiagnosticsCore(context, diagnostic);
+			}
+		}
+		catch { }
+	}
+
+	private void DrawDiagnosticsCore(DrawingContext context, Diagnostic diagnostic)
+	{
+		var lspTextRange = diagnostic.Range;
+		var lower = new Coordinate(lspTextRange.Start.Character, lspTextRange.Start.Line);
+		var higher = new Coordinate(lspTextRange.End.Character, lspTextRange.End.Line);
+
+		var firstLine = lower.Line;
+		var lastLine = higher.Line;
+		var VisibleTextBounds = ComputeVisibleText();
+		firstLine = Math.Max(firstLine, VisibleTextBounds.firstLogicalLine);
+		lastLine = Math.Min(lastLine, VisibleTextBounds.lastPossibleLogicalLine);
+		if (firstLine > lastLine) return;
+		var visualLineSum = _lineCache.VisualLinesPrefixSum(firstLine);
+		for (int i = firstLine; i <= lastLine; i++)
+		{
+			var lineLayout = _lineCache.GetOrCreate(i);
+			if (lineLayout is null) continue;
+			if (i > firstLine)
+				visualLineSum = _lineCache.VisualLinesPrefixSum(i);
+			for (int j = 0; j < _lineCache.VisualLineCountAt(i); j++)
+			{
+				var startAtPixels = EditorArea.Left;
+				// var endOfVisualLine = lineLayout.VisualLines[j].VisualLength;
+				//Get the visual col for the last logical offset on this visual line, adding one since the selection has to consume the column
+				var endOfVisualLine = lineLayout.VisualLines[j].CellCount;
+				var endAtPixels = endOfVisualLine * _editorMetrics.CharAdvance + EditorArea.Left;
+				if (i == lower.Line)
+				{
+					var startVisualCoord = lineLayout.GetVisualCoordinate(lower, _useWideCursor);
+					if (j < startVisualCoord.VisualLine)
+					{
+						visualLineSum++;
+						continue;
+					}
+					if (j == startVisualCoord.VisualLine)
+					{
+						startAtPixels = EditorArea.Left + startVisualCoord.VisualCol * _editorMetrics.CharAdvance;
+					}
+				}
+				if (i == higher.Line)
+				{
+					var endVisualCoord = lineLayout.GetVisualCoordinate(higher, _useWideCursor);
+					if (j > endVisualCoord.VisualLine)
+					{
+						break;
+					}
+					if (j == endVisualCoord.VisualLine)
+					{
+						endAtPixels = endVisualCoord.VisualCol * _editorMetrics.CharAdvance + EditorArea.Left;
+					}
+				}
+				var point = new Point(startAtPixels - DocumentView!.ScrollXOffset, visualLineSum * _editorMetrics.LineHeight - DocumentView.ScrollYOffset);
+				var size = new Size(endAtPixels - startAtPixels, _editorMetrics.LineHeight);
+				context.FillRectangle(new SolidColorBrush(Colors.Red, 0.25), new Rect(point, size));
+				visualLineSum++;
+			}
+		}
+	}
 
 	private void DrawCaretFocusBubble(DrawingContext context)
 	{

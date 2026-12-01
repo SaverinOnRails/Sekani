@@ -37,6 +37,15 @@ public sealed class SekaniDocument : IDisposable
 	private int _preferredVisualColumn = 0;
 	private bool _useTreesitter = true;
 
+	public IReadOnlyList<Diagnostic> Diagnostics
+	{
+		get
+		{
+			if (_filePath is null || _lspClient is null) return [];
+			return _lspClient.GetDiagnostics(new Uri(_filePath));
+		}
+	}
+
 
 	public void SetCursor(Coordinate pos)
 	{
@@ -102,6 +111,7 @@ public sealed class SekaniDocument : IDisposable
 		}
 		SubscribeToEvents();
 	}
+
 
 	//Hard code this for now
 	static SekaniDocument()
@@ -1367,6 +1377,14 @@ public sealed class SekaniDocument : IDisposable
 			ranges.Add(range);
 		}
 		Selections = new(ranges);
+	}
+
+	public void Close()
+	{
+		if (_filePath is not null)
+		{
+			_lspClient.CloseTextDocument(_filePath);
+		}
 	}
 
 }
