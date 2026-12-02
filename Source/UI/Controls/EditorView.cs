@@ -29,6 +29,8 @@ internal sealed partial class EditorView : Control
 	private bool HasDocument => DocumentView is not null && _lineCache is not null;
 	private
 	const float _baseLineNumberWidth = 20;
+	private readonly DispatcherTimer _tooltipTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
+	private Diagnostic? _hoveredDiagnostic;
 
 	private double LineNumberSectDisplayWidth =>
 	  _baseLineNumberWidth +
@@ -136,6 +138,18 @@ internal sealed partial class EditorView : Control
 			Interval = TimeSpan.FromMilliseconds(700)
 		};
 		TimeCaret();
+		TimeTooltip();
+	}
+
+	private void TimeTooltip()
+	{
+		_tooltipTimer.Tick += (_, _) =>
+		{
+			_tooltipTimer.Stop();
+			if (_hoveredDiagnostic is null) return;
+			ToolTip.SetTip(this, _hoveredDiagnostic.Message);
+			ToolTip.SetIsOpen(this, true);
+		};
 	}
 
 	protected override void OnDataContextChanged(EventArgs e)
@@ -1231,8 +1245,40 @@ internal sealed partial class EditorView : Control
 		;
 		TryDoDragSelection(e);
 		TryDoAutoScrollForDragSelection(e);
+
+		TryShowDiagnosticsTooltip(e);
 	}
 
+	private void TryShowDiagnosticsTooltip(PointerEventArgs e)
+	{
+		var pos = MousePosToCursor(e.GetPosition(this));
+		Diagnostic? hovered = null;
+
+		if (pos is not null)
+		{
+			foreach (var d in Document.Diagnostics)
+			{
+				if (pos.Line >= d.Range.Start.Line &&
+					pos.Line <= d.Range.End.Line &&
+					pos.Col >= d.Range.Start.Character &&
+					pos.Col <= d.Range.End.Character)
+				{
+					hovered = d;
+					break;
+				}
+			}
+		}
+
+		if (ReferenceEquals(hovered, _hoveredDiagnostic))
+			return;
+
+		_hoveredDiagnostic = hovered;
+		_tooltipTimer.Stop();
+		ToolTip.SetIsOpen(this, false);
+
+		if (hovered is not null)
+			_tooltipTimer.Start();
+	}
 	private void TryDoAutoScrollForDragSelection(PointerEventArgs e)
 	{
 		if (!_pointerPressedOnCoordinate) return;

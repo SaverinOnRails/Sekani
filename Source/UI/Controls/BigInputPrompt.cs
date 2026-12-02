@@ -155,18 +155,6 @@ public class BigInputPrompt : FocusablePromptControl
 			fileList.ItemsSource = items;
 			return;
 		}
-		// var filtered = await Task.Run(() =>
-		// {
-		// 	var all = Process.ExtractTop(query, items, limit: 30, cutoff: 40).ToList();
-		// 	if (all.Count == 0) return new List<string>();
-
-		// 	var best = all[0].Score;
-		// 	return all
-		// 		.Where(r => r.Score >= Math.Max(50, best - 15))
-		// 		.Take(10)
-		// 		.Select(r => r.Value)
-		// 		.ToList();
-		// });
 		var filtered = items
 			.Where(file => file.Contains(query, StringComparison.OrdinalIgnoreCase))
 			.ToList();
