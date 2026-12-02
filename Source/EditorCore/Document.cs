@@ -26,6 +26,8 @@ public sealed class SekaniDocument : IDisposable
 	private static LSPClient _lspClient;
 	private TreeSitterClient? _treeSitterClient;
 	private bool _disposed;
+	private SynchronizationContext? _uiContext;
+	private bool _lspOpenSent;
 
 	public SelectionSet Selections { get; set; }
 
@@ -136,6 +138,7 @@ public sealed class SekaniDocument : IDisposable
 		if (_fileUri is not null)
 		{
 			_lspClient.DiagnosticsChanged -= OnLspDiagnosticsChanged;
+			_lspClient.Ready -= OnLspReady;
 		}
 
 		_treeSitterClient?.Dispose();
@@ -162,9 +165,24 @@ public sealed class SekaniDocument : IDisposable
 			_treeSitterClient = new(_pieceTable.Slice, Path.GetExtension(filePath).TrimStart('.'));
 			_treeSitterClient.ParseBuffer(string.Concat(_pieceTable.OriginalBuffer));
 		}
+		_uiContext = SynchronizationContext.Current;
 		_lspClient.DiagnosticsChanged += OnLspDiagnosticsChanged;
-		_lspClient.OpenTextDocument(filePath, buffer);
+		_lspClient.Ready += OnLspReady;
+		if (_lspClient.IsReady) OpenLspDocument();
 		SubscribeToEvents();
+	}
+
+	private void OnLspReady()
+	{
+		if (_uiContext is null) OpenLspDocument();
+		else _uiContext.Post(static state => ((SekaniDocument)state!).OpenLspDocument(), this);
+	}
+
+	private void OpenLspDocument()
+	{
+		if (_lspOpenSent || _disposed || _filePath is null) return;
+		_lspOpenSent = true;
+		_lspClient.OpenTextDocument(_filePath, GetBufferText(0, BufferLength));
 	}
 
 	private void OnLspDiagnosticsChanged(Uri uri)
@@ -210,7 +228,7 @@ public sealed class SekaniDocument : IDisposable
 	//inform the Language Server of changed to the buffer in memory
 	private void EditLspDocument(BufferNetChangeData e)
 	{
-		if (_filePath is null) return;
+		if (_filePath is null || !_lspOpenSent) return;
 		if (!_lspClient.CanChangeDocument(_filePath, out TextDocumentSyncKind syncKind)) return;
 
 		switch (syncKind)
@@ -1398,9 +1416,10 @@ public sealed class SekaniDocument : IDisposable
 
 	public void Close()
 	{
-		if (_filePath is not null)
+		if (_filePath is not null && _lspOpenSent)
 		{
 			_lspClient.CloseTextDocument(_filePath);
+			_lspOpenSent = false;
 		}
 	}
 
