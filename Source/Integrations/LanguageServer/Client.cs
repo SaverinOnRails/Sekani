@@ -28,6 +28,7 @@ public class LSPClient
 	private List<Registration<TextDocumentChangeRegistrationOptions>> _textDocumentDidChangeDynamicRegistrations = [];
 
 	//Push Diagnostics
+	public event Action<Uri>? DiagnosticsChanged;
 	private readonly ConcurrentDictionary<Uri, IReadOnlyList<Diagnostic>> _diagnostics = [];
 	public LSPClient(string workspaceRoot, string serverProgram, string serverArguments = "")
 	{
@@ -50,6 +51,7 @@ public class LSPClient
 	private void OnPublishDiagnostics(PublishDiagnosticsParams @params)
 	{
 		_diagnostics[@params.Uri] = @params.Diagnostics;
+		DiagnosticsChanged?.Invoke(@params.Uri);
 	}
 
 	public IReadOnlyList<Diagnostic> GetDiagnostics(Uri uri)

@@ -41,10 +41,12 @@ public sealed class SekaniDocument : IDisposable
 	{
 		get
 		{
-			if (_filePath is null || _lspClient is null) return [];
-			return _lspClient.GetDiagnostics(new Uri(_filePath));
+			if (_fileUri is null || _lspClient is null) return [];
+			return _lspClient.GetDiagnostics(_fileUri);
 		}
 	}
+
+	public event EventHandler? DiagnosticsChanged;
 
 
 	public void SetCursor(Coordinate pos)
@@ -87,6 +89,7 @@ public sealed class SekaniDocument : IDisposable
 	public int GetOffset(Coordinate pos) => _pieceTable.GetOffset(pos);
 	public Coordinate GetCoordinate(int offset) => _pieceTable.GetCoordinate(offset);
 	private string? _filePath = null;
+	private Uri? _fileUri;
 	public string FilePath => _filePath!;
 
 	//piece table stuff;
@@ -130,6 +133,10 @@ public sealed class SekaniDocument : IDisposable
 	{
 		if (_disposed) return;
 		_disposed = true;
+		if (_fileUri is not null)
+		{
+			_lspClient.DiagnosticsChanged -= OnLspDiagnosticsChanged;
+		}
 
 		_treeSitterClient?.Dispose();
 		_treeSitterClient = null;
@@ -144,6 +151,7 @@ public sealed class SekaniDocument : IDisposable
 	public SekaniDocument(string filePath, Clipboard? clipboard = null)
 	{
 		_filePath = filePath;
+		_fileUri = new Uri(filePath);
 		var buffer = File.ReadAllText(filePath);
 		InitialSelection();
 		_pieceTable = new(buffer);
@@ -154,8 +162,17 @@ public sealed class SekaniDocument : IDisposable
 			_treeSitterClient = new(_pieceTable.Slice, Path.GetExtension(filePath).TrimStart('.'));
 			_treeSitterClient.ParseBuffer(string.Concat(_pieceTable.OriginalBuffer));
 		}
+		_lspClient.DiagnosticsChanged += OnLspDiagnosticsChanged;
 		_lspClient.OpenTextDocument(filePath, buffer);
 		SubscribeToEvents();
+	}
+
+	private void OnLspDiagnosticsChanged(Uri uri)
+	{
+		if (_fileUri == uri)
+		{
+			DiagnosticsChanged?.Invoke(this, EventArgs.Empty);
+		}
 	}
 
 	public void BeginTransaction()

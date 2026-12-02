@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -23,7 +24,7 @@ internal sealed partial class EditorView : Control
 	private IEditorContext _editorContext;
 	private Typeface _normalLineNumberFontFace = Typeface.Default;
 	private Typeface _focusedLineNumberTypeFace = Typeface.Default;
-	private readonly double _fontSize = 15F;
+	private readonly double _fontSize = 15.6F;
 	private LineCache _lineCache = null!;
 	private bool HasDocument => DocumentView is not null && _lineCache is not null;
 	private
@@ -33,12 +34,16 @@ internal sealed partial class EditorView : Control
 	  _baseLineNumberWidth +
 	  Math.Max(0, Math.Max(Document.LineCount.ToString().Length - 1, 7)) * _editorMetrics.CharAdvance;
 
-	private bool _drawLineNumbers = true;
+	private bool _drawLineNumbers = false;
 
 	private bool _smoothScroll = true;
 	private bool _useRelativeLineNumber = false;
 	private double LineNumberSectWidth =>
 	  _drawLineNumbers ? LineNumberSectDisplayWidth : 0;
+	private bool _drawDiagnosticGutter = true;
+	private double DiagnosticGutterWidth =>
+	  _drawDiagnosticGutter ? Math.Ceiling(_editorMetrics.CharAdvance * 2) : 0;
+	private double GutterWidth => DiagnosticGutterWidth + LineNumberSectWidth;
 	private bool _didScrollWithWheel;
 	private CursorStyle _cursorStyle
 	{
@@ -104,10 +109,19 @@ internal sealed partial class EditorView : Control
 	private TimeSpan _lastSmoothScrollFrameTime;
 	private int _visualLineTreeVersion;
 	private bool _retryCaretVisibilityAfterMeasure;
+	private int _diagnosticRedrawQueued;
+
+	private Rect DiagnosticGutterRect =>
+	  new(
+		new Point(0, 0),
+		new Size(
+		  DiagnosticGutterWidth,
+		  EditorArea.Height
+		));
 
 	private Rect LineNumbersSectRect =>
 	  new(
-		new Point(0, 0),
+		new Point(DiagnosticGutterWidth, 0),
 		new Size(
 		  LineNumberSectWidth,
 		  EditorArea.Height
@@ -639,6 +653,10 @@ internal sealed partial class EditorView : Control
 		}
 		if (e.Property == DocumentViewProperty)
 		{
+			if (e.OldValue is DocumentView oldView)
+			{
+				oldView.Document.DiagnosticsChanged -= DocumentDiagnosticsChanged;
+			}
 			if (e.OldValue is DocumentView && _lineCache is not null)
 			{
 				_lineCache.VisualLineTreeUpdated -= LineCacheVisualLineTreeUpdated;
@@ -646,6 +664,7 @@ internal sealed partial class EditorView : Control
 			_isSmoothScrolling = false;
 			if (e.NewValue is DocumentView newView)
 			{
+				newView.Document.DiagnosticsChanged += DocumentDiagnosticsChanged;
 				bool canReuseCache = newView.LineCache is not null &&
 									 newView.LineCache.WordWrap == _softWordWrap &&
 									 newView.LineCache.TabSize == _editorMetrics.TabSize;
@@ -745,9 +764,9 @@ internal sealed partial class EditorView : Control
 	//Bounds of the actual textarea
 	public Rect EditorArea =>
 	  new(
-		new Point(_editorHorizontalMargin + LineNumberSectWidth, 0),
+		new Point(_editorHorizontalMargin + GutterWidth, 0),
 		new Size(
-		  Bounds.Width - 2 * _editorHorizontalMargin - _scrollBarDimension - LineNumberSectWidth,
+		  Bounds.Width - 2 * _editorHorizontalMargin - _scrollBarDimension - GutterWidth,
 		  Bounds.Height - _scrollBarDimension));
 
 	public override void Render(DrawingContext context)
@@ -759,6 +778,7 @@ internal sealed partial class EditorView : Control
 		DrawMainRectangle(context);
 		DrawText(context, visibleTextBounds);
 		DrawLineNumbers(context, visibleTextBounds);
+		DrawDiagnosticGutter(context, visibleTextBounds);
 		DrawSelection(context);
 		DrawCursor(context);
 		DrawCaretFocusBubble(context);
@@ -796,6 +816,7 @@ internal sealed partial class EditorView : Control
 
 	private void DrawDiagnosticsCore(DrawingContext context, Diagnostic diagnostic)
 	{
+		if (diagnostic.Severity == DiagnosticSeverity.Hint) return;
 		var lspTextRange = diagnostic.Range;
 		var lower = new Coordinate(lspTextRange.Start.Character, lspTextRange.Start.Line);
 		var higher = new Coordinate(lspTextRange.End.Character, lspTextRange.End.Line);
@@ -816,8 +837,6 @@ internal sealed partial class EditorView : Control
 			for (int j = 0; j < _lineCache.VisualLineCountAt(i); j++)
 			{
 				var startAtPixels = EditorArea.Left;
-				// var endOfVisualLine = lineLayout.VisualLines[j].VisualLength;
-				//Get the visual col for the last logical offset on this visual line, adding one since the selection has to consume the column
 				var endOfVisualLine = lineLayout.VisualLines[j].CellCount;
 				var endAtPixels = endOfVisualLine * _editorMetrics.CharAdvance + EditorArea.Left;
 				if (i == lower.Line)
@@ -846,13 +865,96 @@ internal sealed partial class EditorView : Control
 					}
 				}
 				var point = new Point(startAtPixels - DocumentView!.ScrollXOffset, visualLineSum * _editorMetrics.LineHeight - DocumentView.ScrollYOffset);
-				var size = new Size(endAtPixels - startAtPixels, _editorMetrics.LineHeight);
-				context.FillRectangle(new SolidColorBrush(Colors.Red, 0.25), new Rect(point, size));
+				var width = endAtPixels - startAtPixels;
+				// var size = new Size(endAtPixels - startAtPixels, _editorMetrics.LineHeight);
+				// context.FillRectangle(new SolidColorBrush(Colors.Red, 0.25), new Rect(point, size));
+				DrawDiagnosticSquiggle(context, point, point.WithX(point.X + width), diagnostic.Severity);
 				visualLineSum++;
 			}
 		}
 	}
 
+	private void DrawDiagnosticSquiggle(DrawingContext context, Point startPoint, Point endPoint, DiagnosticSeverity? severity)
+	{
+		startPoint = startPoint.WithY(startPoint.Y + _editorMetrics.LineHeight);
+		endPoint = endPoint.WithY(endPoint.Y + _editorMetrics.LineHeight);
+		var startX = startPoint.X;
+		var endX = endPoint.X;
+		var totalWidth = endX - startX;
+		if (totalWidth <= 0)
+			return;
+		var baseWaveWidth = _editorMetrics.CharAdvance * 0.5;
+		var baseAmplitude = _editorMetrics.LineHeight * 0.12;
+		var seed = HashCode.Combine((int)startX, (int)startPoint.Y, (int)endX);
+		var rng = new Random(seed);
+		var geometry = new StreamGeometry();
+		using var ctx = geometry.Open();
+		ctx.BeginFigure(startPoint, false);
+		var x = startX;
+		var up = true;
+		var baseY = startPoint.Y;
+		while (x < endX)
+		{
+			var stepWidth = baseWaveWidth * (0.8 + rng.NextDouble() * 0.5);
+			var amplitude = baseAmplitude * (0.7 + rng.NextDouble() * 0.6);
+			var nextX = Math.Min(x + stepWidth, endX);
+			var midX = (x + nextX) / 2;
+			var peakY = baseY + (up ? -amplitude : amplitude);
+			ctx.QuadraticBezierTo(new Point(midX, peakY), new Point(nextX, baseY));
+			x = nextX;
+			up = !up;
+		}
+		ctx.EndFigure(false);
+		var pen = new Pen(GetDiagnosticBrush(severity), 1.2, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+		context.DrawGeometry(null, pen, geometry);
+	}
+
+	private static IBrush GetDiagnosticBrush(DiagnosticSeverity? severity) => (severity ?? DiagnosticSeverity.Error) switch
+	{
+		DiagnosticSeverity.Error => Brushes.Red,
+		DiagnosticSeverity.Information => Brushes.SkyBlue,
+		_ => Brushes.Yellow,
+	};
+
+	private void DrawDiagnosticGutter(DrawingContext context, VisibleTextBounds visibleTextBounds)
+	{
+		if (!_drawDiagnosticGutter || DiagnosticGutterWidth == 0) return;
+		var diagnostics = Document.Diagnostics;
+		if (diagnostics.Count == 0) return;
+
+		var firstLine = visibleTextBounds.firstLogicalLine;
+		var lastLine = Math.Min(visibleTextBounds.lastPossibleLogicalLine, Document.LineCount - 1);
+		if (firstLine > lastLine) return;
+
+		Dictionary<int, DiagnosticSeverity>? mostSevereByLine = null;
+		foreach (var diagnostic in diagnostics)
+		{
+			var severity = diagnostic.Severity ?? DiagnosticSeverity.Error;
+			if (severity == DiagnosticSeverity.Hint) continue;
+			var line = diagnostic.Range.Start.Line;
+			if (line < firstLine || line > lastLine) continue;
+			mostSevereByLine ??= [];
+			if (!mostSevereByLine.TryGetValue(line, out var existing) || severity < existing)
+				mostSevereByLine[line] = severity;
+		}
+		if (mostSevereByLine is null) return;
+
+		using var clip = context.PushClip(DiagnosticGutterRect);
+		var radius = Math.Max(2, Math.Min(DiagnosticGutterWidth, _editorMetrics.LineHeight) * 0.2);
+		var centerX = DiagnosticGutterRect.Center.X;
+		var visualLine = 0;
+		for (int i = firstLine; i <= lastLine; i++)
+		{
+			var lineLayout = _lineCache.GetOrCreate(i);
+			if (lineLayout is null) continue;
+			if (mostSevereByLine.TryGetValue(i, out var severity))
+			{
+				var centerY = visualLine * _editorMetrics.LineHeight - visibleTextBounds.pixelOffset + _editorMetrics.LineHeight / 2;
+				context.DrawEllipse(GetDiagnosticBrush(severity), null, new Point(centerX, centerY), radius, radius);
+			}
+			visualLine += lineLayout.VisualLines.Count;
+		}
+	}
 	private void DrawCaretFocusBubble(DrawingContext context)
 	{
 		if (!_shouldDrawCaretFocusBubble)
@@ -1003,7 +1105,7 @@ internal sealed partial class EditorView : Control
 			  _fontSize,
 			  i == Document.PrimaryCursorPosition.Line ? _focusedLineNumberBrush : _lineNumberBrush
 			);
-			var x = LineNumberSectWidth - ft.Width - 5;
+			var x = LineNumbersSectRect.Right - ft.Width - 5;
 			var point = new Point(
 			  x,
 			  visualLine * _editorMetrics.LineHeight - visibleTextBounds.pixelOffset);
@@ -1329,6 +1431,18 @@ internal sealed partial class EditorView : Control
 
 	private void Redraw() => InvalidateVisual();
 
+	private void DocumentDiagnosticsChanged(object? sender, EventArgs e)
+	{
+		if (Interlocked.Exchange(ref _diagnosticRedrawQueued, 1) != 0)
+			return;
+
+		Dispatcher.UIThread.Post(() =>
+		{
+			Interlocked.Exchange(ref _diagnosticRedrawQueued, 0);
+			InvalidateVisual();
+		}, DispatcherPriority.Render);
+	}
+
 
 	protected override void OnPointerReleased(PointerReleasedEventArgs e)
 	{
@@ -1402,6 +1516,7 @@ internal sealed partial class EditorView : Control
 		var caretPos = Document.PrimaryCursorPosition;
 		var relativeCaretVisualLine = _lineCache.GetOrCreate(caretPos.Line)?.GetVisualCoordinate(caretPos).VisualLine;
 		Rect? hintRectangle = null;
+		var unnecessaryTags = Document.Diagnostics.Where(p => p.Tags.Contains(DiagnosticTag.Unnecessary));
 		using (var clip = context.PushClip(EditorArea))
 		{
 			for (int i = logicalLineToBeginCount; i <= visibleTextBounds.lastPossibleLogicalLine; i++)
