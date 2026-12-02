@@ -95,6 +95,7 @@ public class LSPClient
 		}
 		if (!Active)
 		{
+			Console.WriteLine("LSP SERVER NOT ACTIVE");
 			_notifications.Writer.TryComplete();
 			return;
 		}

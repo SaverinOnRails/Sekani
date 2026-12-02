@@ -1,5 +1,6 @@
 namespace Sekani.Integrations.LanguageServer;
 
+using System.Diagnostics.CodeAnalysis;
 using StreamJsonRpc;
 
 internal sealed class LSPConnection : IDisposable
@@ -21,6 +22,8 @@ internal sealed class LSPConnection : IDisposable
 		Disconnected.Invoke(this, e);
 	}
 
+	[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Using the Json source generator.")]
+	[UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Using the Json source generator.")]
 	private static SystemTextJsonFormatter CreateFormatter() => new()
 	{
 		JsonSerializerOptions = LspJsonContext.Default.Options
@@ -53,14 +56,13 @@ internal sealed class LSPConnection : IDisposable
 
 	public Task<TResult> SendRequestAsync<TParam, TResult>(string method, TParam param, CancellationToken ctx = default)
 	{
-		return _jsonRpc.InvokeWithParameterObjectAsync<TResult>(method, param, ctx);
+		return _jsonRpc.InvokeWithParameterObjectAsync<TResult>(method, NamedArgs.Create(param), ctx);
 	}
 
 	public Task SendNotificationAsync<TParam>(string target, TParam param)
 	{
-		return _jsonRpc.NotifyWithParameterObjectAsync(target, param);
+		return _jsonRpc.NotifyWithParameterObjectAsync(target, NamedArgs.Create(param));
 	}
-
 	public Task SendNotificationAsync(string target)
 	{
 		return _jsonRpc.NotifyAsync(target);
