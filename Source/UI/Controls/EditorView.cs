@@ -24,13 +24,18 @@ internal sealed partial class EditorView : Control
 	private IEditorContext _editorContext;
 	private Typeface _normalLineNumberFontFace = Typeface.Default;
 	private Typeface _focusedLineNumberTypeFace = Typeface.Default;
-	private readonly double _fontSize = 15.6F;
+	private readonly double _fontSize = 16.0F;
 	private LineCache _lineCache = null!;
 	private bool HasDocument => DocumentView is not null && _lineCache is not null;
 	private
 	const float _baseLineNumberWidth = 20;
 	private readonly DispatcherTimer _tooltipTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
-	private Diagnostic? _hoveredDiagnostic;
+	private List<Diagnostic> _hoveredDiagnostics = [];
+	private static readonly IBrush TooltipBackground = new SolidColorBrush(Color.Parse("#131922"), 0.9);
+	private static readonly IBrush TooltipBorder = new SolidColorBrush(Colors.White, 0.08);
+	private static readonly IBrush TooltipSeparator = new SolidColorBrush(Colors.White, 0.06);
+	private static readonly IBrush TooltipText = Brush.Parse("#F3E6D5");
+	private static readonly IBrush TooltipMutedText = new SolidColorBrush(Color.Parse("#F3E6D5"), 0.5);
 
 	private double LineNumberSectDisplayWidth =>
 	  _baseLineNumberWidth +
@@ -146,10 +151,83 @@ internal sealed partial class EditorView : Control
 		_tooltipTimer.Tick += (_, _) =>
 		{
 			_tooltipTimer.Stop();
-			if (_hoveredDiagnostic is null) return;
-			ToolTip.SetTip(this, _hoveredDiagnostic.Message);
+			if (_hoveredDiagnostics.Count == 0 || IsPointerInteracting) return;
+			ToolTip.SetTip(this, CreateDiagnosticsTooltip(_hoveredDiagnostics));
 			ToolTip.SetIsOpen(this, true);
 		};
+	}
+
+	private bool IsPointerInteracting =>
+		_pointerPressedOnCoordinate || _pointerPressedOnHorizontalScrollbar || _pointerPressedOnVerticalScrollbar;
+
+	private void HideDiagnosticsTooltip()
+	{
+		_tooltipTimer.Stop();
+		_hoveredDiagnostics = [];
+		ToolTip.SetIsOpen(this, false);
+		ToolTip.SetTip(this, null);
+	}
+
+	private ToolTip CreateDiagnosticsTooltip(IReadOnlyList<Diagnostic> diagnostics)
+	{
+		var stack = new StackPanel { Spacing = 0 };
+		for (int i = 0; i < diagnostics.Count; i++)
+		{
+			if (i > 0)
+				stack.Children.Add(new Border { Height = 1, Background = TooltipSeparator, Margin = new Thickness(0, 6) });
+			stack.Children.Add(CreateDiagnosticTooltipEntry(diagnostics[i]));
+		}
+		var severity = diagnostics.Min(d => d.Severity ?? DiagnosticSeverity.Error);
+		return new ToolTip
+		{
+			Content = new Border
+			{
+				BorderBrush = GetDiagnosticBrush(severity),
+				BorderThickness = new Thickness(2, 0, 0, 0),
+				Padding = new Thickness(10, 8, 12, 8),
+				Child = stack,
+			},
+			Background = TooltipBackground,
+			BorderBrush = TooltipBorder,
+			BorderThickness = new Thickness(1),
+			CornerRadius = new CornerRadius(4),
+			Padding = new Thickness(0),
+			MaxWidth = 560,
+		};
+	}
+
+	private Control CreateDiagnosticTooltipEntry(Diagnostic diagnostic)
+	{
+		var severity = diagnostic.Severity ?? DiagnosticSeverity.Error;
+		var header = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
+		header.Children.Add(new TextBlock
+		{
+			Text = severity.ToString(),
+			Foreground = GetDiagnosticBrush(severity),
+			FontFamily = _editorFontFace.FontFamily,
+			FontSize = 12,
+		});
+		var origin = string.Join(" ", new[] { diagnostic.Source, diagnostic.Code?.ToString() }.Where(p => !string.IsNullOrEmpty(p)));
+		if (origin.Length > 0)
+		{
+			header.Children.Add(new TextBlock
+			{
+				Text = origin,
+				Foreground = TooltipMutedText,
+				FontFamily = _editorFontFace.FontFamily,
+				FontSize = 14,
+			});
+		}
+		var message = new TextBlock
+		{
+			Text = diagnostic.Message,
+			Foreground = TooltipText,
+			FontFamily = _editorFontFace.FontFamily,
+			FontSize = 17,
+			TextWrapping = TextWrapping.Wrap,
+			Margin = new Thickness(0, 4, 0, 0),
+		};
+		return new StackPanel { Children = { header, message } };
 	}
 
 	protected override void OnDataContextChanged(EventArgs e)
@@ -289,6 +367,7 @@ internal sealed partial class EditorView : Control
 	protected override void OnKeyDown(KeyEventArgs e)
 	{
 		base.OnKeyDown(e);
+		HideDiagnosticsTooltip();
 		if (!HasDocument) return;
 		HandleKeyInput(e);
 	}
@@ -737,7 +816,7 @@ internal sealed partial class EditorView : Control
 	}
 	private void SetEditorMetrics()
 	{
-		_editorFontFace = new Typeface("Jetbrains Mono", FontStyle.Italic);
+		_editorFontFace = new Typeface("Cascadia Code", FontStyle.Italic);
 		_normalLineNumberFontFace = new Typeface(
 		_editorFontFace.FontFamily,
 		_editorFontFace.Style,
@@ -1045,7 +1124,6 @@ internal sealed partial class EditorView : Control
 			{
 				var startAtPixels = EditorArea.Left;
 				// var endOfVisualLine = lineLayout.VisualLines[j].VisualLength;
-				//Get the visual col for the last logical offset on this visual line, adding one since the selection has to consume the column
 				var endOfVisualLine = lineLayout.VisualLines[j].CellCount;
 				var endAtPixels = endOfVisualLine * _editorMetrics.CharAdvance + EditorArea.Left;
 				if (i == lower.Line)
@@ -1148,6 +1226,7 @@ internal sealed partial class EditorView : Control
 
 	protected override void OnPointerPressed(PointerPressedEventArgs e)
 	{
+		HideDiagnosticsTooltip();
 		if (!HasDocument) return;
 		Focus();
 		StopSmoothScroll();
@@ -1251,34 +1330,52 @@ internal sealed partial class EditorView : Control
 
 	private void TryShowDiagnosticsTooltip(PointerEventArgs e)
 	{
-		var pos = MousePosToCursor(e.GetPosition(this));
-		Diagnostic? hovered = null;
+		var point = e.GetPosition(this);
+		if (IsPointerInteracting || !EditorArea.Contains(point))
+		{
+			HideDiagnosticsTooltip();
+			return;
+		}
 
+		var pos = MousePosToCursor(point);
+		List<Diagnostic> hovered = [];
 		if (pos is not null)
 		{
-			foreach (var d in Document.Diagnostics)
+			foreach (var diagnostic in Document.Diagnostics)
 			{
-				if (pos.Line >= d.Range.Start.Line &&
-					pos.Line <= d.Range.End.Line &&
-					pos.Col >= d.Range.Start.Character &&
-					pos.Col <= d.Range.End.Character)
-				{
-					hovered = d;
-					break;
-				}
+				if (diagnostic.Severity == DiagnosticSeverity.Hint) continue;
+				if (ContainsPosition(diagnostic.Range, pos)) hovered.Add(diagnostic);
 			}
 		}
 
-		if (ReferenceEquals(hovered, _hoveredDiagnostic))
+		if (hovered.Count == _hoveredDiagnostics.Count && hovered.SequenceEqual(_hoveredDiagnostics, ReferenceEqualityComparer.Instance))
 			return;
 
-		_hoveredDiagnostic = hovered;
-		_tooltipTimer.Stop();
-		ToolTip.SetIsOpen(this, false);
-
-		if (hovered is not null)
-			_tooltipTimer.Start();
+		HideDiagnosticsTooltip();
+		if (hovered.Count == 0) return;
+		_hoveredDiagnostics = hovered;
+		_tooltipTimer.Start();
 	}
+
+	private static bool ContainsPosition(LSPTextRange range, Coordinate pos)
+	{
+		var start = (range.Start.Line, range.Start.Character);
+		var end = (range.End.Line, range.End.Character);
+		var point = (pos.Line, pos.Col);
+		if (Compare(point, start) < 0) return false;
+		if (Compare(start, end) == 0) return Compare(point, start) == 0;
+		return Compare(point, end) < 0;
+
+		static int Compare((int Line, int Col) a, (int Line, int Col) b) =>
+			a.Line != b.Line ? a.Line.CompareTo(b.Line) : a.Col.CompareTo(b.Col);
+	}
+
+	protected override void OnPointerExited(PointerEventArgs e)
+	{
+		base.OnPointerExited(e);
+		HideDiagnosticsTooltip();
+	}
+
 	private void TryDoAutoScrollForDragSelection(PointerEventArgs e)
 	{
 		if (!_pointerPressedOnCoordinate) return;
@@ -1485,6 +1582,7 @@ internal sealed partial class EditorView : Control
 		Dispatcher.UIThread.Post(() =>
 		{
 			Interlocked.Exchange(ref _diagnosticRedrawQueued, 0);
+			HideDiagnosticsTooltip();
 			InvalidateVisual();
 		}, DispatcherPriority.Render);
 	}
@@ -1508,6 +1606,7 @@ internal sealed partial class EditorView : Control
 	protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
 	{
 		base.OnPointerWheelChanged(e);
+		HideDiagnosticsTooltip();
 		if (!HasDocument) return;
 		StopSmoothScroll();
 		if (!_canScrollY)
