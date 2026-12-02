@@ -19,9 +19,6 @@ public class LSPClient
 			Channel.CreateUnbounded<Func<Task>>(new UnboundedChannelOptions { SingleReader = true });
 	private readonly Task _pump;
 	private readonly TaskCompletionSource _firstRegistration = new(TaskCreationOptions.RunContinuationsAsynchronously);
-	private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
-	public bool IsReady => _ready.Task.IsCompleted;
-	public event Action? Ready;
 
 	private readonly string[] _fileExtensions = ["cs"];
 
@@ -104,8 +101,6 @@ public class LSPClient
 
 		//Wait a little for any dynamic registrations before handling initial queued work
 		await Task.WhenAny(_firstRegistration.Task, Task.Delay(TimeSpan.FromSeconds(2)));
-		_ready.TrySetResult();
-		Ready?.Invoke();
 		await foreach (var work in _notifications.Reader.ReadAllAsync())
 		{
 			try
