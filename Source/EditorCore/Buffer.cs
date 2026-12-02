@@ -175,6 +175,7 @@ internal class PieceTable
 	private readonly List<int> _addBufferLineStarts = [0];
 	private bool _replayingHistory = false;
 	private LineEnding _defaultLineEnding = LineEnding.LF;
+	public LineEnding DefaultLineEnding => _defaultLineEnding;
 
 	private EditTransaction? _activeTransaction = null;
 

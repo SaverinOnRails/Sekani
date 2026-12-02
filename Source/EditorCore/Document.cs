@@ -27,7 +27,29 @@ public sealed class SekaniDocument : IDisposable
 	private TreeSitterClient? _treeSitterClient;
 	private bool _disposed;
 
-	public SelectionSet Selections { get; set; }
+	private SelectionSet _selections;
+	public SelectionSet Selections
+	{
+		get => _selections;
+		set
+		{
+			_selections = value;
+			SelectionsChanged?.Invoke(this, EventArgs.Empty);
+		}
+	}
+	public event EventHandler? SelectionsChanged;
+
+	public bool IsModified { get; private set; }
+	public event EventHandler? ModifiedChanged;
+
+	public LineEnding LineEnding => _pieceTable.DefaultLineEnding;
+
+	private void SetModified(bool modified)
+	{
+		if (IsModified == modified) return;
+		IsModified = modified;
+		ModifiedChanged?.Invoke(this, EventArgs.Empty);
+	}
 
 
 	public Range PrimaryCursorRange => Selections.Ranges[Selections.PrimaryIndex];
@@ -202,6 +224,7 @@ public sealed class SekaniDocument : IDisposable
 
 	private void BufferNetChanged(object? sender, BufferNetChangeData e)
 	{
+		SetModified(true);
 		EditTreeSitter(e);
 		//TODO: This does this per cursor when LSP specifies a way to do it per edit so it's kinda slow when we have many cursors
 		EditLspDocument(e);
@@ -736,6 +759,7 @@ public sealed class SekaniDocument : IDisposable
 		if (_filePath is null) return;
 		var text = _pieceTable.Print();
 		File.WriteAllText(_filePath, text);
+		SetModified(false);
 	}
 
 	public void PlaceCursorBeforeSelection()
