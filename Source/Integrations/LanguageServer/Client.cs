@@ -19,6 +19,7 @@ public class LSPClient
 			Channel.CreateUnbounded<Func<Task>>(new UnboundedChannelOptions { SingleReader = true });
 	private readonly Task _pump;
 	private readonly TaskCompletionSource _firstRegistration = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	private static readonly ConcurrentDictionary<string, Matcher> Matchers = new();
 
 	private readonly string[] _fileExtensions = ["cs"];
 
@@ -33,7 +34,7 @@ public class LSPClient
 	public LSPClient(string workspaceRoot, string serverProgram, string serverArguments = "")
 	{
 		_workspaceRoot = workspaceRoot;
-		_process = new(serverProgram, serverArguments);
+		_process = new(serverProgram, serverArguments, workspaceRoot);
 
 		_connection = _process.Connection;
 		_connection.OnNotification<LogMessageParams>("window/logMessage", OnLogMessage);
@@ -309,12 +310,11 @@ public class LSPClient
 	}
 
 
-	private static bool MatchesPattern(string pattern, string relativePath) =>
-		new Matcher(StringComparison.OrdinalIgnoreCase)
-			.AddInclude(pattern)
-			.Match(relativePath)
-			.HasMatches;
-
+	private static bool MatchesPattern(string pattern, string path)
+	{
+		var matcher = Matchers.GetOrAdd(pattern, p => new Matcher(StringComparison.OrdinalIgnoreCase).AddInclude(p));
+		return matcher.Match(Path.GetPathRoot(path)!, path).HasMatches;
+	}
 	private bool ResolveTextDocumentSyncOption(TextDocumentSync? textDocumentSync)
 	{
 		if (textDocumentSync is null)

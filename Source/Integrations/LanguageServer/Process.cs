@@ -6,7 +6,7 @@ internal class LSPProcess : IDisposable
 	private readonly Process _process;
 	internal LSPConnection Connection;
 
-	public LSPProcess(string program, string arguments = "")
+	public LSPProcess(string program, string arguments = "", string workspaceRoot = "")
 	{
 		_process = new Process
 		{
@@ -15,6 +15,7 @@ internal class LSPProcess : IDisposable
 				FileName = program,
 				Arguments = arguments,
 				UseShellExecute = false,
+				WorkingDirectory = workspaceRoot,
 				RedirectStandardInput = true,
 				RedirectStandardOutput = true,
 				RedirectStandardError = false,
