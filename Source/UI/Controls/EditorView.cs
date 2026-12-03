@@ -44,7 +44,7 @@ internal sealed partial class EditorView : Control
 	private bool _drawLineNumbers = true;
 
 	private bool _smoothScroll = true;
-	private bool _useRelativeLineNumber = false;
+	private bool _useRelativeLineNumber = true;
 	private double LineNumberSectWidth =>
 	  _drawLineNumbers ? LineNumberSectDisplayWidth : 0;
 	private bool _drawDiagnosticGutter = true;

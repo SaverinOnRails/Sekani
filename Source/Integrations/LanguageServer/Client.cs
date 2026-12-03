@@ -27,10 +27,16 @@ public class LSPClient
 	private readonly Lock _registrationsLock = new();
 	private List<Registration<TextDocumentRegistrationOptions>> _textDocumentDidOpenDynamicRegistrations = [];
 	private List<Registration<TextDocumentChangeRegistrationOptions>> _textDocumentDidChangeDynamicRegistrations = [];
+	private List<Registration<CompletionRegistrationOptions>> _completionDynamicRegistrations = [];
+
 
 	//Push Diagnostics
 	public event Action<Uri>? DiagnosticsChanged;
 	private readonly ConcurrentDictionary<Uri, IReadOnlyList<Diagnostic>> _diagnostics = [];
+
+	//Completions
+	public event Action<Uri>? CompletionsChanged;
+	private readonly ConcurrentDictionary<Uri, IReadOnlyList<CompletionItem>> _completions = [];
 	public LSPClient(string workspaceRoot, string serverProgram, string serverArguments = "")
 	{
 		_workspaceRoot = workspaceRoot;
@@ -79,9 +85,20 @@ public class LSPClient
 					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.TextDocumentChangeRegistrationOptions);
 					_textDocumentDidChangeDynamicRegistrations.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
 				}
+				else if (registration.Method == LSPMethod.Completion)
+				{
+					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.CompletionRegistrationOptions);
+					_completionDynamicRegistrations.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
+				}
 			}
 		}
 		_firstRegistration.TrySetResult();
+	}
+
+	//TODO
+	private void OnDeregisterCapability(RegistrationParams @params)
+	{
+
 	}
 
 	private async Task PumpNotificationsAsync(Task init)
@@ -122,6 +139,84 @@ public class LSPClient
 		Active = false;
 	}
 
+	public void RequestCompletionsIfPossible(string path, string character, Position cursor)
+	{
+		bool isWordChar = char.IsLetterOrDigit(character[^1]) || character[^1] == '_';
+		lock (_registrationsLock)
+		{
+			foreach (var registration in _completionDynamicRegistrations)
+			{
+				var filters = registration.RegisterOptions.DocumentSelector;
+				if (filters is null) continue;
+				foreach (var filter in filters)
+				{
+					if (filter.Pattern is null) continue;
+					if (MatchesPattern(filter.Pattern, path))
+					{
+						var triggerCharacters = registration.RegisterOptions.TriggerCharacters ?? [];
+						if (isWordChar || triggerCharacters.Contains(character))
+						{
+							RequestCompletions(path, character, cursor, isWordChar ? CompletionTriggerKind.Invoked : CompletionTriggerKind.TriggerCharacter);
+						}
+					}
+				}
+			}
+		}
+		var extension = string.IsNullOrEmpty(path)
+			? string.Empty
+			: Path.GetExtension(path).TrimStart('.');
+		bool isTriggerChar = _serverCapabilities?.CompletionProvider?.TriggerCharacters?.Contains(character) == true;
+		bool isSupportedFile = !string.IsNullOrEmpty(extension) &&
+			_fileExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+		if (_serverCapabilities is not null && isSupportedFile && (isTriggerChar || isWordChar))
+		{
+			RequestCompletions(path, character, cursor, isWordChar ? CompletionTriggerKind.Invoked : CompletionTriggerKind.TriggerCharacter);
+		}
+	}
+
+	private CancellationTokenSource? _completionCts;
+
+	private void RequestCompletions(string path, string trigger, Position cursor, CompletionTriggerKind triggerKind)
+	{
+		var uri = new Uri(path);
+		var @params = new CompletionParams
+		{
+			TextDocument = new() { Uri = uri },
+			Position = cursor,
+			Context = new()
+			{
+				TriggerKind = triggerKind,
+				TriggerCharacter = triggerKind == CompletionTriggerKind.TriggerCharacter ? trigger : null,
+			}
+		};
+
+		var cts = new CancellationTokenSource();
+		Interlocked.Exchange(ref _completionCts, cts)?.Cancel();
+
+		_notifications.Writer.TryWrite(async () =>
+		{
+			ThrowIfNotActive();
+			if (cts.IsCancellationRequested) return;
+
+			var result = await _connection.SendRequestAsync<CompletionParams, CompletionResult>(
+				LSPMethod.Completion,
+				@params,
+				cts.Token);
+			CompletionItem[]? items = result switch
+			{
+				CompletionItem[] list => list,
+				CompletionList list => list.Items,
+				_ => null
+			};
+
+			if (items is not null)
+			{
+				_completions[uri] = items;
+				CompletionsChanged?.Invoke(uri);
+			}
+			if (cts.IsCancellationRequested || result is null) return;
+		});
+	}
 	private bool CanOpenDocument(string path)
 	{
 		lock (_registrationsLock)
@@ -276,6 +371,7 @@ public class LSPClient
 					{
 						DynamicRegistration = true,
 					},
+
 					PublishDiagnostics = new()
 					{
 						RelatedInformation = true,
@@ -286,6 +382,29 @@ public class LSPClient
 						VersionSupport = true,
 						CodeDescriptionSupport = true,
 						DataSupport = true,
+					},
+					Completion = new()
+					{
+						DynamicRegistration = true,
+						ContextSupport = true,
+						CompletionItem = new()
+						{
+							SnippetSupport = false,
+							CommitCharactersSupport = false,
+							DocumentationFormat = ["plaintext"],
+							DeprecatedSupport = false,
+							PreselectSupport = false,
+							TagSupport = null,
+							InsertReplaceSupport = true,
+							ResolveSupport = null,
+							InsertTextModeSupport = null,
+							LabelDetailsSupport = false,
+						},
+						CompletionItemKind = new()
+						{
+							ValueSet = [CompletionItemKind.Text, CompletionItemKind.Method, CompletionItemKind.Function, CompletionItemKind.Constructor, CompletionItemKind.Field, CompletionItemKind.Variable],
+						},
+						CompletionList = null,
 					}
 				}
 			},
@@ -297,9 +416,9 @@ public class LSPClient
 		{
 			_serverCapabilities = result.Capabilities;
 			//Only support utf-16 for positions
-			if (result.Capabilities.PositionEncodingKind is not null && result.Capabilities.PositionEncodingKind != "utf-16")
+			if (result.Capabilities.PositionEncoding is not null && result.Capabilities.PositionEncoding != "utf-16")
 			{
-				Console.WriteLine($"Unsupported position encoding kind from server : {result.Capabilities.PositionEncodingKind}");
+				Console.WriteLine($"Unsupported position encoding kind from server : {result.Capabilities.PositionEncoding}");
 				Active = false;
 				return;
 			}

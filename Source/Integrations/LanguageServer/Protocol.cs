@@ -26,6 +26,38 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(RegistrationParams))]
 [JsonSerializable(typeof(TextDocumentRegistrationOptions))]
 [JsonSerializable(typeof(TextDocumentChangeRegistrationOptions))]
+[JsonSerializable(typeof(CompletionClientCapabilities))]
+[JsonSerializable(typeof(CompletionItemClientCapabilities))]
+[JsonSerializable(typeof(CompletionItemTagSupport))]
+[JsonSerializable(typeof(CompletionItemResolveSupport))]
+[JsonSerializable(typeof(InsertTextModeSupport))]
+[JsonSerializable(typeof(CompletionItemKindSupport))]
+[JsonSerializable(typeof(CompletionListClientCapabilities))]
+[JsonSerializable(typeof(CompletionItemTag))]
+[JsonSerializable(typeof(InsertTextMode))]
+[JsonSerializable(typeof(CompletionItemKind))]
+[JsonSerializable(typeof(IWorkDoneProgressOptions))]
+[JsonSerializable(typeof(CompletionOptions))]
+[JsonSerializable(typeof(CompletionItemOptions))]
+[JsonSerializable(typeof(CompletionRegistrationOptions))]
+[JsonSerializable(typeof(CompletionList))]
+[JsonSerializable(typeof(CompletionItemDefaults))]
+[JsonSerializable(typeof(InsertReplaceRange))]
+[JsonSerializable(typeof(CompletionItemEditRange))]
+[JsonSerializable(typeof(InsertTextFormat))]
+[JsonSerializable(typeof(CompletionItem))]
+[JsonSerializable(typeof(CompletionItemLabelDetails))]
+[JsonSerializable(typeof(CompletionItemDocumentation))]
+[JsonSerializable(typeof(CompletionItemTextEdit))]
+[JsonSerializable(typeof(TextEdit))]
+[JsonSerializable(typeof(InsertReplaceEdit))]
+[JsonSerializable(typeof(MarkupContent))]
+[JsonSerializable(typeof(Command))]
+[JsonSerializable(typeof(ProgressToken))]
+[JsonSerializable(typeof(CompletionTriggerKind))]
+[JsonSerializable(typeof(CompletionContext))]
+[JsonSerializable(typeof(CompletionParams))]
+[JsonSerializable(typeof(CompletionResult))]
 internal partial class LspJsonContext : JsonSerializerContext;
 
 internal record InitializeParams
@@ -53,6 +85,7 @@ internal record TextDocumentClientCapabilities
 {
 	public TextDocumentSyncClientCapabilities? Synchronization { get; set; }
 	public PublishDiagnosticsClientCapabilities? PublishDiagnostics { get; set; }
+	public CompletionClientCapabilities? Completion { get; set; }
 }
 
 internal record PublishDiagnosticsClientCapabilities
@@ -101,9 +134,10 @@ internal static class LSPMethod
 	public const string DidOpen = "textDocument/didOpen";
 	public const string DidClose = "textDocument/didClose";
 	public const string DidChange = "textDocument/didChange";
+	public const string Completion = "textDocument/completion";
 	public const string PublishDiagnostics = "textDocument/publishDiagnostics";
 	public const string RegisterCapability = "client/registerCapability";
-	public const string UnregisterCapability = "client/unregister/Capability";
+	public const string UnregisterCapability = "client/unregisterCapability";
 }
 
 internal enum MessageType
@@ -127,12 +161,17 @@ internal record InitializeResult
 	public ServerInfo? ServerInfo { get; set; }
 }
 
+
 internal union TextDocumentSync(TextDocumentSyncOptions, TextDocumentSyncKind);
+
+internal union CompletionResult(CompletionItem[], CompletionList);
 
 internal record ServerCapabilities
 {
-	public string? PositionEncodingKind { get; set; }
+	public string? PositionEncoding { get; set; }
 	public TextDocumentSync? TextDocumentSync { get; set; }
+	public CompletionOptions? CompletionProvider { get; set; }
+
 }
 
 internal union MaybeBool<T>(bool, T);
@@ -250,6 +289,7 @@ internal record VersionedTextDocumentIdentifier : TextDocumentIdentifier
 	public int? Version { get; set; }
 }
 
+[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
 public union TextDocumentContentChangedEvent(TextDocumentContentChangeRangeEvent, TextDocumentContentChangeFullEvent);
 
 public record TextDocumentContentChangeRangeEvent
@@ -300,7 +340,11 @@ internal record Unregistration
 	public required string Method { get; set; }
 }
 
-internal record TextDocumentRegistrationOptions
+internal interface ITextDocumentRegistrationOptions
+{
+	public DocumentFilter[]? DocumentSelector { get; set; }
+}
+internal record TextDocumentRegistrationOptions : ITextDocumentRegistrationOptions
 {
 	public DocumentFilter[]? DocumentSelector { get; set; }
 }
@@ -314,4 +358,255 @@ internal record DocumentFilter
 	public string? Language { get; set; }
 	public string? Scheme { get; set; }
 	public string? Pattern { get; set; }
+}
+
+internal record CompletionClientCapabilities
+{
+	public bool? DynamicRegistration { get; set; }
+	public CompletionItemClientCapabilities? CompletionItem { get; set; }
+	public CompletionItemKindSupport? CompletionItemKind { get; set; }
+	public bool? ContextSupport { get; set; }
+	public InsertTextMode? InsertTextMode { get; set; }
+	public CompletionListClientCapabilities? CompletionList { get; set; }
+}
+
+internal record CompletionItemClientCapabilities
+{
+	public bool? SnippetSupport { get; set; }
+	public bool? CommitCharactersSupport { get; set; }
+	public string[]? DocumentationFormat { get; set; }
+	public bool? DeprecatedSupport { get; set; }
+	public bool? PreselectSupport { get; set; }
+	public CompletionItemTagSupport? TagSupport { get; set; }
+	public bool? InsertReplaceSupport { get; set; }
+	public CompletionItemResolveSupport? ResolveSupport { get; set; }
+	public InsertTextModeSupport? InsertTextModeSupport { get; set; }
+	public bool? LabelDetailsSupport { get; set; }
+}
+
+internal record CompletionItemTagSupport
+{
+	public required CompletionItemTag[] ValueSet { get; set; }
+}
+
+internal record CompletionItemResolveSupport
+{
+	public required string[] Properties { get; set; }
+}
+
+internal record InsertTextModeSupport
+{
+	public required InsertTextMode[] ValueSet { get; set; }
+}
+
+internal record CompletionItemKindSupport
+{
+	public CompletionItemKind[]? ValueSet { get; set; }
+}
+
+internal record CompletionListClientCapabilities
+{
+	public string[]? ItemDefaults { get; set; }
+}
+
+internal static class MarkupKind
+{
+	public const string PlainText = "plaintext";
+	public const string Markdown = "markdown";
+}
+
+internal enum CompletionItemTag
+{
+	Deprecated = 1,
+}
+
+internal enum InsertTextMode
+{
+	AsIs = 1,
+	AdjustIndentation = 2,
+}
+
+internal enum CompletionItemKind
+{
+	Text = 1,
+	Method = 2,
+	Function = 3,
+	Constructor = 4,
+	Field = 5,
+	Variable = 6,
+	Class = 7,
+	Interface = 8,
+	Module = 9,
+	Property = 10,
+	Unit = 11,
+	Value = 12,
+	Enum = 13,
+	Keyword = 14,
+	Snippet = 15,
+	Color = 16,
+	File = 17,
+	Reference = 18,
+	Folder = 19,
+	EnumMember = 20,
+	Constant = 21,
+	Struct = 22,
+	Event = 23,
+	Operator = 24,
+	TypeParameter = 25,
+}
+
+internal interface IWorkDoneProgressOptions
+{
+	public bool? WorkDoneProgress { get; set; }
+}
+
+internal record CompletionOptions : IWorkDoneProgressOptions
+{
+	public string[]? TriggerCharacters { get; set; }
+	public string[]? AllCommitCharacters { get; set; }
+	public bool? ResolveProvider { get; set; }
+	public CompletionItemOptions? CompletionItem { get; set; }
+	public bool? WorkDoneProgress { get; set; }
+}
+
+internal record CompletionItemOptions
+{
+	public bool? LabelDetailsSupport { get; set; }
+}
+
+internal record CompletionRegistrationOptions : CompletionOptions, ITextDocumentRegistrationOptions
+{
+	public DocumentFilter[]? DocumentSelector { get; set; }
+}
+
+internal record CompletionList
+{
+	public required bool IsIncomplete { get; set; }
+	public CompletionItemDefaults? ItemDefaults { get; set; }
+	public required CompletionItem[] Items { get; set; }
+}
+
+internal record CompletionItemDefaults
+{
+	public string[]? CommitCharacters { get; set; }
+	public CompletionItemEditRange? EditRange { get; set; }
+	public InsertTextFormat? InsertTextFormat { get; set; }
+	public InsertTextMode? InsertTextMode { get; set; }
+	public JsonNode? Data { get; set; }
+}
+
+[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
+internal union CompletionItemEditRange(LSPTextRange, InsertReplaceRange);
+
+internal record InsertReplaceRange
+{
+	public required LSPTextRange Insert { get; set; }
+	public required LSPTextRange Replace { get; set; }
+}
+
+internal enum InsertTextFormat
+{
+	PlainText = 1,
+	Snippet = 2,
+}
+
+internal union CompletionItemDocumentation(string, MarkupContent);
+
+[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
+internal union CompletionItemTextEdit(TextEdit, InsertReplaceEdit);
+
+internal record CompletionItem
+{
+	public required string Label { get; set; }
+	public CompletionItemLabelDetails? LabelDetails { get; set; }
+	public CompletionItemKind? Kind { get; set; }
+	public CompletionItemTag[]? Tags { get; set; }
+	public string? Detail { get; set; }
+	public CompletionItemDocumentation? Documentation { get; set; }
+	public bool? Deprecated { get; set; }
+	public bool? Preselect { get; set; }
+	public string? SortText { get; set; }
+	public string? FilterText { get; set; }
+	public string? InsertText { get; set; }
+	public InsertTextFormat? InsertTextFormat { get; set; }
+	public InsertTextMode? InsertTextMode { get; set; }
+	public CompletionItemTextEdit? TextEdit { get; set; }
+	public string? TextEditText { get; set; }
+	public TextEdit[]? AdditionalTextEdits { get; set; }
+	public string[]? CommitCharacters { get; set; }
+	public Command? Command { get; set; }
+	public JsonNode? Data { get; set; }
+}
+
+internal record CompletionItemLabelDetails
+{
+	public string? Detail { get; set; }
+	public string? Description { get; set; }
+}
+
+internal record TextEdit
+{
+	public required LSPTextRange Range { get; set; }
+	public required string NewText { get; set; }
+}
+
+internal record InsertReplaceEdit
+{
+	public required string NewText { get; set; }
+	public required LSPTextRange Insert { get; set; }
+	public required LSPTextRange Replace { get; set; }
+}
+
+internal record MarkupContent
+{
+	public required string Kind { get; set; }
+	public required string Value { get; set; }
+}
+
+internal record Command
+{
+	public required string Title { get; set; }
+	[JsonPropertyName("command")]
+	public required string CommandId { get; set; }
+	public JsonNode[]? Arguments { get; set; }
+}
+
+internal union ProgressToken(int, string);
+
+internal enum CompletionTriggerKind
+{
+	Invoked = 1,
+	TriggerCharacter = 2,
+	TriggerForIncompleteCompletions = 3,
+}
+
+internal interface ITextDocumentPositionParams
+{
+	public TextDocumentIdentifier TextDocument { get; set; }
+	public Position Position { get; set; }
+}
+
+internal interface IWorkDoneProgressParams
+{
+	public ProgressToken? WorkDoneToken { get; set; }
+}
+
+internal interface IPartialResultParams
+{
+	public ProgressToken? PartialResultToken { get; set; }
+}
+
+internal record CompletionContext
+{
+	public required CompletionTriggerKind TriggerKind { get; set; }
+	public string? TriggerCharacter { get; set; }
+}
+
+internal record CompletionParams : ITextDocumentPositionParams, IWorkDoneProgressParams, IPartialResultParams
+{
+	public required TextDocumentIdentifier TextDocument { get; set; }
+	public required Position Position { get; set; }
+	public ProgressToken? WorkDoneToken { get; set; }
+	public ProgressToken? PartialResultToken { get; set; }
+	public CompletionContext? Context { get; set; }
 }

@@ -68,8 +68,8 @@ public sealed class SekaniDocument : IDisposable
 		}
 	}
 
-	public event EventHandler? DiagnosticsChanged;
 
+	public event EventHandler? DiagnosticsChanged;
 
 	public void SetCursor(Coordinate pos)
 	{
@@ -352,6 +352,12 @@ public sealed class SekaniDocument : IDisposable
 		{
 			TypeCharsCore(workingRanges, index, text, ref delta);
 		});
+
+		if (!string.IsNullOrEmpty(text) && _filePath is not null)
+		{
+			var pos = PrimaryCursorPosition;
+			_lspClient.RequestCompletionsIfPossible(_filePath, text, new Position { Line = pos.Line, Character = pos.Col});
+		}
 	}
 
 	public void UpdatePreferredVisualColumn()
