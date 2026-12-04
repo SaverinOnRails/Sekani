@@ -6,7 +6,7 @@ using System.Collections.Concurrent;
 
 namespace Sekani.Integrations.LanguageServer;
 
-public class LSPClient
+public sealed class LSPClient
 {
 	private string _workspaceRoot;
 	private LSPProcess _process;
@@ -36,7 +36,7 @@ public class LSPClient
 
 	//Completions
 	public event Action<Uri>? CompletionsChanged;
-	private readonly ConcurrentDictionary<Uri, IReadOnlyList<CompletionItem>> _completions = [];
+	private readonly ConcurrentDictionary<Uri, LSPCompletionContext> _completions = [];
 	public LSPClient(string workspaceRoot, string serverProgram, string serverArguments = "")
 	{
 		_workspaceRoot = workspaceRoot;
@@ -66,6 +66,12 @@ public class LSPClient
 		return _diagnostics.TryGetValue(uri, out IReadOnlyList<Diagnostic>? diagnostics) && diagnostics is not null
 			? diagnostics
 			: [];
+	}
+	public LSPCompletionContext? GetCompletions(Uri uri)
+	{
+		return _completions.TryGetValue(uri, out LSPCompletionContext? completionContext) && completionContext is not null
+			? completionContext
+			: null;
 	}
 
 	private void OnRegisterCapability(RegistrationParams @params)
@@ -139,7 +145,7 @@ public class LSPClient
 		Active = false;
 	}
 
-	public void RequestCompletionsIfPossible(string path, string character, Position cursor)
+	public void MaybeRequestCompletions(string path, string character, LSPTextPosition cursor)
 	{
 		bool isWordChar = char.IsLetterOrDigit(character[^1]) || character[^1] == '_';
 		lock (_registrationsLock)
@@ -157,6 +163,7 @@ public class LSPClient
 						if (isWordChar || triggerCharacters.Contains(character))
 						{
 							RequestCompletions(path, character, cursor, isWordChar ? CompletionTriggerKind.Invoked : CompletionTriggerKind.TriggerCharacter);
+							return;
 						}
 					}
 				}
@@ -176,7 +183,7 @@ public class LSPClient
 
 	private CancellationTokenSource? _completionCts;
 
-	private void RequestCompletions(string path, string trigger, Position cursor, CompletionTriggerKind triggerKind)
+	private void RequestCompletions(string path, string trigger, LSPTextPosition cursor, CompletionTriggerKind triggerKind)
 	{
 		var uri = new Uri(path);
 		var @params = new CompletionParams
@@ -202,21 +209,45 @@ public class LSPClient
 				LSPMethod.Completion,
 				@params,
 				cts.Token);
-			CompletionItem[]? items = result switch
+			LSPCompletionContext? context = result switch
 			{
-				CompletionItem[] list => list,
-				CompletionList list => list.Items,
-				_ => null
+				CompletionItem[] items => new(items, GetCompletionQueryStart(null, items), true),
+				CompletionList list => new(list.Items, GetCompletionQueryStart(list.ItemDefaults, list.Items), !list.IsIncomplete),
+				_ => null,
 			};
-
-			if (items is not null)
+			if (cts.IsCancellationRequested || result is null) return;
+			if (context is not null)
 			{
-				_completions[uri] = items;
+				_completions[uri] = context;
 				CompletionsChanged?.Invoke(uri);
 			}
-			if (cts.IsCancellationRequested || result is null) return;
 		});
 	}
+	static LSPTextPosition? StartOf(CompletionItemEditRange range) => range switch
+	{
+		LSPTextRange r => r.Start,
+		InsertReplaceRange ir => ir.Insert.Start,
+		_ => null,
+	};
+
+	static LSPTextPosition? StartOf(CompletionItemTextEdit edit) => edit switch
+	{
+		TextEdit te => te.Range.Start,
+		InsertReplaceEdit ir => ir.Insert.Start,
+		_ => null,
+	};
+
+	static LSPTextPosition? GetCompletionQueryStart(CompletionItemDefaults? defaults, IReadOnlyList<CompletionItem> items)
+	{
+		if (defaults?.EditRange is { } def)
+			return StartOf(def);
+
+		foreach (var item in items)
+			if (item.TextEdit is { } edit)
+				return StartOf(edit);
+		return null;
+	}
+
 	private bool CanOpenDocument(string path)
 	{
 		lock (_registrationsLock)
@@ -404,7 +435,10 @@ public class LSPClient
 						{
 							ValueSet = [CompletionItemKind.Text, CompletionItemKind.Method, CompletionItemKind.Function, CompletionItemKind.Constructor, CompletionItemKind.Field, CompletionItemKind.Variable],
 						},
-						CompletionList = null,
+						CompletionList = new()
+						{
+							ItemDefaults = ["editRange"]
+						}
 					}
 				}
 			},
@@ -459,3 +493,5 @@ public class LSPClient
 	}
 }
 public class LspServerNotActiveException : Exception;
+
+public record LSPCompletionContext(IReadOnlyList<CompletionItem> CompletionList, LSPTextPosition? QueryStart, bool IsComplete);

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Microsoft.Win32;
 
 namespace Sekani.Integrations.LanguageServer;
 
@@ -15,7 +16,7 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(PublishDiagnosticsParams))]
 [JsonSerializable(typeof(Diagnostic))]
 [JsonSerializable(typeof(LSPTextRange))]
-[JsonSerializable(typeof(Position))]
+[JsonSerializable(typeof(LSPTextPosition))]
 [JsonSerializable(typeof(CodeDescription))]
 [JsonSerializable(typeof(DiagnosticRelatedInformation))]
 [JsonSerializable(typeof(Location))]
@@ -52,7 +53,7 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(TextEdit))]
 [JsonSerializable(typeof(InsertReplaceEdit))]
 [JsonSerializable(typeof(MarkupContent))]
-[JsonSerializable(typeof(Command))]
+[JsonSerializable(typeof(LSPCommand))]
 [JsonSerializable(typeof(ProgressToken))]
 [JsonSerializable(typeof(CompletionTriggerKind))]
 [JsonSerializable(typeof(CompletionContext))]
@@ -275,8 +276,8 @@ public record Location
 
 public record LSPTextRange
 {
-	public required Position Start { get; set; }
-	public required Position End { get; set; }
+	public required LSPTextPosition Start { get; set; }
+	public required LSPTextPosition End { get; set; }
 }
 
 internal record TextDocumentIdentifier
@@ -306,7 +307,7 @@ public record TextDocumentContentChangeFullEvent
 	public required string Text { get; set; }
 }
 
-public record Position
+public record LSPTextPosition
 {
 	public required int Line { get; set; }
 	public required int Character { get; set; }
@@ -415,18 +416,18 @@ internal static class MarkupKind
 	public const string Markdown = "markdown";
 }
 
-internal enum CompletionItemTag
+public enum CompletionItemTag
 {
 	Deprecated = 1,
 }
 
-internal enum InsertTextMode
+public enum InsertTextMode
 {
 	AsIs = 1,
 	AdjustIndentation = 2,
 }
 
-internal enum CompletionItemKind
+public enum CompletionItemKind
 {
 	Text = 1,
 	Method = 2,
@@ -498,24 +499,24 @@ internal record CompletionItemDefaults
 [JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
 internal union CompletionItemEditRange(LSPTextRange, InsertReplaceRange);
 
-internal record InsertReplaceRange
+public record InsertReplaceRange
 {
 	public required LSPTextRange Insert { get; set; }
 	public required LSPTextRange Replace { get; set; }
 }
 
-internal enum InsertTextFormat
+public enum InsertTextFormat
 {
 	PlainText = 1,
 	Snippet = 2,
 }
 
-internal union CompletionItemDocumentation(string, MarkupContent);
+public union CompletionItemDocumentation(string, MarkupContent);
 
 [JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
-internal union CompletionItemTextEdit(TextEdit, InsertReplaceEdit);
+public union CompletionItemTextEdit(TextEdit, InsertReplaceEdit);
 
-internal record CompletionItem
+public record CompletionItem
 {
 	public required string Label { get; set; }
 	public CompletionItemLabelDetails? LabelDetails { get; set; }
@@ -534,17 +535,17 @@ internal record CompletionItem
 	public string? TextEditText { get; set; }
 	public TextEdit[]? AdditionalTextEdits { get; set; }
 	public string[]? CommitCharacters { get; set; }
-	public Command? Command { get; set; }
+	public LSPCommand? Command { get; set; }
 	public JsonNode? Data { get; set; }
 }
 
-internal record CompletionItemLabelDetails
+public record CompletionItemLabelDetails
 {
 	public string? Detail { get; set; }
 	public string? Description { get; set; }
 }
 
-internal record TextEdit
+public record TextEdit
 {
 	public required LSPTextRange Range { get; set; }
 	public required string NewText { get; set; }
@@ -563,7 +564,7 @@ internal record MarkupContent
 	public required string Value { get; set; }
 }
 
-internal record Command
+public record LSPCommand
 {
 	public required string Title { get; set; }
 	[JsonPropertyName("command")]
@@ -583,7 +584,7 @@ internal enum CompletionTriggerKind
 internal interface ITextDocumentPositionParams
 {
 	public TextDocumentIdentifier TextDocument { get; set; }
-	public Position Position { get; set; }
+	public LSPTextPosition Position { get; set; }
 }
 
 internal interface IWorkDoneProgressParams
@@ -605,7 +606,7 @@ internal record CompletionContext
 internal record CompletionParams : ITextDocumentPositionParams, IWorkDoneProgressParams, IPartialResultParams
 {
 	public required TextDocumentIdentifier TextDocument { get; set; }
-	public required Position Position { get; set; }
+	public required LSPTextPosition Position { get; set; }
 	public ProgressToken? WorkDoneToken { get; set; }
 	public ProgressToken? PartialResultToken { get; set; }
 	public CompletionContext? Context { get; set; }

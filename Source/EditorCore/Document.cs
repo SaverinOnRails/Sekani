@@ -68,8 +68,18 @@ public sealed class SekaniDocument : IDisposable
 		}
 	}
 
+	public LSPCompletionContext? Completions
+	{
+		get
+		{
+			if (_fileUri is null || _lspClient is null) return null;
+			return _lspClient.GetCompletions(_fileUri);
+		}
+	}
+
 
 	public event EventHandler? DiagnosticsChanged;
+	public event EventHandler? CompletionsChanged;
 
 	public void SetCursor(Coordinate pos)
 	{
@@ -158,6 +168,7 @@ public sealed class SekaniDocument : IDisposable
 		if (_fileUri is not null)
 		{
 			_lspClient.DiagnosticsChanged -= OnLspDiagnosticsChanged;
+			_lspClient.CompletionsChanged -= OnLspCompletionsChanged;
 		}
 
 		_treeSitterClient?.Dispose();
@@ -184,7 +195,6 @@ public sealed class SekaniDocument : IDisposable
 			_treeSitterClient = new(_pieceTable.Slice, Path.GetExtension(filePath).TrimStart('.'));
 			_treeSitterClient.ParseBuffer(string.Concat(_pieceTable.OriginalBuffer));
 		}
-		_lspClient.DiagnosticsChanged += OnLspDiagnosticsChanged;
 		_lspClient.OpenTextDocument(filePath, buffer);
 		SubscribeToEvents();
 	}
@@ -220,6 +230,16 @@ public sealed class SekaniDocument : IDisposable
 	private void SubscribeToEvents()
 	{
 		_pieceTable.BufferNetChangedEvent += BufferNetChanged;
+		_lspClient.DiagnosticsChanged += OnLspDiagnosticsChanged;
+		_lspClient.CompletionsChanged += OnLspCompletionsChanged;
+	}
+
+	private void OnLspCompletionsChanged(Uri uri)
+	{
+		if (_fileUri == uri)
+		{
+			CompletionsChanged?.Invoke(this, EventArgs.Empty);
+		}
 	}
 
 	private void BufferNetChanged(object? sender, BufferNetChangeData e)
@@ -251,7 +271,7 @@ public sealed class SekaniDocument : IDisposable
 	{
 		if (_filePath is null) return;
 		var start = GetCoordinate(e.StartOffset);
-		var startPosition = new Position { Line = start.Line, Character = start.Col };
+		var startPosition = new LSPTextPosition { Line = start.Line, Character = start.Col };
 
 		TextDocumentContentChangedEvent change;
 		if (e.Operation == BufferOperation.Insertion)
@@ -267,7 +287,7 @@ public sealed class SekaniDocument : IDisposable
 			var oldEnd = e.OldEndPointBeforeDelete!;
 			change = new TextDocumentContentChangeRangeEvent
 			{
-				Range = new() { Start = startPosition, End = new Position { Line = oldEnd.Line, Character = oldEnd.Col } },
+				Range = new() { Start = startPosition, End = new LSPTextPosition { Line = oldEnd.Line, Character = oldEnd.Col } },
 				Text = ""
 			};
 		}
@@ -284,7 +304,7 @@ public sealed class SekaniDocument : IDisposable
 		_lspClient.ChangeTextDocument(_filePath, change);
 	}
 
-	private string GetBufferText(int offset, int length)
+	public string GetBufferText(int offset, int length)
 	{
 		if (length <= 0) return "";
 		var buffer = new char[length];
@@ -356,7 +376,7 @@ public sealed class SekaniDocument : IDisposable
 		if (!string.IsNullOrEmpty(text) && _filePath is not null)
 		{
 			var pos = PrimaryCursorPosition;
-			_lspClient.RequestCompletionsIfPossible(_filePath, text, new Position { Line = pos.Line, Character = pos.Col});
+			_lspClient.MaybeRequestCompletions(_filePath, text, new LSPTextPosition { Line = pos.Line, Character = pos.Col });
 		}
 	}
 

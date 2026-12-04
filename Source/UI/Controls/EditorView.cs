@@ -41,10 +41,10 @@ internal sealed partial class EditorView : Control
 	  _baseLineNumberWidth +
 	  Math.Max(0, Math.Max(Document.LineCount.ToString().Length - 1, 7)) * _editorMetrics.CharAdvance;
 
-	private bool _drawLineNumbers = true;
+	private bool _drawLineNumbers = false;
 
 	private bool _smoothScroll = true;
-	private bool _useRelativeLineNumber = true;
+	private bool _useRelativeLineNumber = false;
 	private double LineNumberSectWidth =>
 	  _drawLineNumbers ? LineNumberSectDisplayWidth : 0;
 	private bool _drawDiagnosticGutter = true;
@@ -327,7 +327,9 @@ internal sealed partial class EditorView : Control
 		["diff.plus"] = Brush.Parse("#a6e3a1"),                 // plus
 		["diff.minus"] = Brush.Parse("#b32d2d"),                // error
 		["diff.delta"] = Brush.Parse("#89b4fa")                 // delta
-	}; private bool _didMoveScrollBar;
+	};
+
+	private bool _didMoveScrollBar;
 
 	private IBrush? TryGetHighlight(string capture)
 	{
@@ -746,48 +748,57 @@ internal sealed partial class EditorView : Control
 		}
 		if (e.Property == DocumentViewProperty)
 		{
-			if (e.OldValue is DocumentView oldView)
-			{
-				oldView.Document.DiagnosticsChanged -= DocumentDiagnosticsChanged;
-			}
-			if (e.OldValue is DocumentView && _lineCache is not null)
-			{
-				_lineCache.VisualLineTreeUpdated -= LineCacheVisualLineTreeUpdated;
-			}
-			_isSmoothScrolling = false;
-			if (e.NewValue is DocumentView newView)
-			{
-				newView.Document.DiagnosticsChanged += DocumentDiagnosticsChanged;
-				bool canReuseCache = newView.LineCache is not null &&
-									 newView.LineCache.WordWrap == _softWordWrap &&
-									 newView.LineCache.TabSize == _editorMetrics.TabSize;
-				if (canReuseCache)
-				{
-					_lineCache = newView.LineCache!;
-					if (_softWordWrap && _lineCache.MaxVisualColsPerLine != MaxVisualColsPerLine)
-					{
-						_lineCache.SetMaxVisualColsForWrap(MaxVisualColsPerLine);
-						_lineCache.BuildVisualLinesIndexes();
-					}
-				}
-				else
-				{
-					_lineCache = Document.CreateLineCache(_editorMetrics.TabSize, _softWordWrap, MaxVisualColsPerLine);
-					_lineCache.BuildVisualLinesIndexes();
-					newView.LineCache = _lineCache;
-				}
-				_lineCache.VisualLineTreeUpdated += LineCacheVisualLineTreeUpdated;
-				CorrectScrollBarOffset();
-				Focus();
-				Redraw();
-			}
-			else
-			{
-				_lineCache = null!;
-			}
+			OnDocumentViewChanged(e.OldValue, e.NewValue);
 		}
 		base.OnPropertyChanged(e);
 	}
+
+	private void OnDocumentViewChanged(object? oldValue, object? newValue)
+	{
+
+		if (oldValue is DocumentView oldView)
+		{
+			oldView.Document.DiagnosticsChanged -= DocumentDiagnosticsChanged;
+			oldView.Document.CompletionsChanged -= DocumentCompletionsChanged;
+		}
+		if (oldValue is DocumentView && _lineCache is not null)
+		{
+			_lineCache.VisualLineTreeUpdated -= LineCacheVisualLineTreeUpdated;
+		}
+		_isSmoothScrolling = false;
+		if (newValue is DocumentView newView)
+		{
+			newView.Document.DiagnosticsChanged += DocumentDiagnosticsChanged;
+			newView.Document.CompletionsChanged += DocumentCompletionsChanged;
+			bool canReuseCache = newView.LineCache is not null &&
+								 newView.LineCache.WordWrap == _softWordWrap &&
+								 newView.LineCache.TabSize == _editorMetrics.TabSize;
+			if (canReuseCache)
+			{
+				_lineCache = newView.LineCache!;
+				if (_softWordWrap && _lineCache.MaxVisualColsPerLine != MaxVisualColsPerLine)
+				{
+					_lineCache.SetMaxVisualColsForWrap(MaxVisualColsPerLine);
+					_lineCache.BuildVisualLinesIndexes();
+				}
+			}
+			else
+			{
+				_lineCache = Document.CreateLineCache(_editorMetrics.TabSize, _softWordWrap, MaxVisualColsPerLine);
+				_lineCache.BuildVisualLinesIndexes();
+				newView.LineCache = _lineCache;
+			}
+			_lineCache.VisualLineTreeUpdated += LineCacheVisualLineTreeUpdated;
+			CorrectScrollBarOffset();
+			Focus();
+			Redraw();
+		}
+		else
+		{
+			_lineCache = null!;
+		}
+	}
+
 
 	private void RestoreScrollAnchor()
 	{
@@ -1583,11 +1594,36 @@ internal sealed partial class EditorView : Control
 		{
 			Interlocked.Exchange(ref _diagnosticRedrawQueued, 0);
 			HideDiagnosticsTooltip();
-			InvalidateVisual();
+			Redraw();
 		}, DispatcherPriority.Render);
 	}
 
+	private void DocumentCompletionsChanged(object? sender, EventArgs e)
+	{
+		var completion = Document.Completions;
+		if (completion is null || completion.QueryStart is null) return; //ignore null query start for now
 
+		var queryStartOffset = Document.GetOffset(new Coordinate(completion.QueryStart.Character, completion.QueryStart.Line));
+		var cursorOffset = Document.PrimaryCursorRange.Head;
+		if (cursorOffset < queryStartOffset) return;
+		var length = cursorOffset - queryStartOffset;
+		var query = Document.GetBufferText(queryStartOffset, length);
+		var filtered = FilterCompletions(query, completion.CompletionList);
+		foreach (var f in filtered)
+		{
+			Console.WriteLine(f.Label);
+		}
+	}
+
+	//TODO: fuzzy this
+	private static List<CompletionItem> FilterCompletions(string query, IReadOnlyList<CompletionItem> items)
+	{
+		if (string.IsNullOrEmpty(query))
+			return [.. items];
+		return items
+			.Where(p => (p.FilterText ?? p.Label).Contains(query, StringComparison.OrdinalIgnoreCase))
+			.ToList();
+	}
 	protected override void OnPointerReleased(PointerReleasedEventArgs e)
 	{
 		ResetPointerPressed();
