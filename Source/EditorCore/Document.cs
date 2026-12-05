@@ -378,11 +378,46 @@ public sealed class SekaniDocument : IDisposable
 
 	private void MaybeRequestCompletions(string text, Coordinate cursor)
 	{
-		if (!string.IsNullOrEmpty(text) && _filePath is not null)
+		if (string.IsNullOrEmpty(text) || _filePath is null) return;
+
+		if (CanReuseCompletions(text, cursor))
 		{
-			_lspClient.MaybeRequestCompletions(_filePath, text, new() { Line = cursor.Line, Character = cursor.Col });
+			CompletionsChanged?.Invoke(this, EventArgs.Empty);
+			return;
 		}
+		ClearCompletions();
+		_lspClient.MaybeRequestCompletions(_filePath, text, new() { Line = cursor.Line, Character = cursor.Col });
 	}
+
+	private bool CanReuseCompletions(string text, Coordinate cursor)
+	{
+		if (Completions is not { IsComplete: true, RequestPosition: { } req }) return false;
+		if (!text.All(LSPClient.IsWordChar)) return false;
+		if (cursor.Line != req.Line || cursor.Col <= req.Character) return false;
+
+		var reqOffset = GetOffset(new Coordinate(req.Character, req.Line));
+		return GetBufferText(reqOffset, PrimaryCursorRange.Head - reqOffset).All(LSPClient.IsWordChar);
+	}
+
+	private void InvalidateCompletionsAfterDelete()
+	{
+		if (Completions is not { RequestPosition: { } req }) return;
+
+		var cursor = PrimaryCursorPosition;
+		if (cursor.Line != req.Line || cursor.Col < req.Character)
+		{
+			ClearCompletions();
+		}
+		CompletionsChanged?.Invoke(this, EventArgs.Empty);
+	}
+
+	public void ClearCompletions()
+	{
+		if (_fileUri is null || _lspClient is null) return;
+		_lspClient.ClearCompletions(_fileUri);
+	}
+
+	// private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
 
 	public void UpdatePreferredVisualColumn()
 	{
@@ -594,6 +629,7 @@ public sealed class SekaniDocument : IDisposable
 			}
 		});
 		UpdatePreferredVisualColumn();
+		InvalidateCompletionsAfterDelete();
 	}
 
 	public void CaretUp(int count, bool extendSelection) =>
@@ -1452,6 +1488,7 @@ public sealed class SekaniDocument : IDisposable
 
 	public void Close()
 	{
+		ClearCompletions();
 		if (_filePath is not null)
 		{
 			_lspClient.CloseTextDocument(_filePath);

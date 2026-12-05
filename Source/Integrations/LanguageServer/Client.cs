@@ -21,6 +21,8 @@ public sealed class LSPClient
 	private readonly TaskCompletionSource _firstRegistration = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private static readonly ConcurrentDictionary<string, Matcher> Matchers = new();
 
+
+	public static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
 	private readonly string[] _fileExtensions = ["cs"];
 
 	//Dynamic Registrations
@@ -72,6 +74,11 @@ public sealed class LSPClient
 		return _completions.TryGetValue(uri, out LSPCompletionContext? completionContext) && completionContext is not null
 			? completionContext
 			: null;
+	}
+
+	public void ClearCompletions(Uri uri)
+	{
+		_completions.TryRemove(uri, out _);
 	}
 
 	private void OnRegisterCapability(RegistrationParams @params)
@@ -147,7 +154,7 @@ public sealed class LSPClient
 
 	public void MaybeRequestCompletions(string path, string character, LSPTextPosition cursor)
 	{
-		bool isWordChar = char.IsLetterOrDigit(character[^1]) || character[^1] == '_';
+		bool isWordChar = IsWordChar(character[^1]);
 		lock (_registrationsLock)
 		{
 			foreach (var registration in _completionDynamicRegistrations)
@@ -211,8 +218,8 @@ public sealed class LSPClient
 				cts.Token);
 			LSPCompletionContext? context = result switch
 			{
-				CompletionItem[] items => new(items, GetCompletionQueryStart(null, items), true),
-				CompletionList list => new(list.Items, GetCompletionQueryStart(list.ItemDefaults, list.Items), !list.IsIncomplete),
+				CompletionItem[] items => new(items, GetCompletionQueryStart(null, items), cursor, true),
+				CompletionList list => new(list.Items, GetCompletionQueryStart(list.ItemDefaults, list.Items), cursor, !list.IsIncomplete),
 				_ => null,
 			};
 			if (cts.IsCancellationRequested || result is null) return;
@@ -494,4 +501,4 @@ public sealed class LSPClient
 }
 public class LspServerNotActiveException : Exception;
 
-public record LSPCompletionContext(IReadOnlyList<CompletionItem> CompletionList, LSPTextPosition? QueryStart, bool IsComplete);
+public record LSPCompletionContext(IReadOnlyList<CompletionItem> CompletionList, LSPTextPosition? QueryStart, LSPTextPosition RequestPosition, bool IsComplete);

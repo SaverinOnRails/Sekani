@@ -41,7 +41,7 @@ internal sealed partial class EditorView : Control
 	private static readonly IBrush TooltipSeparator = new SolidColorBrush(Colors.White, 0.06);
 	private static readonly IBrush TooltipText = Brush.Parse("#F3E6D5");
 	private static readonly IBrush TooltipMutedText = new SolidColorBrush(Color.Parse("#F3E6D5"), 0.5);
-	private const int MaxVisibleCompletionRows = 10;
+	private const int _maxVisibleCompletionRows = 10;
 	private Popup _completionPopup = null!;
 	private ListBox _completionList = null!;
 	private LSPCompletionContext? _shownCompletion;
@@ -380,7 +380,11 @@ internal sealed partial class EditorView : Control
 	{
 		base.OnKeyDown(e);
 		HideDiagnosticsTooltip();
-		if (e.Key == Key.Escape) HideCompletionPopup();
+		if (e.Key == Key.Escape)
+		{
+			DocumentView?.Document.ClearCompletions();
+			HideCompletionPopup();
+		}
 		if (!HasDocument) return;
 		HandleKeyInput(e);
 	}
@@ -771,6 +775,7 @@ internal sealed partial class EditorView : Control
 		{
 			oldView.Document.DiagnosticsChanged -= DocumentDiagnosticsChanged;
 			oldView.Document.CompletionsChanged -= DocumentCompletionsChanged;
+			oldView.Document.ClearCompletions();
 		}
 		if (oldValue is DocumentView && _lineCache is not null)
 		{
@@ -2219,7 +2224,7 @@ internal sealed partial class EditorView : Control
 			Padding = new Thickness(0, 4),
 			MinWidth = 240,
 			MaxWidth = 560,
-			MaxHeight = MaxVisibleCompletionRows * (_editorMetrics.LineHeight + 4) + 8,
+			MaxHeight = _maxVisibleCompletionRows * (_editorMetrics.LineHeight + 4) + 8,
 			ItemTemplate = new FuncDataTemplate<CompletionItem>((item, _) => CreateCompletionRow(item)),
 		};
 
