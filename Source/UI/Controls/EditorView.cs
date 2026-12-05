@@ -9,8 +9,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Sekani.EditorCore;
 using Sekani.Integrations.LanguageServer;
@@ -36,6 +41,10 @@ internal sealed partial class EditorView : Control
 	private static readonly IBrush TooltipSeparator = new SolidColorBrush(Colors.White, 0.06);
 	private static readonly IBrush TooltipText = Brush.Parse("#F3E6D5");
 	private static readonly IBrush TooltipMutedText = new SolidColorBrush(Color.Parse("#F3E6D5"), 0.5);
+	private const int MaxVisibleCompletionRows = 10;
+	private Popup _completionPopup = null!;
+	private ListBox _completionList = null!;
+	private LSPCompletionContext? _shownCompletion;
 
 	private double LineNumberSectDisplayWidth =>
 	  _baseLineNumberWidth +
@@ -144,6 +153,7 @@ internal sealed partial class EditorView : Control
 		};
 		TimeCaret();
 		TimeTooltip();
+		InitCompletionPopup();
 	}
 
 	private void TimeTooltip()
@@ -370,6 +380,7 @@ internal sealed partial class EditorView : Control
 	{
 		base.OnKeyDown(e);
 		HideDiagnosticsTooltip();
+		if (e.Key == Key.Escape) HideCompletionPopup();
 		if (!HasDocument) return;
 		HandleKeyInput(e);
 	}
@@ -766,6 +777,7 @@ internal sealed partial class EditorView : Control
 			_lineCache.VisualLineTreeUpdated -= LineCacheVisualLineTreeUpdated;
 		}
 		_isSmoothScrolling = false;
+		HideCompletionPopup();
 		if (newValue is DocumentView newView)
 		{
 			newView.Document.DiagnosticsChanged += DocumentDiagnosticsChanged;
@@ -1598,32 +1610,8 @@ internal sealed partial class EditorView : Control
 		}, DispatcherPriority.Render);
 	}
 
-	private void DocumentCompletionsChanged(object? sender, EventArgs e)
-	{
-		var completion = Document.Completions;
-		if (completion is null || completion.QueryStart is null) return; //ignore null query start for now
-
-		var queryStartOffset = Document.GetOffset(new Coordinate(completion.QueryStart.Character, completion.QueryStart.Line));
-		var cursorOffset = Document.PrimaryCursorRange.Head;
-		if (cursorOffset < queryStartOffset) return;
-		var length = cursorOffset - queryStartOffset;
-		var query = Document.GetBufferText(queryStartOffset, length);
-		var filtered = FilterCompletions(query, completion.CompletionList);
-		foreach (var f in filtered)
-		{
-			Console.WriteLine(f.Label);
-		}
-	}
 
 	//TODO: fuzzy this
-	private static List<CompletionItem> FilterCompletions(string query, IReadOnlyList<CompletionItem> items)
-	{
-		if (string.IsNullOrEmpty(query))
-			return [.. items];
-		return items
-			.Where(p => (p.FilterText ?? p.Label).Contains(query, StringComparison.OrdinalIgnoreCase))
-			.ToList();
-	}
 	protected override void OnPointerReleased(PointerReleasedEventArgs e)
 	{
 		ResetPointerPressed();
@@ -1643,6 +1631,7 @@ internal sealed partial class EditorView : Control
 	{
 		base.OnPointerWheelChanged(e);
 		HideDiagnosticsTooltip();
+		HideCompletionPopup();
 		if (!HasDocument) return;
 		StopSmoothScroll();
 		if (!_canScrollY)
@@ -2217,6 +2206,206 @@ internal sealed partial class EditorView : Control
 		var x = EditorArea.Right + _editorHorizontalMargin;
 
 		return new Rect(x, y, width, thumbHeight);
+	}
+
+
+	private void InitCompletionPopup()
+	{
+		_completionList = new ListBox
+		{
+			Focusable = false,
+			Background = Brushes.Transparent,
+			BorderThickness = new Thickness(0),
+			Padding = new Thickness(0, 4),
+			MinWidth = 240,
+			MaxWidth = 560,
+			MaxHeight = MaxVisibleCompletionRows * (_editorMetrics.LineHeight + 4) + 8,
+			ItemTemplate = new FuncDataTemplate<CompletionItem>((item, _) => CreateCompletionRow(item)),
+		};
+
+		_completionList.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
+		{
+			Setters =
+			{
+				new Setter(ListBoxItem.PaddingProperty, new Thickness(8, 2)),
+				new Setter(ListBoxItem.MinHeightProperty, 0d),
+				new Setter(ListBoxItem.MarginProperty, new Thickness(0)),
+			}
+		});
+
+		_completionPopup = new Popup
+		{
+			PlacementTarget = this,
+			Placement = PlacementMode.AnchorAndGravity,
+			PlacementAnchor = PopupAnchor.BottomLeft,
+			PlacementGravity = PopupGravity.BottomRight,
+			IsLightDismissEnabled = false,
+			Child = new Border
+			{
+				Background = TooltipBackground,
+				BorderBrush = TooltipBorder,
+				BorderThickness = new Thickness(1),
+				CornerRadius = new CornerRadius(4),
+				IsHitTestVisible = false,
+				Child = _completionList,
+			},
+		};
+		LogicalChildren.Add(_completionPopup);
+	}
+
+	private Control CreateCompletionRow(CompletionItem? item)
+	{
+		if (item is null) return new TextBlock();
+
+		var kind = new TextBlock
+		{
+			Text = CompletionKindTag(item.Kind),
+			Foreground = TooltipMutedText,
+			FontFamily = _editorFontFace.FontFamily,
+			FontSize = 12,
+			Width = 36,
+			VerticalAlignment = VerticalAlignment.Center,
+		};
+		var label = new TextBlock
+		{
+			Text = item.Label,
+			Foreground = TooltipText,
+			FontFamily = _editorFontFace.FontFamily,
+			FontSize = _fontSize,
+			TextTrimming = TextTrimming.CharacterEllipsis,
+			VerticalAlignment = VerticalAlignment.Center,
+		};
+		var row = new DockPanel { LastChildFill = true };
+		DockPanel.SetDock(kind, Dock.Left);
+		row.Children.Add(kind);
+
+		if (!string.IsNullOrEmpty(item.Detail))
+		{
+			var detail = new TextBlock
+			{
+				Text = item.Detail,
+				Foreground = TooltipMutedText,
+				FontFamily = _editorFontFace.FontFamily,
+				FontSize = 13,
+				MaxWidth = 220,
+				Margin = new Thickness(16, 0, 0, 0),
+				TextTrimming = TextTrimming.CharacterEllipsis,
+				VerticalAlignment = VerticalAlignment.Center,
+			};
+			DockPanel.SetDock(detail, Dock.Right);
+			row.Children.Add(detail);
+		}
+		row.Children.Add(label);
+		return row;
+	}
+
+	private static string CompletionKindTag(CompletionItemKind? kind) => kind switch
+	{
+		CompletionItemKind.Method => "mth",
+		CompletionItemKind.Function => "fn",
+		CompletionItemKind.Constructor => "ctor",
+		CompletionItemKind.Field => "fld",
+		CompletionItemKind.Variable => "var",
+		CompletionItemKind.Class => "cls",
+		CompletionItemKind.Interface => "ifc",
+		CompletionItemKind.Module => "mod",
+		CompletionItemKind.Property => "prop",
+		CompletionItemKind.Enum => "enum",
+		CompletionItemKind.EnumMember => "mbr",
+		CompletionItemKind.Keyword => "kw",
+		CompletionItemKind.Snippet => "snip",
+		CompletionItemKind.Constant => "const",
+		CompletionItemKind.Struct => "st",
+		CompletionItemKind.Event => "evt",
+		CompletionItemKind.Operator => "op",
+		CompletionItemKind.TypeParameter => "T",
+		_ => "",
+	};
+
+	private Rect? GetCharRect(Coordinate coord)
+	{
+		if (!HasDocument) return null;
+		var layout = _lineCache.GetOrCreate(coord.Line);
+		if (layout is null) return null;
+
+		var visual = layout.GetVisualCoordinate(coord, _useWideCursor);
+		int visualLine = _lineCache.VisualLinesPrefixSum(coord.Line) + visual.VisualLine;
+
+		double x = EditorArea.Left + visual.VisualCol * _editorMetrics.CharAdvance - DocumentView!.ScrollXOffset;
+		double y = visualLine * _editorMetrics.LineHeight - DocumentView.ScrollYOffset;
+		var rect = new Rect(x, y, _editorMetrics.CharAdvance, _editorMetrics.LineHeight);
+		return EditorArea.Intersects(rect) ? rect : null;
+	}
+
+	private void DocumentCompletionsChanged(object? sender, EventArgs e)
+	{
+		Dispatcher.UIThread.Post(() =>
+		{
+			if (!HasDocument) return;
+			if (Document.Completions is null)
+			{
+				HideCompletionPopup();
+				return;
+			}
+			_shownCompletion = Document.Completions;
+			RefreshCompletionPopup();
+		});
+	}
+
+	private void RefreshCompletionPopup()
+	{
+		var completion = _shownCompletion;
+		if (!HasDocument || completion?.QueryStart is not { } start)
+		{
+			HideCompletionPopup();
+			return;
+		}
+
+		var cursor = Document.PrimaryCursorPosition;
+		if (cursor.Line != start.Line || cursor.Col < start.Character)
+		{
+			HideCompletionPopup();
+			return;
+		}
+
+		var startCoord = new Coordinate(start.Character, start.Line);
+		var startOffset = Document.GetOffset(startCoord);
+		var query = Document.GetBufferText(startOffset, Document.PrimaryCursorRange.Head - startOffset);
+		if (query.Any(char.IsWhiteSpace))
+		{
+			HideCompletionPopup();
+			return;
+		}
+
+		var filtered = FilterCompletions(query, completion.CompletionList);
+		if (filtered.Count == 0 || GetCharRect(startCoord) is not { } anchor)
+		{
+			HideCompletionPopup();
+			return;
+		}
+
+		_completionPopup.PlacementRect = anchor;
+		_completionList.ItemsSource = filtered;
+		_completionList.SelectedIndex = 0;
+		_completionList.ScrollIntoView(0);
+		_completionPopup.IsOpen = true;
+	}
+
+	private void HideCompletionPopup()
+	{
+		_shownCompletion = null;
+		if (_completionPopup is null) return;
+		_completionPopup.IsOpen = false;
+		_completionList.ItemsSource = null;
+	}
+
+	private static List<CompletionItem> FilterCompletions(string query, IReadOnlyList<CompletionItem> items)
+	{
+		if (string.IsNullOrEmpty(query))
+			return [.. items];
+		return items
+			.Where(p => (p.FilterText ?? p.Label).Contains(query, StringComparison.OrdinalIgnoreCase))
+			.ToList();
 	}
 }
 

@@ -311,6 +311,7 @@ public sealed class SekaniDocument : IDisposable
 		var written = _pieceTable.Slice(offset, length, buffer);
 		return new string(buffer, 0, written);
 	}
+
 	//inform tree-sitter of changes to the buffer in memory
 	private void EditTreeSitter(BufferNetChangeData e)
 	{
@@ -372,11 +373,14 @@ public sealed class SekaniDocument : IDisposable
 		{
 			TypeCharsCore(workingRanges, index, text, ref delta);
 		});
+		MaybeRequestCompletions(text, PrimaryCursorPosition);
+	}
 
+	private void MaybeRequestCompletions(string text, Coordinate cursor)
+	{
 		if (!string.IsNullOrEmpty(text) && _filePath is not null)
 		{
-			var pos = PrimaryCursorPosition;
-			_lspClient.MaybeRequestCompletions(_filePath, text, new LSPTextPosition { Line = pos.Line, Character = pos.Col });
+			_lspClient.MaybeRequestCompletions(_filePath, text, new() { Line = cursor.Line, Character = cursor.Col });
 		}
 	}
 
