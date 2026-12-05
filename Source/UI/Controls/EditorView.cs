@@ -382,10 +382,15 @@ internal sealed partial class EditorView : Control
 		HideDiagnosticsTooltip();
 		if (e.Key == Key.Escape)
 		{
-			DocumentView?.Document.ClearCompletions();
 			HideCompletionPopup();
+			DocumentView?.Document.ClearCompletions();
 		}
 		if (!HasDocument) return;
+		if (TryHandleCompletionKey(e))
+		{
+			e.Handled = true;
+			return;
+		}
 		HandleKeyInput(e);
 	}
 
@@ -697,6 +702,54 @@ internal sealed partial class EditorView : Control
 		}
 	}
 
+	private bool TryHandleCompletionKey(KeyEventArgs e)
+	{
+		if (IsModifierKey(e.Key)) return false;
+
+		if (Mode == Mode.Insert && _completionPopup.IsOpen && _shownCompletion is not null && _completionList.ItemCount > 0)
+		{
+			int step = e.Key switch
+			{
+				Key.Tab => e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1,
+				Key.Down => 1,
+				Key.Up => -1,
+				_ => 0,
+			};
+			if (step != 0)
+			{
+				CycleCompletions(step);
+				return true;
+			}
+		}
+
+		if (Document.IsCompletionPreviewActive)
+			HideCompletionPopup();
+		return false;
+	}
+
+	private static bool IsModifierKey(Key key) => key is
+		Key.LeftShift or Key.RightShift or
+		Key.LeftCtrl or Key.RightCtrl or
+		Key.LeftAlt or Key.RightAlt or
+		Key.LWin or Key.RWin;
+
+	private void CycleCompletions(int step)
+	{
+		int count = _completionList.ItemCount;
+		if (count == 0 || _shownCompletion is null) return;
+
+		int current = _completionList.SelectedIndex;
+		int next = current < 0
+			? (step > 0 ? 0 : count - 1)
+			: ((current + step) % count + count) % count;
+		_completionList.SelectedIndex = next;
+		_completionList.ScrollIntoView(next);
+
+		if (_completionList.SelectedItem is not CompletionItem item) return;
+		Document.PreviewCompletion(_shownCompletion, item);
+		HoldCaretAndRedraw();
+		EnsureCaretVisible();
+	}
 
 	private void ResetState()
 	{
@@ -775,6 +828,7 @@ internal sealed partial class EditorView : Control
 		{
 			oldView.Document.DiagnosticsChanged -= DocumentDiagnosticsChanged;
 			oldView.Document.CompletionsChanged -= DocumentCompletionsChanged;
+			oldView.Document.CommitCompletionPreview();
 			oldView.Document.ClearCompletions();
 		}
 		if (oldValue is DocumentView && _lineCache is not null)
@@ -1256,6 +1310,7 @@ internal sealed partial class EditorView : Control
 	{
 		HideDiagnosticsTooltip();
 		if (!HasDocument) return;
+		HideCompletionPopup();
 		Focus();
 		StopSmoothScroll();
 		base.OnPointerPressed(e);
@@ -2159,6 +2214,7 @@ internal sealed partial class EditorView : Control
 	private void HandleInsertModeTextInput(TextInputEventArgs e)
 	{
 		if (e.Text is null) return;
+		if (Document.IsCompletionPreviewActive) HideCompletionPopup();
 		Document.TypeChars(e.Text);
 		HoldCaretAndRedraw();
 		EnsureCaretVisible();
@@ -2221,6 +2277,7 @@ internal sealed partial class EditorView : Control
 			Focusable = false,
 			Background = Brushes.Transparent,
 			BorderThickness = new Thickness(0),
+			SelectedIndex = -1,
 			Padding = new Thickness(0, 4),
 			MinWidth = 240,
 			MaxWidth = 560,
@@ -2346,11 +2403,9 @@ internal sealed partial class EditorView : Control
 	{
 		Dispatcher.UIThread.Post(() =>
 		{
-			if (!HasDocument) return;
-			Console.WriteLine("completions requested");
+			if (!HasDocument || Document.IsCompletionPreviewActive) return;
 			if (Document.Completions is null)
 			{
-				Console.WriteLine("requested completions were null");
 				HideCompletionPopup();
 				return;
 			}
@@ -2361,6 +2416,7 @@ internal sealed partial class EditorView : Control
 
 	private void RefreshCompletionPopup()
 	{
+		if (HasDocument && Document.IsCompletionPreviewActive) return;
 		var completion = _shownCompletion;
 		if (!HasDocument || completion?.QueryStart is not { } start)
 		{
@@ -2393,13 +2449,18 @@ internal sealed partial class EditorView : Control
 
 		_completionPopup.PlacementRect = anchor;
 		_completionList.ItemsSource = filtered;
-		_completionList.SelectedIndex = 0;
+		_completionList.SelectedIndex = -1;
 		_completionList.ScrollIntoView(0);
 		_completionPopup.IsOpen = true;
 	}
 
 	private void HideCompletionPopup()
 	{
+		if (HasDocument && Document.IsCompletionPreviewActive)
+		{
+			Document.CommitCompletionPreview();
+			HoldCaretAndRedraw();
+		}
 		_shownCompletion = null;
 		if (_completionPopup is null) return;
 		_completionPopup.IsOpen = false;

@@ -22,8 +22,8 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
         ProjectManager = new();
         ToastManager = new ToastManager(ShadToastManager);
         _commands = new(this);
-        // ProjectManager.OpenProject("/home/noble/Projects/Sekani");
-        ProjectManager.OpenProject("/home/noble/Projects/yin");
+        ProjectManager.OpenProject("/home/noble/Projects/Sekani");
+        // ProjectManager.OpenProject("/home/noble/Projects/yin");
     }
 
     private void CreateClipboard(IClipboard? clipboard)

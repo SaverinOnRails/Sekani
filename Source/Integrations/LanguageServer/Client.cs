@@ -23,8 +23,8 @@ public sealed class LSPClient
 
 
 	public static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
-	private readonly string[] _fileExtensions = ["cpp","hpp","cc"];
-	// private readonly string[] _fileExtensions = ["cs"];
+	// private readonly string[] _fileExtensions = ["rs"];
+	private readonly string[] _fileExtensions = ["cs"];
 
 	//Dynamic Registrations
 	private readonly Lock _registrationsLock = new();
@@ -213,7 +213,6 @@ public sealed class LSPClient
 			ThrowIfNotActive();
 			if (cts.IsCancellationRequested) return;
 
-			Console.WriteLine("sent new request to the server");
 			var result = await _connection.SendRequestAsync<CompletionParams, CompletionResult>(
 				LSPMethod.Completion,
 				@params,

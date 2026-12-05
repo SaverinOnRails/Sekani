@@ -151,8 +151,8 @@ public sealed class SekaniDocument : IDisposable
 	//Hard code this for now
 	static SekaniDocument()
 	{
-		// _lspClient = new("/home/noble/Projects/Sekani", "omnisharp", " -lsp");
-		_lspClient = new("/home/noble/Projects/yin", "clangd");
+		_lspClient = new("/home/noble/Projects/Sekani", "omnisharp"," -lsp");
+		// _lspClient = new("/home/noble/Projects/Neothesia", "rust-analyzer");
 	}
 
 	public void Dispose()
@@ -387,7 +387,6 @@ public sealed class SekaniDocument : IDisposable
 			return;
 		}
 		ClearCompletions();
-		Console.WriteLine("requesting new completions");
 		_lspClient.MaybeRequestCompletions(_filePath, text, new() { Line = cursor.Line, Character = cursor.Col });
 	}
 
@@ -420,6 +419,167 @@ public sealed class SekaniDocument : IDisposable
 	}
 
 	// private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
+
+	private sealed class CompletionPreview
+	{
+		public required LSPCompletionContext Context { get; init; }
+		public required int RegionStart { get; init; }
+		public required string OriginalText { get; init; }
+		public required int OriginalCaret { get; init; }
+		public int RegionLength { get; set; }
+		public CompletionItem? Item { get; set; }
+	}
+
+	private CompletionPreview? _completionPreview;
+
+	public bool IsCompletionPreviewActive => _completionPreview is not null;
+
+	public void PreviewCompletion(LSPCompletionContext context, CompletionItem item)
+	{
+		var preview = _completionPreview;
+		if (preview is null)
+		{
+			CollapseCursors();
+			var caret = PrimaryCursorRange.Head;
+			int regionStart = WordStart(caret);
+			int regionEnd = WordEnd(caret);
+			foreach (var candidate in context.CompletionList)
+			{
+				var (candidateStart, candidateEnd, _) = ResolveCompletionEdit(context, candidate, caret);
+				regionStart = Math.Min(regionStart, candidateStart);
+				regionEnd = Math.Max(regionEnd, candidateEnd);
+			}
+
+			BeginTransaction();
+			preview = new CompletionPreview
+			{
+				Context = context,
+				RegionStart = regionStart,
+				OriginalText = GetBufferText(regionStart, regionEnd - regionStart),
+				OriginalCaret = caret,
+				RegionLength = regionEnd - regionStart,
+			};
+			_completionPreview = preview;
+		}
+		else
+		{
+			RestoreCompletionRegion(preview);
+		}
+
+		var (start, end, text) = ResolveCompletionEdit(preview.Context, item, preview.OriginalCaret);
+		var written = ReplaceText(start, end, text);
+		preview.RegionLength += written - (end - start);
+		preview.Item = item;
+		SetCursor(new Range(start + written));
+		UpdatePreferredVisualColumn();
+	}
+
+	public void CommitCompletionPreview()
+	{
+		var preview = _completionPreview;
+		if (preview is null) return;
+		_completionPreview = null;
+
+		if (preview.Item is { AdditionalTextEdits: { Length: > 0 } additional } item)
+		{
+			RestoreCompletionRegion(preview);
+			var (start, end, text) = ResolveCompletionEdit(preview.Context, item, preview.OriginalCaret);
+
+			var edits = new List<(int Start, int End, string Text, bool Primary)> { (start, end, text, true) };
+			foreach (var additionalEdit in additional)
+			{
+				edits.Add((
+					GetOffset(ToCoordinate(additionalEdit.Range.Start)),
+					GetOffset(ToCoordinate(additionalEdit.Range.End)),
+					additionalEdit.NewText,
+					false));
+			}
+			edits.Sort((a, b) => b.Start.CompareTo(a.Start));
+
+			int caret = start;
+			int shiftBeforeCaret = 0;
+			foreach (var (editStart, editEnd, editText, primary) in edits)
+			{
+				var written = ReplaceText(editStart, editEnd, editText);
+				if (primary)
+					caret = editStart + written;
+				else if (editStart < start)
+					shiftBeforeCaret += written - (editEnd - editStart);
+			}
+			SetCursor(new Range(caret + shiftBeforeCaret));
+			UpdatePreferredVisualColumn();
+		}
+
+		ClearCompletions();
+		BeginTransaction();
+	}
+
+	private void RestoreCompletionRegion(CompletionPreview preview)
+	{
+		ReplaceText(preview.RegionStart, preview.RegionStart + preview.RegionLength, preview.OriginalText);
+		preview.RegionLength = preview.OriginalText.Length;
+	}
+
+	private (int Start, int End, string Text) ResolveCompletionEdit(LSPCompletionContext context, CompletionItem item, int caretOffset)
+	{
+		var caret = GetCoordinate(caretOffset);
+		var req = context.RequestPosition;
+		int typedSinceRequest = caret.Line == req.Line ? caret.Col - req.Character : 0;
+
+		string text = item.TextEditText ?? item.InsertText ?? item.Label;
+		LSPTextRange? range = null;
+		if (item.TextEdit is { } edit)
+		{
+			switch (edit)
+			{
+				case Integrations.LanguageServer.TextEdit te:
+					range = te.Range;
+					text = te.NewText;
+					break;
+				case InsertReplaceEdit ir:
+					range = ir.Replace;
+					text = ir.NewText;
+					break;
+			}
+		}
+
+		int start;
+		int end;
+		if (range is not null)
+		{
+			start = GetOffset(ToCoordinate(range.Start));
+			end = Math.Max(caretOffset, GetOffset(ToCoordinate(range.End)) + typedSinceRequest);
+		}
+		else
+		{
+			start = context.QueryStart is { } queryStart ? GetOffset(ToCoordinate(queryStart)) : WordStart(caretOffset);
+			end = WordEnd(caretOffset);
+		}
+		start = Math.Clamp(start, 0, caretOffset);
+		end = Math.Clamp(end, caretOffset, BufferLength);
+		return (start, end, text);
+	}
+
+	private int ReplaceText(int start, int end, string text)
+	{
+		if (end > start) _pieceTable.Delete(start, end - start);
+		return _pieceTable.Insert(text, start);
+	}
+
+	private static Coordinate ToCoordinate(LSPTextPosition position) => new(position.Character, position.Line);
+
+	private int WordStart(int offset)
+	{
+		while (offset > 0 && LSPClient.IsWordChar(GetBufferText(offset - 1, 1)[0])) offset--;
+		return offset;
+	}
+
+	private int WordEnd(int offset)
+	{
+		var length = BufferLength;
+		while (offset < length && LSPClient.IsWordChar(GetBufferText(offset, 1)[0])) offset++;
+		return offset;
+	}
 
 	public void UpdatePreferredVisualColumn()
 	{
@@ -1490,6 +1650,7 @@ public sealed class SekaniDocument : IDisposable
 
 	public void Close()
 	{
+		CommitCompletionPreview();
 		ClearCompletions();
 		if (_filePath is not null)
 		{

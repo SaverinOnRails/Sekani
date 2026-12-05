@@ -555,7 +555,7 @@ public record TextEdit
 	public required string NewText { get; set; }
 }
 
-internal record InsertReplaceEdit
+public record InsertReplaceEdit
 {
 	public required string NewText { get; set; }
 	public required LSPTextRange Insert { get; set; }
