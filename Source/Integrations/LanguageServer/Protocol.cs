@@ -562,7 +562,7 @@ public record InsertReplaceEdit
 	public required LSPTextRange Replace { get; set; }
 }
 
-internal record MarkupContent
+public record MarkupContent
 {
 	public required string Kind { get; set; }
 	public required string Value { get; set; }

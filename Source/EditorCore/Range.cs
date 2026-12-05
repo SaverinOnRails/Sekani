@@ -161,3 +161,11 @@ public readonly record struct SelectionSet
 		);
 	}
 }
+
+public static class RangeExtensions
+{
+	public static Coordinate ToCoordinate(this LSPTextPosition range)
+	{
+		return new(range.Character, range.Line);
+	}
+}

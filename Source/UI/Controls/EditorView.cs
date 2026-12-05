@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -45,6 +46,14 @@ internal sealed partial class EditorView : Control
 	private Popup _completionPopup = null!;
 	private ListBox _completionList = null!;
 	private LSPCompletionContext? _shownCompletion;
+	private Border _completionDetails = null!;
+	private TextBlock _completionDetailText = null!;
+	private TextBlock _completionDocumentationText = null!;
+	private static readonly IBrush CompletionAccentBrush = Brush.Parse("#c4a82e");
+	private static readonly IBrush CompletionCallableBrush = Brush.Parse("#00a66c");
+	private static readonly IBrush CompletionValueBrush = Brush.Parse("#5c8ac4");
+	private static readonly IBrush CompletionTypeBrush = Brush.Parse("#c4a82e");
+	private static readonly IBrush CompletionConstantBrush = Brush.Parse("#d14358");
 
 	private double LineNumberSectDisplayWidth =>
 	  _baseLineNumberWidth +
@@ -2279,21 +2288,35 @@ internal sealed partial class EditorView : Control
 			BorderThickness = new Thickness(0),
 			SelectedIndex = -1,
 			Padding = new Thickness(0, 4),
-			MinWidth = 240,
-			MaxWidth = 560,
-			MaxHeight = _maxVisibleCompletionRows * (_editorMetrics.LineHeight + 4) + 8,
+			MinWidth = 320,
+			MaxHeight = _maxVisibleCompletionRows * (_editorMetrics.LineHeight + 6) + 8,
+			ItemContainerTheme = CreateCompletionItemTheme(),
 			ItemTemplate = new FuncDataTemplate<CompletionItem>((item, _) => CreateCompletionRow(item)),
 		};
+		_completionList.SelectionChanged += (_, _) => UpdateCompletionDetails();
 
-		_completionList.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
+		_completionDetailText = new TextBlock
 		{
-			Setters =
-			{
-				new Setter(ListBoxItem.PaddingProperty, new Thickness(8, 2)),
-				new Setter(ListBoxItem.MinHeightProperty, 0d),
-				new Setter(ListBoxItem.MarginProperty, new Thickness(0)),
-			}
-		});
+			Foreground = TooltipMutedText,
+			FontSize = 14,
+			TextWrapping = TextWrapping.Wrap,
+		};
+		_completionDocumentationText = new TextBlock
+		{
+			Foreground = TooltipText,
+			FontSize = 15,
+			TextWrapping = TextWrapping.Wrap,
+			TextTrimming = TextTrimming.CharacterEllipsis,
+			MaxHeight = 160,
+		};
+		_completionDetails = new Border
+		{
+			BorderBrush = TooltipSeparator,
+			BorderThickness = new Thickness(0, 1, 0, 0),
+			Padding = new Thickness(12, 8, 12, 8),
+			IsVisible = false,
+			Child = new StackPanel { Children = { _completionDetailText, _completionDocumentationText } },
+		};
 
 		_completionPopup = new Popup
 		{
@@ -2308,11 +2331,49 @@ internal sealed partial class EditorView : Control
 				BorderBrush = TooltipBorder,
 				BorderThickness = new Thickness(1),
 				CornerRadius = new CornerRadius(4),
+				ClipToBounds = true,
+				MaxWidth = 560,
 				IsHitTestVisible = false,
-				Child = _completionList,
+				Child = new StackPanel { Children = { _completionList, _completionDetails } },
 			},
 		};
 		LogicalChildren.Add(_completionPopup);
+	}
+
+	private static ControlTheme CreateCompletionItemTheme()
+	{
+		var theme = new ControlTheme(typeof(ListBoxItem))
+		{
+			Setters =
+			{
+				new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent),
+				new Setter(TemplatedControl.BorderBrushProperty, Brushes.Transparent),
+				new Setter(TemplatedControl.BorderThicknessProperty, new Thickness(2, 0, 0, 0)),
+				new Setter(TemplatedControl.PaddingProperty, new Thickness(10, 3, 12, 3)),
+				new Setter(TemplatedControl.TemplateProperty, new FuncControlTemplate<ListBoxItem>((item, scope) => new Border
+				{
+					[!Border.BackgroundProperty] = item[!TemplatedControl.BackgroundProperty],
+					[!Border.BorderBrushProperty] = item[!TemplatedControl.BorderBrushProperty],
+					[!Border.BorderThicknessProperty] = item[!TemplatedControl.BorderThicknessProperty],
+					Child = new ContentPresenter
+					{
+						Name = "PART_ContentPresenter",
+						[!ContentPresenter.PaddingProperty] = item[!TemplatedControl.PaddingProperty],
+						[!ContentPresenter.ContentProperty] = item[!ContentControl.ContentProperty],
+						[!ContentPresenter.ContentTemplateProperty] = item[!ContentControl.ContentTemplateProperty],
+					}.RegisterInNameScope(scope),
+				})),
+			},
+		};
+		theme.Children.Add(new Style(x => x.Nesting().Class(":selected"))
+		{
+			Setters =
+			{
+				new Setter(TemplatedControl.BackgroundProperty, TooltipSeparator),
+				new Setter(TemplatedControl.BorderBrushProperty, CompletionAccentBrush),
+			},
+		});
+		return theme;
 	}
 
 	private Control CreateCompletionRow(CompletionItem? item)
@@ -2322,10 +2383,10 @@ internal sealed partial class EditorView : Control
 		var kind = new TextBlock
 		{
 			Text = CompletionKindTag(item.Kind),
-			Foreground = TooltipMutedText,
+			Foreground = CompletionKindBrush(item.Kind),
 			FontFamily = _editorFontFace.FontFamily,
 			FontSize = 12,
-			Width = 36,
+			Width = 40,
 			VerticalAlignment = VerticalAlignment.Center,
 		};
 		var label = new TextBlock
@@ -2349,7 +2410,7 @@ internal sealed partial class EditorView : Control
 				Foreground = TooltipMutedText,
 				FontFamily = _editorFontFace.FontFamily,
 				FontSize = 13,
-				MaxWidth = 220,
+				MaxWidth = 200,
 				Margin = new Thickness(16, 0, 0, 0),
 				TextTrimming = TextTrimming.CharacterEllipsis,
 				VerticalAlignment = VerticalAlignment.Center,
@@ -2359,6 +2420,48 @@ internal sealed partial class EditorView : Control
 		}
 		row.Children.Add(label);
 		return row;
+	}
+
+	private static IBrush CompletionKindBrush(CompletionItemKind? kind) => kind switch
+	{
+		CompletionItemKind.Method or CompletionItemKind.Function or CompletionItemKind.Constructor
+			or CompletionItemKind.Event or CompletionItemKind.Operator => CompletionCallableBrush,
+		CompletionItemKind.Field or CompletionItemKind.Variable or CompletionItemKind.Property
+			or CompletionItemKind.Value => CompletionValueBrush,
+		CompletionItemKind.Class or CompletionItemKind.Struct or CompletionItemKind.Interface or CompletionItemKind.Enum
+			or CompletionItemKind.Module or CompletionItemKind.TypeParameter => CompletionTypeBrush,
+		CompletionItemKind.Constant or CompletionItemKind.EnumMember => CompletionConstantBrush,
+		_ => TooltipMutedText,
+	};
+
+	private void UpdateCompletionDetails()
+	{
+		if (_completionList.SelectedItem is not CompletionItem item)
+		{
+			_completionDetails.IsVisible = false;
+			return;
+		}
+
+		string? documentation = null;
+		if (item.Documentation is { } doc)
+		{
+			documentation = doc switch
+			{
+				string text => text,
+				MarkupContent markup => markup.Value,
+				_ => null,
+			};
+		}
+
+		bool hasDetail = !string.IsNullOrWhiteSpace(item.Detail);
+		bool hasDocumentation = !string.IsNullOrWhiteSpace(documentation);
+		_completionDetailText.FontFamily = _editorFontFace.FontFamily;
+		_completionDetailText.Text = item.Detail;
+		_completionDetailText.IsVisible = hasDetail;
+		_completionDocumentationText.Text = documentation;
+		_completionDocumentationText.IsVisible = hasDocumentation;
+		_completionDocumentationText.Margin = hasDetail ? new Thickness(0, 4, 0, 0) : new Thickness(0);
+		_completionDetails.IsVisible = hasDetail || hasDocumentation;
 	}
 
 	private static string CompletionKindTag(CompletionItemKind? kind) => kind switch
@@ -2451,6 +2554,7 @@ internal sealed partial class EditorView : Control
 		_completionList.ItemsSource = filtered;
 		_completionList.SelectedIndex = -1;
 		_completionList.ScrollIntoView(0);
+		UpdateCompletionDetails();
 		_completionPopup.IsOpen = true;
 	}
 

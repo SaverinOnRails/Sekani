@@ -151,7 +151,7 @@ public sealed class SekaniDocument : IDisposable
 	//Hard code this for now
 	static SekaniDocument()
 	{
-		_lspClient = new("/home/noble/Projects/Sekani", "omnisharp"," -lsp");
+		_lspClient = new("/home/noble/Projects/Sekani", "omnisharp", "-lsp");
 		// _lspClient = new("/home/noble/Projects/Neothesia", "rust-analyzer");
 	}
 
@@ -480,8 +480,11 @@ public sealed class SekaniDocument : IDisposable
 		if (preview is null) return;
 		_completionPreview = null;
 
+		// TODO:HANDLE RESOLVE
+		// Thanks Claude
 		if (preview.Item is { AdditionalTextEdits: { Length: > 0 } additional } item)
 		{
+			Console.WriteLine("has additional edits");
 			RestoreCompletionRegion(preview);
 			var (start, end, text) = ResolveCompletionEdit(preview.Context, item, preview.OriginalCaret);
 
@@ -489,8 +492,8 @@ public sealed class SekaniDocument : IDisposable
 			foreach (var additionalEdit in additional)
 			{
 				edits.Add((
-					GetOffset(ToCoordinate(additionalEdit.Range.Start)),
-					GetOffset(ToCoordinate(additionalEdit.Range.End)),
+					GetOffset(additionalEdit.Range.Start.ToCoordinate()),
+					GetOffset(additionalEdit.Range.End.ToCoordinate()),
 					additionalEdit.NewText,
 					false));
 			}
@@ -547,12 +550,12 @@ public sealed class SekaniDocument : IDisposable
 		int end;
 		if (range is not null)
 		{
-			start = GetOffset(ToCoordinate(range.Start));
-			end = Math.Max(caretOffset, GetOffset(ToCoordinate(range.End)) + typedSinceRequest);
+			start = GetOffset(range.Start.ToCoordinate());
+			end = Math.Max(caretOffset, GetOffset(range.End.ToCoordinate()) + typedSinceRequest);
 		}
 		else
 		{
-			start = context.QueryStart is { } queryStart ? GetOffset(ToCoordinate(queryStart)) : WordStart(caretOffset);
+			start = context.QueryStart is { } queryStart ? GetOffset(queryStart.ToCoordinate()) : WordStart(caretOffset);
 			end = WordEnd(caretOffset);
 		}
 		start = Math.Clamp(start, 0, caretOffset);
@@ -566,8 +569,7 @@ public sealed class SekaniDocument : IDisposable
 		return _pieceTable.Insert(text, start);
 	}
 
-	private static Coordinate ToCoordinate(LSPTextPosition position) => new(position.Character, position.Line);
-
+	//Perform guess work for completion word boundary
 	private int WordStart(int offset)
 	{
 		while (offset > 0 && LSPClient.IsWordChar(GetBufferText(offset - 1, 1)[0])) offset--;
