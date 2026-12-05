@@ -1,6 +1,9 @@
 namespace Sekani.Integrations.LanguageServer;
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using StreamJsonRpc;
 
 internal sealed class LSPConnection : IDisposable
@@ -15,6 +18,13 @@ internal sealed class LSPConnection : IDisposable
 		_jsonRpc = new JsonRpc(handler);
 
 		_jsonRpc.Disconnected += JsonRpcDisconnectedFunc;
+
+		//log stuff
+		// var trace = new TraceSource("LSP JSON-RPC", SourceLevels.Verbose);
+		// trace.Listeners.Clear();
+		// trace.Listeners.Add(new TextWriterTraceListener(Console.Error));
+		// // trace.AutoFlush = true;
+		// _jsonRpc.TraceSource = trace;
 	}
 
 	private void JsonRpcDisconnectedFunc(object? sender, JsonRpcDisconnectedEventArgs e)
@@ -56,12 +66,29 @@ internal sealed class LSPConnection : IDisposable
 
 	public Task<TResult> SendRequestAsync<TParam, TResult>(string method, TParam param, CancellationToken ctx = default)
 	{
-		return _jsonRpc.InvokeWithParameterObjectAsync<TResult>(method, NamedArgs.Create(param), ctx);
+		var (args, types) = ToNamedArgs(param);
+		return _jsonRpc.InvokeWithParameterObjectAsync<TResult>(method, args, types, ctx);
 	}
 
 	public Task SendNotificationAsync<TParam>(string target, TParam param)
 	{
-		return _jsonRpc.NotifyWithParameterObjectAsync(target, NamedArgs.Create(param));
+		var (args, types) = ToNamedArgs(param);
+		return _jsonRpc.NotifyWithParameterObjectAsync(target, args, types);
+	}
+
+	private static (Dictionary<string, object?> Args, Dictionary<string, Type> Types) ToNamedArgs<T>(T param)
+	{
+		var typeInfo = (JsonTypeInfo<T>)LspJsonContext.Default.GetTypeInfo(typeof(T))!;
+		var element = JsonSerializer.SerializeToElement(param, typeInfo);
+
+		var args = new Dictionary<string, object?>();
+		var types = new Dictionary<string, Type>();
+		foreach (var property in element.EnumerateObject())
+		{
+			args[property.Name] = property.Value;
+			types[property.Name] = typeof(JsonElement);
+		}
+		return (args, types);
 	}
 	public Task SendNotificationAsync(string target)
 	{

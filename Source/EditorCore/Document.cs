@@ -151,7 +151,8 @@ public sealed class SekaniDocument : IDisposable
 	//Hard code this for now
 	static SekaniDocument()
 	{
-		_lspClient = new("/home/noble/Projects/Sekani", "omnisharp", " -lsp");
+		// _lspClient = new("/home/noble/Projects/Sekani", "omnisharp", " -lsp");
+		_lspClient = new("/home/noble/Projects/yin", "clangd");
 	}
 
 	public void Dispose()
@@ -386,6 +387,7 @@ public sealed class SekaniDocument : IDisposable
 			return;
 		}
 		ClearCompletions();
+		Console.WriteLine("requesting new completions");
 		_lspClient.MaybeRequestCompletions(_filePath, text, new() { Line = cursor.Line, Character = cursor.Col });
 	}
 

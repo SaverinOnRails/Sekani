@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Microsoft.Win32;
@@ -6,7 +7,9 @@ namespace Sekani.Integrations.LanguageServer;
 
 [JsonSourceGenerationOptions(
 	PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-	DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+	DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+	Converters = [typeof(LspUriConverter)])]
+[JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(InitializeParams))]
 [JsonSerializable(typeof(InitializedNotificationParams))]
 [JsonSerializable(typeof(InitializeResult))]
@@ -14,6 +17,7 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(DidCloseTextDocumentParams))]
 [JsonSerializable(typeof(DidChangeTextDocumentParam))]
 [JsonSerializable(typeof(PublishDiagnosticsParams))]
+[JsonSerializable(typeof(TextDocumentItem))]
 [JsonSerializable(typeof(Diagnostic))]
 [JsonSerializable(typeof(LSPTextRange))]
 [JsonSerializable(typeof(LSPTextPosition))]
@@ -610,4 +614,13 @@ internal record CompletionParams : ITextDocumentPositionParams, IWorkDoneProgres
 	public ProgressToken? WorkDoneToken { get; set; }
 	public ProgressToken? PartialResultToken { get; set; }
 	public CompletionContext? Context { get; set; }
+}
+
+internal sealed class LspUriConverter : JsonConverter<Uri>
+{
+	public override Uri Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+		new(reader.GetString()!);
+
+	public override void Write(Utf8JsonWriter writer, Uri value, JsonSerializerOptions options) =>
+		writer.WriteStringValue(value.IsAbsoluteUri ? value.AbsoluteUri : value.OriginalString);
 }

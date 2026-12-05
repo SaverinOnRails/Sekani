@@ -2347,8 +2347,10 @@ internal sealed partial class EditorView : Control
 		Dispatcher.UIThread.Post(() =>
 		{
 			if (!HasDocument) return;
+			Console.WriteLine("completions requested");
 			if (Document.Completions is null)
 			{
+				Console.WriteLine("requested completions were null");
 				HideCompletionPopup();
 				return;
 			}
