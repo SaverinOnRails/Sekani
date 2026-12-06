@@ -22,7 +22,7 @@ internal sealed partial class StatusBar : Border
 	[GeneratedStyledProperty]
 	public partial string? MotionCountBuffer { get; set; }
 
-	private static readonly IBrush BarBackground = Brush.Parse("#0f141c");
+	private static readonly IBrush BarBackground = Brush.Parse("#121212");
 	private static readonly IBrush SegmentBackground = Brush.Parse("#1a212c");
 	private static readonly IBrush PrimaryText = Brush.Parse("#F3E6D5");
 	private static readonly IBrush MutedText = new SolidColorBrush(Color.Parse("#F3E6D5"), 0.55);

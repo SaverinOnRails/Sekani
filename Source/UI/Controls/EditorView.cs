@@ -307,47 +307,62 @@ internal sealed partial class EditorView : Control
 
 	private Dictionary<string, IBrush> _highlightBrushes = new()
 	{
-		["attribute"] = Brush.Parse("#c4a82e"),                 // primary
-		["type"] = Brush.Parse("#c4a82e"),                      // primary
-		["type.enum.variant"] = Brush.Parse("#d14358"),         // secondary
-		["constructor"] = Brush.Parse("#00a66c"),             // tertiary
-		["constant"] = Brush.Parse("#d14358"),                  // secondary
-		["constant.character"] = Brush.Parse("#471f2a"),        // secondaryContainer
-		["constant.character.escape"] = Brush.Parse("#083d30"), // tertiaryContainer
-		["string"] = Brush.Parse("#00a66c"),                  // tertiary
-		["string.regexp"] = Brush.Parse("#083d30"),             // tertiaryContainer
-		["string.special"] = Brush.Parse("#00a66c"),            // tertiary
-		["string.special.symbol"] = Brush.Parse("#00a66c"),     // tertiary
-		["string.special.path"] = Brush.Parse("#d14358"),       // secondary
-		["path"] = Brush.Parse("#d14358"),                      // secondary
-		["comment"] = Brush.Parse("#45a0d6"),                   // outline
-		["variable"] = Brush.Parse("#5c8ac4"),                  // onSurface
-		["variable.builtin"] = Brush.Parse("#d14358"),          // secondary
-		["variable.parameter"] = Brush.Parse("#9b6bc1"),        // onSurfaceVariant
-		["variable.other.member"] = Brush.Parse("#c4a82e"),     // primary
-		["label"] = Brush.Parse("#d14358"),                     // secondary
-		["punctuation"] = Brush.Parse("#45a0d6"),               // outline
-		["keyword"] = Brush.Parse("#c4a82e"),                   // primary
-		["keyword.control.conditional"] = Brush.Parse("#00a66c"), // tertiary
-		["operator"] = Brush.Parse("#d14358"),                  // secondary
-		["function"] = Brush.Parse("#00a66c"),                  // tertiary
-		["function.macro"] = Brush.Parse("#00a66c"),            // tertiary
-		["tag"] = Brush.Parse("#d14358"),                       // secondary
-		["namespace"] = Brush.Parse("#d14358"),                 // secondary
-		["special"] = Brush.Parse("#d14358"),                   // secondary
-		["markup.heading"] = Brush.Parse("#c4a82e"),            // primary
-		["markup.list"] = Brush.Parse("#5c8ac4"),               // onSurface
-		["markup.bold"] = Brush.Parse("#d14358"),               // secondary
-		["markup.italic"] = Brush.Parse("#d14358"),             // secondary
-		["markup.link.url"] = Brush.Parse("#d14358"),           // secondary
-		["markup.link.label"] = Brush.Parse("#c4a82e"),         // primary
-		["markup.raw"] = Brush.Parse("#5c8ac4"),                // onSurface
-		["markup.quote"] = Brush.Parse("#d14358"),              // secondary
-		["diff.plus"] = Brush.Parse("#a6e3a1"),                 // plus
-		["diff.minus"] = Brush.Parse("#b32d2d"),                // error
-		["diff.delta"] = Brush.Parse("#89b4fa")                 // delta
-	};
+		["attribute"] = Brush.Parse("#a7a7a7"),                     // g_4
+		["type"] = Brush.Parse("#4A8B8B"),                          // blue
+		["type.builtin"] = Brush.Parse("#4A8B8B"),                  // blue
+		["type.parameter"] = Brush.Parse("#D87C4A"),                // orange_glow
+		["type.enum.variant"] = Brush.Parse("#C4693D"),             // orange_blaze
+		["constructor"] = Brush.Parse("#e5e5e5"),                   // g_1
+		["constant"] = Brush.Parse("#C4693D"),                      // orange_blaze
+		["constant.builtin"] = Brush.Parse("#4A8B8B"),              // blue
+		["constant.character"] = Brush.Parse("#DF6464"),            // red_glowing
+		["constant.character.escape"] = Brush.Parse("#d5d5d5"),     // g_2
+		["constant.numeric"] = Brush.Parse("#4A8B8B"),              // blue
+		["string"] = Brush.Parse("#DF6464"),                        // red_glowing
+		["string.regexp"] = Brush.Parse("#D87C4A"),                 // orange_glow
+		["string.special"] = Brush.Parse("#d5d5d5"),                // g_2
+		["string.special.url"] = Brush.Parse("#DF6464"),            // red_glowing
+		["string.special.path"] = Brush.Parse("#DF6464"),           // red_glowing
+		["string.special.symbol"] = Brush.Parse("#E49A44"),         // orange_smolder
+		["path"] = Brush.Parse("#DF6464"),                          // red_glowing
+		["comment"] = Brush.Parse("#737373"),                       // g_6
+		["comment.block.documentation"] = Brush.Parse("#949494"),   // g_5
+		["comment.line.documentation"] = Brush.Parse("#949494"),    // g_5
+		["variable"] = Brush.Parse("#b4b4b4"),                      // g_3
+		["variable.parameter"] = Brush.Parse("#d5d5d5"),            // g_2
+		["variable.builtin"] = Brush.Parse("#4A8B8B"),              // blue
+		["variable.other.member"] = Brush.Parse("#d5d5d5"),         // g_2
+		["label"] = Brush.Parse("#B14242"),                         // red_ember
+		["punctuation"] = Brush.Parse("#d5d5d5"),                   // g_2
+		["punctuation.special"] = Brush.Parse("#E5A72A"),           // orange_golden
+		["punctuation.bracket"] = Brush.Parse("#737373"),           // g_6
+		["punctuation.delimiter"] = Brush.Parse("#E49A44"),         // orange_smolder
+		["keyword"] = Brush.Parse("#B14242"),                       // red_ember
+		["keyword.operator"] = Brush.Parse("#C4693D"),              // orange_blaze
+		["keyword.directive"] = Brush.Parse("#B14242"),             // red_ember
+		["keyword.storage.modifier"] = Brush.Parse("#B14242"),      // red_ember
+		["keyword.control.conditional"] = Brush.Parse("#B14242"),   // red_ember (fallback to keyword)
+		["operator"] = Brush.Parse("#D87C4A"),                      // orange_glow
+		["function"] = Brush.Parse("#b4b4b4"),                      // g_3
+		["function.builtin"] = Brush.Parse("#b4b4b4"),              // g_3
+		["function.macro"] = Brush.Parse("#B14242"),                // red_ember
+		["tag"] = Brush.Parse("#D87C4A"),                           // orange_glow
+		["namespace"] = Brush.Parse("#D87C4A"),                     // orange_glow
+		["special"] = Brush.Parse("#E49A44"),                       // orange_smolder
+		["markup.heading"] = Brush.Parse("#DF6464"),                // red_glowing
+		["markup.list"] = Brush.Parse("#D87C4A"),                   // orange_glow
+		["markup.bold"] = Brush.Parse("#b4b4b4"),                   // text (inherits fg)
+		["markup.italic"] = Brush.Parse("#b4b4b4"),                 // text (inherits fg)
+		["markup.link.url"] = Brush.Parse("#DF6464"),               // red_glowing
+		["markup.link.text"] = Brush.Parse("#B14242"),              // red_ember
+		["markup.link.label"] = Brush.Parse("#B14242"),             // red_ember (alias for markup.link.text)
+		["markup.raw"] = Brush.Parse("#d5d5d5"),                    // g_2
+		["markup.quote"] = Brush.Parse("#b4b4b4"),                  // text (inherits fg)
 
+		["diff.plus"] = Brush.Parse("#737373"),                     // g_6
+		["diff.minus"] = Brush.Parse("#B14242"),                    // red_ember
+		["diff.delta"] = Brush.Parse("#89492a")                     // brown
+	};
 	private bool _didMoveScrollBar;
 
 	private IBrush? TryGetHighlight(string capture)
@@ -1324,7 +1339,7 @@ internal sealed partial class EditorView : Control
 
 	private void DrawMainRectangle(DrawingContext context)
 	{
-		context.DrawRectangle(new SolidColorBrush(Color.Parse("#0c1017"), 0.9), new Pen(Brushes.Black, 1), Bounds);
+		context.DrawRectangle(new SolidColorBrush(Color.Parse("#121212"), 0.9), new Pen(Brushes.Black, 1), Bounds);
 	}
 
 	protected override void OnPointerPressed(PointerPressedEventArgs e)

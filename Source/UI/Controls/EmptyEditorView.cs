@@ -22,7 +22,7 @@ internal sealed partial class EmptyEditorView : ContentControl
 		Focusable = true;
 		HorizontalAlignment = HorizontalAlignment.Stretch;
 		VerticalAlignment = VerticalAlignment.Stretch;
-		Background = Brush.Parse("#0c1017");
+		Background = Brush.Parse("#121212");
 		Content = MainContainer();
 	}
 
