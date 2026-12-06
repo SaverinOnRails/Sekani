@@ -23,14 +23,14 @@ public class TreeSitterClient : IDisposable
 	private nint _tsReadPtr;
 	private bool _needsReparse;
 
-	public TreeSitterClient(Func<int, int, Span<char>, int> getBufferSlice, string? extension)
+	public TreeSitterClient(Func<int, int, Span<char>, int> getBufferSlice, SyntaxData? syntaxData)
 	{
-		if (extension is null) return;
-		extension = extension.ToLower();
-		_assets = TreeSitterLanguageRegistry.TryGetAssets(extension);
 		_tsInputRead = TsInputRead;
-		_readLength = 8192;
 		_getBufferSlice = getBufferSlice;
+		if (syntaxData is null) return;
+
+		_readLength = 8192;
+		_assets = TreeSitterLanguageRegistry.TryGetAssets(syntaxData);
 		if (_assets is null || _assets.Language.Ptr == nint.Zero) return;
 		_tsParser.set_language(_assets.Language);
 		_tsHighlightQuery = _assets.HighlightQuery;

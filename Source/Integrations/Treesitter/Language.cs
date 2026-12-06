@@ -4,31 +4,24 @@ namespace Sekani.Integrations.TreeSitter;
 
 internal static class TreeSitterLanguageRegistry
 {
-	private static readonly Dictionary<string, TreeSitterAssets> _loadedAssets = [];
+	private static readonly Dictionary<SyntaxData, TreeSitterAssets> _loadedAssets = [];
+	private static readonly object _cacheLock = new();
 
-	//Will be built dynamically from config
-	private static List<SyntaxData> _languages = [
-		new ("C-sharp","/home/noble/Documents/sekanitestfiles/treesitter/C#/c-sharp.so","tree_sitter_c_sharp", "/home/noble/Documents/sekanitestfiles/treesitter/C#/highlights.scm", ["cs"]),
-		 
-		//TODO: query inheritance
-		new ("C++","/home/noble/Documents/sekanitestfiles/treesitter/Cpp/cpp.so","tree_sitter_cpp", "/home/noble/Documents/sekanitestfiles/treesitter/Cpp/highlights.scm", ["cpp","cc","hpp"]),
-
-		new ("Jai","/home/noble/Documents/sekanitestfiles/treesitter/jai/jai.so","tree_sitter_jai", "/home/noble/Documents/sekanitestfiles/treesitter/jai/highlights.scm", ["jai"]),
-
-		new ("Rust","/home/noble/Documents/sekanitestfiles/treesitter/Rust/rust.so","tree_sitter_rust", "/home/noble/Documents/sekanitestfiles/treesitter/Rust/highlights.scm", ["rs"])
-	];
-	public static TreeSitterAssets? TryGetAssets(string extension)
+	public static TreeSitterAssets? TryGetAssets(SyntaxData? syntaxData)
 	{
-		var language = _languages.FirstOrDefault(p => p.Extensions.Contains(extension));
-		if (language == default) return null;
+		if (syntaxData is not { } data)
+			return null;
 
-		if (_loadedAssets.TryGetValue(language.Id, out var cached))
-			return cached;
+		lock (_cacheLock)
+		{
+			if (_loadedAssets.TryGetValue(data, out var cached))
+				return cached;
 
-		var assets = TryLoadAssets(language);
-		if (assets is not null)
-			_loadedAssets[language.Id] = assets;
-		return assets;
+			var assets = TryLoadAssets(data);
+			if (assets is not null)
+				_loadedAssets[data] = assets;
+			return assets;
+		}
 	}
 
 	private static TreeSitterAssets? TryLoadAssets(SyntaxData language)
@@ -77,10 +70,8 @@ internal sealed record TreeSitterAssets(
 	TSQuery HighlightQuery,
 	nint LibraryHandle);
 
-public record struct SyntaxData(string Id,
-	string LibraryPath,
+public record struct SyntaxData(string LibraryPath,
 	string EntryPointSymbol,
-	string QueryPath,
-	string[] Extensions); //will deprecate this
+	string QueryPath);
 
 

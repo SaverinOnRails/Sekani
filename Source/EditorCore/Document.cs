@@ -140,11 +140,6 @@ public sealed class SekaniDocument : IDisposable
 		_clipboard = clipboard;
 		InitialSelection();
 		BeginTransaction();
-		if (_useTreesitter)
-		{
-			_treeSitterClient = new(_pieceTable.Slice, null);
-			_treeSitterClient.ParseBuffer("");
-		}
 		SubscribeToEvents();
 	}
 
@@ -192,11 +187,11 @@ public sealed class SekaniDocument : IDisposable
 		_pieceTable = new(buffer);
 		_clipboard = clipboard;
 		BeginTransaction();
-		configManager.GetSyntaxDataForLanguage(filePath);
-		if (_useTreesitter)
+		var syntaxData = configManager.GetSyntaxDataForLanguage(filePath);
+		if (_useTreesitter && syntaxData is not null)
 		{
-			_treeSitterClient = new(_pieceTable.Slice, Path.GetExtension(filePath).TrimStart('.'));
-			_treeSitterClient.ParseBuffer(string.Concat(_pieceTable.OriginalBuffer));
+			_treeSitterClient = new(_pieceTable.Slice, syntaxData);
+			_treeSitterClient.ParseBuffer(buffer);
 		}
 		_lspClient.OpenTextDocument(filePath, buffer);
 		SubscribeToEvents();

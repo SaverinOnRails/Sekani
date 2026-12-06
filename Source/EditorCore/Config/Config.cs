@@ -5,7 +5,7 @@ namespace Sekani.EditorCore.Config;
 
 public sealed class ConfigManager
 {
-	private readonly string localApplicationDataFolder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+	private readonly string localApplicationDataFolder = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sekani");
 	private LanguageConfig _languageConfig = null!;
 
 	public ConfigManager()
@@ -15,10 +15,9 @@ public sealed class ConfigManager
 
 	private void EnsureLanguageConfig()
 	{
-		var configDir = Path.Join(localApplicationDataFolder, "Sekani");
-		Directory.CreateDirectory(configDir);
+		Directory.CreateDirectory(localApplicationDataFolder);
 
-		var targetFile = Path.Join(configDir, "languages.toml");
+		var targetFile = Path.Join(localApplicationDataFolder, "languages.toml");
 		if (!File.Exists(targetFile))
 		{
 			using var source = typeof(ConfigManager).Assembly.GetManifestResourceStream("Sekani.EditorCore.Assets.languages.toml")
@@ -49,7 +48,7 @@ public sealed class ConfigManager
 		var highlight = Path.Join(localApplicationDataFolder, "queries", language, "highlights.scm");
 		var entryPointSymbol = $"tree_sitter_{language.Replace('-', '_')}";
 
-		if (!File.Exists(grammar) || !File.Exists(highlight)) return null; //configured but not installed, notify user
-		return new(language, grammar, entryPointSymbol, highlight, []);
+		if (!File.Exists(grammar) || !File.Exists(highlight)) return null; //configured but not installed
+		return new(grammar, entryPointSymbol, highlight);
 	}
 }
