@@ -24,6 +24,8 @@ public interface IEditorContext
 
     public ProjectManager ProjectManager { get; }
 
+    public ConfigManager ConfigManager { get; }
+
     public IToastManager ToastManager { get; }
 
 

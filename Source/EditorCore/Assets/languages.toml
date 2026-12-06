@@ -1,0 +1,3359 @@
+
+[[grammar]]
+name = "agda"
+source = { git = "https://github.com/tree-sitter/tree-sitter-agda", rev = "e8d47a6987effe34d5595baf321d82d3519a8527" }
+
+[[grammar]]
+name = "asciidoc"
+source = { git = "https://github.com/cathaysia/tree-sitter-asciidoc", rev = "64617307736c1c16b07537810b28ce6098a64066" }
+
+[[grammar]]
+name = "asm"
+source = { git = "https://github.com/RubixDev/tree-sitter-asm", rev = "839741fef4dab5128952334624905c82b40c7133" }
+
+[[grammar]]
+name = "astro"
+source = { git = "https://github.com/virchau13/tree-sitter-astro", rev = "213f6e6973d9b456c6e50e86f19f66877e7ef0ee" }
+
+[[grammar]]
+name = "awk"
+source = { git = "https://github.com/Beaglefoot/tree-sitter-awk", rev = "34bbdc7cce8e803096f47b625979e34c1be38127" }
+
+[[grammar]]
+name = "bash"
+source = { git = "https://github.com/tree-sitter/tree-sitter-bash", rev = "a06c2e4415e9bc0346c6b86d401879ffb44058f7" }
+
+[[grammar]]
+name = "bibtex"
+source = { git = "https://github.com/latex-lsp/tree-sitter-bibtex", rev = "8d04ed27b3bc7929f14b7df9236797dab9f3fa66" }
+
+[[grammar]]
+name = "c"
+source = { git = "https://github.com/tree-sitter/tree-sitter-c", rev = "ae19b676b13bdcc13b7665397e6d9b14975473dd" }
+
+[[grammar]]
+name = "c-sharp"
+source = { git = "https://github.com/tree-sitter/tree-sitter-c-sharp", rev = "88366631d598ce6595ec655ce1591b315cffb14c" }
+
+[[grammar]]
+name = "c3"
+source = { git = "https://github.com/c3lang/tree-sitter-c3", rev = "6a8d31ba70a79ddf5bb5b2a18eebe742e0fc0a98" }
+
+[[grammar]]
+name = "capnp"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-capnp", rev = "7b0883c03e5edd34ef7bcf703194204299d7099f" }
+
+[[grammar]]
+name = "cmake"
+source = { git = "https://github.com/uyha/tree-sitter-cmake", rev = "c7b2a71e7f8ecb167fad4c97227c838439280175" }
+
+[[grammar]]
+name = "comment"
+source = { git = "https://github.com/stsewd/tree-sitter-comment", rev = "66272d2b6c73fb61157541b69dd0a7ce7b42a5ad" }
+
+[[grammar]]
+name = "commonlisp"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-commonlisp", rev = "32323509b3d9fe96607d151c2da2c9009eb13a2f" }
+
+[[grammar]]
+name = "cpp"
+source = { git = "https://github.com/tree-sitter/tree-sitter-cpp", rev = "8b5b49eb196bec7040441bee33b2c9a4838d6967" }
+
+[[grammar]]
+name = "css"
+source = { git = "https://github.com/tree-sitter/tree-sitter-css", rev = "dda5cfc5722c429eaba1c910ca32c2c0c5bb1a3f" }
+
+[[grammar]]
+name = "d"
+source = { git = "https://github.com/gdamore/tree-sitter-d", rev = "fb028c8f14f4188286c2eef143f105def6fbf24f" }
+
+[[grammar]]
+name = "devicetree"
+source = { git = "https://github.com/joelspadin/tree-sitter-devicetree", rev = "e78bf56f206cb47bee28a217423acb651e076848" }
+
+[[grammar]]
+name = "diff"
+source = { git = "https://github.com/the-mikedavis/tree-sitter-diff", rev = "2520c3f934b3179bb540d23e0ef45f75304b5fed" }
+
+[[grammar]]
+name = "dockerfile"
+source = { git = "https://github.com/camdencheek/tree-sitter-dockerfile", rev = "971acdd908568b4531b0ba28a445bf0bb720aba5" }
+
+[[grammar]]
+name = "dot"
+source = { git = "https://github.com/rydesun/tree-sitter-dot", rev = "80327abbba6f47530edeb0df9f11bd5d5c93c14d" }
+
+[[grammar]]
+name = "elixir"
+source = { git = "https://github.com/elixir-lang/tree-sitter-elixir", rev = "4b0c7118760af58a2e7081bbc8396e136f820b37" }
+
+[[grammar]]
+name = "elm"
+source = { git = "https://github.com/elm-tooling/tree-sitter-elm", rev = "6d9511c28181db66daee4e883f811f6251220943" }
+
+[[grammar]]
+name = "fish"
+source = { git = "https://github.com/ram02z/tree-sitter-fish", rev = "fa2143f5d66a9eb6c007ba9173525ea7aaafe788" }
+
+[[grammar]]
+name = "fortran"
+source = { git = "https://github.com/stadelmanma/tree-sitter-fortran", rev = "2bc0220f34ca660ec9571c54ea57ed5363338de1" }
+
+[[grammar]]
+name = "fsharp"
+source = { git = "https://github.com/ionide/tree-sitter-fsharp", rev = "1c2d9351d1f731c08cfdc4ed41e63126ae56e462" }
+
+[[grammar]]
+name = "gdscript"
+source = { git = "https://github.com/PrestonKnopp/tree-sitter-gdscript", rev = "9686853b696db07118ad110e440d6de0ca6498b4" }
+
+[[grammar]]
+name = "gdshader"
+source = { git = "https://github.com/airblast-dev/tree-sitter-gdshader", rev = "68268631c8b6dc093985f1246b099f81b30ea7d1" }
+
+[[grammar]]
+name = "git-rebase"
+source = { git = "https://github.com/the-mikedavis/tree-sitter-git-rebase", rev = "760ba8e34e7a68294ffb9c495e1388e030366188" }
+
+[[grammar]]
+name = "gitcommit"
+source = { git = "https://github.com/gbprod/tree-sitter-gitcommit", rev = "33fe8548abcc6e374feaac5724b5a2364bf23090" }
+
+[[grammar]]
+name = "gleam"
+source = { git = "https://github.com/gleam-lang/tree-sitter-gleam", rev = "0bb1b0ae1a3555180ae7b0004851da747fc230d1" }
+
+[[grammar]]
+name = "go"
+source = { git = "https://github.com/tree-sitter/tree-sitter-go", rev = "2346a3ab1bb3857b48b29d779a1ef9799a248cd7" }
+
+[[grammar]]
+name = "godot-resource"
+source = { git = "https://github.com/PrestonKnopp/tree-sitter-godot-resource", rev = "302c1895f54bf74d53a08572f7b26a6614209adc" }
+
+[[grammar]]
+name = "hare"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-hare", rev = "eed7ddf6a66b596906aa8ca3d40521b8278adc6f" }
+
+[[grammar]]
+name = "haskell"
+source = { git = "https://github.com/tree-sitter/tree-sitter-haskell", rev = "0975ef72fc3c47b530309ca93937d7d143523628" }
+
+[[grammar]]
+name = "hcl"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-hcl", rev = "64ad62785d442eb4d45df3a1764962dafd5bc98b" }
+
+[[grammar]]
+name = "heex"
+source = { git = "https://github.com/phoenixframework/tree-sitter-heex", rev = "5842537f734d7c12685bf27d6005313e3e5a47a0" }
+
+[[grammar]]
+name = "html"
+source = { git = "https://github.com/tree-sitter/tree-sitter-html", rev = "73a3947324f6efddf9e17c0ea58d454843590cc0" }
+
+[[grammar]]
+name = "hurl"
+source = { git = "https://github.com/pfeiferj/tree-sitter-hurl", rev = "597efbd7ce9a814bb058f48eabd055b1d1e12145" }
+
+[[grammar]]
+name = "idris"
+source = { git = "https://github.com/kayhide/tree-sitter-idris", rev = "9fe334fb603fdce0e84349ed78f41ae3d2f7036b" }
+
+[[grammar]]
+name = "ink"
+source = { git = "https://github.com/rhizoome/tree-sitter-ink2", rev = "13771c1722a18311f94c0a4fee884ee7a06911bd" }
+
+[[grammar]]
+name = "java"
+source = { git = "https://github.com/tree-sitter/tree-sitter-java", rev = "e10607b45ff745f5f876bfa3e94fbcc6b44bdc11" }
+
+[[grammar]]
+name = "javascript"
+source = { git = "https://github.com/tree-sitter/tree-sitter-javascript", rev = "58404d8cf191d69f2674a8fd507bd5776f46cb11" }
+
+[[grammar]]
+name = "jsdoc"
+source = { git = "https://github.com/tree-sitter/tree-sitter-jsdoc", rev = "658d18dcdddb75c760363faa4963427a7c6b52db" }
+
+[[grammar]]
+name = "json"
+source = { git = "https://github.com/tree-sitter/tree-sitter-json", rev = "001c28d7a29832b06b0e831ec77845553c89b56d" }
+
+[[grammar]]
+name = "julia"
+source = { git = "https://github.com/tree-sitter/tree-sitter-julia", rev = "e0f9dcd180fdcfcfa8d79a3531e11d99e79321d3" }
+
+[[grammar]]
+name = "just"
+source = { git = "https://github.com/casey/tree-sitter-just", rev = "5685543a6e64f66335e25518c9ae8ffa1dae3d01" }
+
+[[grammar]]
+name = "kdl"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-kdl", rev = "b37e3d58e5c5cf8d739b315d6114e02d42e66664" }
+
+[[grammar]]
+name = "kotlin"
+source = { git = "https://github.com/fwcd/tree-sitter-kotlin", rev = "1852ea17b7f60fb3f9d84e0b1555d56b46b39fb1" }
+
+[[grammar]]
+name = "latex"
+source = { git = "https://github.com/neurocyte/tree-sitter-latex", rev = "e81fadc8099d7ca5f3b53cdc0d4c7a3b64e3a4f5" }
+
+[[grammar]]
+name = "llvm"
+source = { git = "https://github.com/benwilliamgraham/tree-sitter-llvm", rev = "2914786ae6774d4c4e25a230f4afe16aa68fe1c1" }
+
+[[grammar]]
+name = "lua"
+source = { git = "https://github.com/MunifTanjim/tree-sitter-lua", rev = "4fbec840c34149b7d5fe10097c93a320ee4af053" }
+
+[[grammar]]
+name = "mail"
+source = { git = "https://github.com/stevenxxiu/tree-sitter-mail", rev = "8d2905d06a15586652c3a73387b4170424201e1a" }
+
+[[grammar]]
+name = "make"
+source = { git = "https://github.com/alemuller/tree-sitter-make", rev = "a4b9187417d6be349ee5fd4b6e77b4172c6827dd" }
+
+[[grammar]]
+name = "markdown"
+source = { git = "https://github.com/neurocyte/tree-sitter-markdown", rev = "fcac79b74ecbb009d0bb1e1f0c2efbccd2e3c9ac" }
+
+[[grammar]]
+name = "mojo"
+source = { git = "https://github.com/lsh/tree-sitter-mojo", rev = "e5905c480b9ebbeb4195032805781a5e535547f7" }
+
+[[grammar]]
+name = "nasm"
+source = { git = "https://github.com/naclsn/tree-sitter-nasm", rev = "d1b3638d017f2a8585e26dcfc66fe1df94185e30" }
+
+[[grammar]]
+name = "nickel"
+source = { git = "https://github.com/nickel-lang/tree-sitter-nickel", rev = "b5b6cc3bc7b9ea19f78fed264190685419cd17a8" }
+
+[[grammar]]
+name = "nim"
+source = { git = "https://github.com/alaviss/tree-sitter-nim", rev = "9b4ede21a6ca866d29263f6b66c070961bc622b4" }
+
+[[grammar]]
+name = "ninja"
+source = { git = "https://github.com/alemuller/tree-sitter-ninja", rev = "0a95cfdc0745b6ae82f60d3a339b37f19b7b9267" }
+
+[[grammar]]
+name = "nix"
+source = { git = "https://github.com/nix-community/tree-sitter-nix", rev = "eabf96807ea4ab6d6c7f09b671a88cd483542840" }
+
+[[grammar]]
+name = "nu"
+source = { git = "https://github.com/nushell/tree-sitter-nu", rev = "f4793e3809bb84e78dee260b47085d8203a58d88" }
+
+[[grammar]]
+name = "objc"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-objc", rev = "181a81b8f23a2d593e7ab4259981f50122909fda" }
+
+[[grammar]]
+name = "ocaml"
+source = { git = "https://github.com/tree-sitter/tree-sitter-ocaml", rev = "3ef7c00b29e41e3a0c1d18e82ea37c64d72b93fc" }
+
+[[grammar]]
+name = "odin"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-odin", rev = "d2ca8efb4487e156a60d5bd6db2598b872629403" }
+
+[[grammar]]
+name = "openscad"
+source = { git = "https://github.com/bollian/tree-sitter-openscad", rev = "bb1e12023e59489c0892af0c0c9a5b323af69df6" }
+
+[[grammar]]
+name = "org"
+source = { git = "https://github.com/milisims/tree-sitter-org", rev = "64cfbc213f5a83da17632c95382a5a0a2f3357c1" }
+
+[[grammar]]
+name = "pascal"
+source = { git = "https://github.com/Isopod/tree-sitter-pascal", rev = "042119eca2e18a60e56317fb06ee3ba5c32cb447" }
+
+[[grammar]]
+name = "perl"
+source = { git = "https://github.com/tree-sitter-perl/tree-sitter-perl", rev = "0c24d001dd1921e418fb933d208a7bd7dd3f923a" }
+
+[[grammar]]
+name = "php"
+source = { git = "https://github.com/tree-sitter/tree-sitter-php", rev = "015ce839db5ae9ceda763bf12e071867fbe8cc89" }
+
+[[grammar]]
+name = "powershell"
+source = { git = "https://github.com/airbus-cert/tree-sitter-powershell", rev = "73800ecc8bddeee8f1079a5a2e0c13c3d00269bb" }
+
+[[grammar]]
+name = "prolog"
+source = { git = "https://github.com/DataGrout/tree-sitter-grammars", rev = "36ddb31b97982f73e438ce9710d48dffe97ead61" }
+
+[[grammar]]
+name = "proto"
+source = { git = "https://github.com/sdoerner/tree-sitter-proto", rev = "35a6a3b543e418b7037328261f40e912c767c598" }
+
+[[grammar]]
+name = "purescript"
+source = { git = "https://github.com/postsolar/tree-sitter-purescript", rev = "f541f95ffd6852fbbe88636317c613285bc105af" }
+
+[[grammar]]
+name = "python"
+source = { git = "https://github.com/tree-sitter/tree-sitter-python", rev = "26855eabccb19c6abf499fbc5b8dc7cc9ab8bc64" }
+
+[[grammar]]
+name = "query"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-query", rev = "fc5409c6820dd5e02b0b0a309d3da2bfcde2db17" }
+
+[[grammar]]
+name = "regex"
+source = { git = "https://github.com/tree-sitter/tree-sitter-regex", rev = "b2ac15e27fce703d2f37a79ccd94a5c0cbe9720b" }
+
+[[grammar]]
+name = "roc"
+source = { git = "https://github.com/faldor20/tree-sitter-roc", rev = "2760de95b87004ed537151f2467377a6ddafdef0" }
+
+
+[[grammar]]
+name = "rst"
+source = { git = "https://github.com/stsewd/tree-sitter-rst", rev = "4e562e1598b95b93db4f3f64fe40ddefbc677a15" }
+
+[[grammar]]
+name = "ruby"
+source = { git = "https://github.com/tree-sitter/tree-sitter-ruby", rev = "ad907a69da0c8a4f7a943a7fe012712208da6dee" }
+
+[[grammar]]
+name = "rust"
+source = { git = "https://github.com/tree-sitter/tree-sitter-rust", rev = "77a3747266f4d621d0757825e6b11edcbf991ca5" }
+
+[[grammar]]
+name = "scala"
+source = { git = "https://github.com/tree-sitter/tree-sitter-scala", rev = "14c5cfd2b8e0f057ba0f4f72ee4812b0ae6cdce3" }
+
+[[grammar]]
+name = "scheme"
+source = { git = "https://github.com/6cdh/tree-sitter-scheme", rev = "c6cb7c7d7a04b3f5d999c28e2e9c0c31b2d50ece" }
+
+[[grammar]]
+name = "scss"
+source = { git = "https://github.com/serenadeai/tree-sitter-scss", rev = "c478c6868648eff49eb04a4df90d703dc45b312a" }
+
+[[grammar]]
+name = "sql"
+source = { git = "https://github.com/DerekStride/tree-sitter-sql", rev = "851e9cb257ba7c66cc8c14214a31c44d2f1e954e" }
+
+[[grammar]]
+name = "ssh-config"
+source = { git = "https://github.com/ObserverOfTime/tree-sitter-ssh-config", rev = "71d2693deadaca8cdc09e38ba41d2f6042da1616" }
+
+[[grammar]]
+name = "superhtml"
+source = { git = "https://github.com/kristoff-it/superhtml", rev = "f0deee80ae422938d5cdc43a5598c417670db38b" }
+
+[[grammar]]
+name = "supermd"
+source = { git = "https://github.com/kristoff-it/supermd", rev = "38fcc2f0c065ba311cd9d18e1a48c8d975fc717e" }
+
+[[grammar]]
+name = "svelte"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-svelte", rev = "ae5199db47757f785e43a14b332118a5474de1a2" }
+
+[[grammar]]
+name = "swift"
+source = { git = "https://github.com/alex-pinkus/tree-sitter-swift", rev = "190aedc3042a2a1fcc17838eb05b2b2f2c0b7880" }
+
+[[grammar]]
+name = "systemverilog"
+source = { git = "https://github.com/gmlarumbe/tree-sitter-systemverilog", rev = "293928578cb27fbd0005fcc5f09c09a1e8628c89" }
+
+[[grammar]]
+name = "thrift"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-thrift", rev = "68fd0d80943a828d9e6f49c58a74be1e9ca142cf" }
+
+[[grammar]]
+name = "toml"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-toml", rev = "342d9be207c2dba869b9967124c679b5e6fd0ebe" }
+
+[[grammar]]
+name = "typescript"
+source = { git = "https://github.com/tree-sitter/tree-sitter-typescript", rev = "75b3874edb2dc714fb1fd77a32013d0f8699989f" }
+
+[[grammar]]
+name = "typst"
+source = { git = "https://github.com/uben0/tree-sitter-typst", rev = "46cf4ded12ee974a70bf8457263b67ad7ee0379d" }
+
+[[grammar]]
+name = "unison"
+source = { git = "https://github.com/kylegoetz/tree-sitter-unison", rev = "10365cc70ab2b2de85ea7ab35cf6b7636c36ce8b" }
+
+[[grammar]]
+name = "uxntal"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-uxntal", rev = "ad9b638b914095320de85d59c49ab271603af048" }
+
+[[grammar]]
+name = "v"
+source = { git = "https://github.com/vlang/tree-sitter-v", rev = "095865df4b9ddd21e376d635586c663d5a736f71" }
+
+[[grammar]]
+name = "vim"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-vim", rev = "3092fcd99eb87bbd0fc434aa03650ba58bd5b43b" }
+
+[[grammar]]
+name = "vue"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-vue", rev = "ce8011a414fdf8091f4e4071752efc376f4afb08" }
+
+[[grammar]]
+name = "wat"
+source = { git = "https://github.com/g-plane/tree-sitter-wat", rev = "e3769473b2d90643d8af500b5cfc2f25a674888a" }
+
+[[grammar]]
+name = "wgsl"
+source = { git = "https://github.com/szebniok/tree-sitter-wgsl", rev = "40259f3c77ea856841a4e0c4c807705f3e4a2b65" }
+
+[[grammar]]
+name = "wikitext"
+source = { git = "https://github.com/santhoshtr/tree-sitter-wikitext", rev = "a9f68690c3d74da6e83be3ae0839ebb0cae8dbdc" }
+
+[[grammar]]
+name = "xml"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-xml", rev = "5000ae8f22d11fbe93939b05c1e37cf21117162d" }
+
+[[grammar]]
+name = "yaml"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-yaml", rev = "4463985dfccc640f3d6991e3396a2047610cf5f8" }
+
+[[grammar]]
+name = "zig"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-zig", rev = "6479aa13f32f701c383083d8b28360ebd682fb7d" }
+
+[[grammar]]
+name = "ziggy"
+source = { git = "https://github.com/kristoff-it/ziggy", rev = "7fc62a537ba3e3a84287025b5b794e0cfaadef2f" }
+
+[[language]]
+name = "agda"
+scope = "source.agda"
+injection-regex = "agda"
+file-types = ["agda"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "asciidoc"
+scope = "source.asciidoc"
+injection-regex = "asciidoc|adoc"
+file-types = ["adoc", "asciidoc"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "asm"
+scope = "source.asm"
+injection-regex = "asm"
+file-types = ["asm", "s"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "astro"
+scope = "source.astro"
+injection-regex = "astro"
+file-types = ["astro"]
+roots = ["package.json", "tsconfig.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "awk"
+scope = "source.awk"
+injection-regex = "awk"
+file-types = ["awk"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "bash"
+scope = "source.bash"
+injection-regex = "bash|sh|zsh"
+file-types = ["sh", "bash", "zsh"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "bibtex"
+scope = "source.bibtex"
+injection-regex = "bib(tex)?"
+file-types = ["bib"]
+roots = []
+comment-tokens = ["%"]
+language-servers = []
+
+[[language]]
+name = "c"
+scope = "source.c"
+injection-regex = "c"
+file-types = ["c", "h"]
+roots = ["compile_commands.json", "compile_flags.txt"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "c-sharp"
+scope = "source.csharp"
+injection-regex = "c-?sharp"
+file-types = ["cs", "csx", "cake"]
+roots = ["*.slnx", "*.sln", "*.csproj"]
+comment-tokens = ["//", "///"]
+language-servers = ["roslyn-language-server", "omnisharp", "csharp-ls"]
+
+[[language]]
+name = "c3"
+scope = "source.c3"
+injection-regex = "c3"
+file-types = ["c3", "c3i", "c3t"]
+roots = ["project.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "capnp"
+scope = "source.capnp"
+injection-regex = "capnp"
+file-types = ["capnp"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "cmake"
+scope = "source.cmake"
+injection-regex = "cmake"
+file-types = ["cmake", { glob = "CMakeLists.txt" }]
+roots = ["CMakeLists.txt"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "comment"
+scope = "source.comment"
+injection-regex = "comment"
+file-types = []
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "commonlisp"
+scope = "source.lisp"
+injection-regex = "(common-?)?lisp"
+file-types = ["lisp", "lsp", "cl", "asd"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "cpp"
+scope = "source.cpp"
+injection-regex = "cpp|c\\+\\+"
+file-types = ["cc", "hh", "c++", "cpp", "hpp", "h", "ipp", "tpp", "cxx", "hxx"]
+roots = ["compile_commands.json", "compile_flags.txt"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "css"
+scope = "source.css"
+injection-regex = "css"
+file-types = ["css"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "d"
+scope = "source.d"
+injection-regex = "d"
+file-types = ["d", "di"]
+roots = ["dub.json", "dub.sdl"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "devicetree"
+scope = "source.dts"
+injection-regex = "dts|devicetree"
+file-types = ["dts", "dtsi"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "diff"
+scope = "source.diff"
+injection-regex = "diff"
+file-types = ["diff", "patch"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "dockerfile"
+scope = "source.dockerfile"
+injection-regex = "dockerfile"
+file-types = ["dockerfile", { glob = "Dockerfile*" }, { glob = "*.dockerfile" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "dot"
+scope = "source.dot"
+injection-regex = "dot"
+file-types = ["dot", "gv"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "elixir"
+scope = "source.elixir"
+injection-regex = "elixir"
+file-types = ["ex", "exs"]
+roots = ["mix.exs"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "elm"
+scope = "source.elm"
+injection-regex = "elm"
+file-types = ["elm"]
+roots = ["elm.json"]
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "fish"
+scope = "source.fish"
+injection-regex = "fish"
+file-types = ["fish"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "fortran"
+scope = "source.fortran"
+injection-regex = "fortran"
+file-types = ["f", "for", "f90", "f95", "f03", "f08"]
+roots = []
+comment-tokens = ["!"]
+language-servers = []
+
+[[language]]
+name = "fsharp"
+scope = "source.fsharp"
+injection-regex = "f-?sharp"
+file-types = ["fs", "fsx", "fsi"]
+roots = ["*.sln", "*.fsproj"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "gdscript"
+scope = "source.gdscript"
+injection-regex = "gdscript"
+file-types = ["gd"]
+roots = ["project.godot"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "gdshader"
+scope = "source.gdshader"
+injection-regex = "gdshader"
+file-types = ["gdshader", "gdshaderinc"]
+roots = ["project.godot"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "git-rebase"
+scope = "source.git-rebase"
+injection-regex = "git-rebase"
+file-types = [{ glob = "git-rebase-todo" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "gitcommit"
+scope = "text.gitcommit"
+injection-regex = "gitcommit"
+file-types = [{ glob = "COMMIT_EDITMSG" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "gleam"
+scope = "source.gleam"
+injection-regex = "gleam"
+file-types = ["gleam"]
+roots = ["gleam.toml"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "go"
+scope = "source.go"
+injection-regex = "go"
+file-types = ["go"]
+roots = ["go.mod"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "godot-resource"
+scope = "source.godot-resource"
+injection-regex = "godot-resource|tscn|tres"
+file-types = ["tscn", "tres", "godot"]
+roots = ["project.godot"]
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "hare"
+scope = "source.hare"
+injection-regex = "hare"
+file-types = ["ha"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "haskell"
+scope = "source.haskell"
+injection-regex = "haskell|hs"
+file-types = ["hs", "hsc"]
+roots = ["stack.yaml", "cabal.project", "package.yaml", "hie.yaml"]
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "hcl"
+scope = "source.hcl"
+injection-regex = "hcl|tf"
+file-types = ["hcl", "tf", "tfvars"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "heex"
+scope = "source.heex"
+injection-regex = "heex|leex"
+file-types = ["heex", "leex"]
+roots = ["mix.exs"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "html"
+scope = "text.html.basic"
+injection-regex = "html"
+file-types = ["html", "htm"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "hurl"
+scope = "source.hurl"
+injection-regex = "hurl"
+file-types = ["hurl"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "idris"
+scope = "source.idris"
+injection-regex = "idris"
+file-types = ["idr", "lidr"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "ink"
+scope = "source.ink"
+injection-regex = "ink"
+file-types = ["ink"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "java"
+scope = "source.java"
+injection-regex = "java"
+file-types = ["java"]
+roots = ["pom.xml", "build.gradle", "build.gradle.kts"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "javascript"
+scope = "source.js"
+injection-regex = "(js|javascript)"
+file-types = ["js", "jsx", "mjs", "cjs"]
+roots = ["package.json", "tsconfig.json", "jsconfig.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "jsdoc"
+scope = "source.jsdoc"
+injection-regex = "jsdoc"
+file-types = []
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "json"
+scope = "source.json"
+injection-regex = "json"
+file-types = ["json", "jsonc"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "julia"
+scope = "source.julia"
+injection-regex = "julia"
+file-types = ["jl"]
+roots = ["Project.toml"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "just"
+scope = "source.just"
+injection-regex = "just"
+file-types = ["just", { glob = "justfile" }, { glob = "Justfile" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "kdl"
+scope = "source.kdl"
+injection-regex = "kdl"
+file-types = ["kdl"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "kotlin"
+scope = "source.kotlin"
+injection-regex = "kotlin"
+file-types = ["kt", "kts"]
+roots = ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "latex"
+scope = "text.tex.latex"
+injection-regex = "(tex|latex)"
+file-types = ["tex", "cls", "sty"]
+roots = []
+comment-tokens = ["%"]
+language-servers = []
+
+[[language]]
+name = "llvm"
+scope = "source.llvm"
+injection-regex = "llvm"
+file-types = ["ll"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "lua"
+scope = "source.lua"
+injection-regex = "lua"
+file-types = ["lua"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "mail"
+scope = "text.mail"
+injection-regex = "mail|eml"
+file-types = ["eml"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "make"
+scope = "source.make"
+injection-regex = "make"
+file-types = ["mk", "mak", "make", { glob = "Makefile*" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "markdown"
+scope = "source.md"
+injection-regex = "md|markdown"
+file-types = ["md", "markdown"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "mojo"
+scope = "source.mojo"
+injection-regex = "mojo"
+file-types = ["mojo", "🔥"]
+roots = ["mojoproject.toml"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nasm"
+scope = "source.nasm"
+injection-regex = "nasm"
+file-types = ["nasm", "asm"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "nickel"
+scope = "source.nickel"
+injection-regex = "nickel|ncl"
+file-types = ["ncl"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nim"
+scope = "source.nim"
+injection-regex = "nim"
+file-types = ["nim", "nims", "nimble"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "ninja"
+scope = "source.ninja"
+injection-regex = "ninja"
+file-types = ["ninja"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nix"
+scope = "source.nix"
+injection-regex = "nix"
+file-types = ["nix"]
+roots = ["flake.nix"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nu"
+scope = "source.nu"
+injection-regex = "nu"
+file-types = ["nu"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "objc"
+scope = "source.objc"
+injection-regex = "objc|objective-?c"
+file-types = ["m", "mm"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "ocaml"
+scope = "source.ocaml"
+injection-regex = "ocaml"
+file-types = ["ml", "mli"]
+roots = ["dune-project", "dune"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "odin"
+scope = "source.odin"
+injection-regex = "odin"
+file-types = ["odin"]
+roots = ["ols.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "openscad"
+scope = "source.openscad"
+injection-regex = "openscad|scad"
+file-types = ["scad"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "org"
+scope = "source.org"
+injection-regex = "org"
+file-types = ["org"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "pascal"
+scope = "source.pascal"
+injection-regex = "pascal"
+file-types = ["pas", "pp", "inc", "lpr"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "perl"
+scope = "source.perl"
+injection-regex = "perl"
+file-types = ["pl", "pm", "t"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "php"
+scope = "source.php"
+injection-regex = "php"
+file-types = ["php", "phtml", "php4", "php5", "php7", "php8"]
+roots = ["composer.json"]
+comment-tokens = ["//", "#"]
+language-servers = []
+
+[[language]]
+name = "po"
+scope = "source.po"
+injection-regex = "po"
+file-types = ["po", "pot"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "powershell"
+scope = "source.powershell"
+injection-regex = "ps1|powershell"
+file-types = ["ps1", "psm1", "psd1"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "prolog"
+scope = "source.prolog"
+injection-regex = "prolog"
+file-types = ["pl", "pro", "P"]
+roots = []
+comment-tokens = ["%"]
+language-servers = []
+
+[[language]]
+name = "proto"
+scope = "source.proto"
+injection-regex = "proto(buf)?"
+file-types = ["proto"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "purescript"
+scope = "source.purescript"
+injection-regex = "purescript|purs"
+file-types = ["purs"]
+roots = ["spago.dhall", "spago.yaml"]
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "python"
+scope = "source.python"
+injection-regex = "python|py"
+file-types = ["py", "pyi", "pyw", "pyx"]
+roots = ["pyproject.toml", "setup.py", "requirements.txt"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "query"
+scope = "source.query"
+injection-regex = "(query|scm)"
+file-types = ["scm"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "regex"
+scope = "source.regex"
+injection-regex = "regex"
+file-types = ["regex"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "roc"
+scope = "source.roc"
+injection-regex = "roc"
+file-types = ["roc"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "rst"
+scope = "source.rst"
+injection-regex = "rst"
+file-types = ["rst"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "ruby"
+scope = "source.ruby"
+injection-regex = "rb|ruby"
+file-types = ["rb", "rake", "gemspec", { glob = "Gemfile" }]
+roots = ["Gemfile"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "rust"
+scope = "source.rust"
+injection-regex = "rust|rs"
+file-types = ["rs"]
+roots = ["Cargo.toml"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "scala"
+scope = "source.scala"
+injection-regex = "scala"
+file-types = ["scala", "sc", "sbt"]
+roots = ["build.sbt"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "scheme"
+scope = "source.scheme"
+injection-regex = "scheme"
+file-types = ["scm", "ss", "sld"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "scss"
+scope = "source.scss"
+injection-regex = "scss"
+file-types = ["scss"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "sql"
+scope = "source.sql"
+injection-regex = "sql"
+file-types = ["sql"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "ssh-config"
+scope = "source.ssh-config"
+injection-regex = "ssh-config"
+file-types = [{ glob = "ssh_config" }, { glob = "*ssh/config" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "superhtml"
+scope = "text.html.superhtml"
+injection-regex = "superhtml"
+file-types = ["shtml"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "supermd"
+scope = "source.supermd"
+injection-regex = "supermd|smd"
+file-types = ["smd"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "svelte"
+scope = "source.svelte"
+injection-regex = "svelte"
+file-types = ["svelte"]
+roots = ["package.json", "svelte.config.js", "svelte.config.ts"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "swift"
+scope = "source.swift"
+injection-regex = "swift"
+file-types = ["swift"]
+roots = ["Package.swift"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "systemverilog"
+scope = "source.systemverilog"
+injection-regex = "(system)?verilog"
+file-types = ["sv", "svh", "v", "vh"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "thrift"
+scope = "source.thrift"
+injection-regex = "thrift"
+file-types = ["thrift"]
+roots = []
+comment-tokens = ["//", "/*"]
+language-servers = []
+
+[[language]]
+name = "toml"
+scope = "source.toml"
+injection-regex = "toml"
+file-types = ["toml"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "typescript"
+scope = "source.ts"
+injection-regex = "(ts|typescript)"
+file-types = ["ts", "tsx", "mts", "cts"]
+roots = ["package.json", "tsconfig.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "typst"
+scope = "source.typst"
+injection-regex = "typst|typ"
+file-types = ["typ"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "unison"
+scope = "source.unison"
+injection-regex = "unison|u"
+file-types = ["u"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "uxntal"
+scope = "source.uxntal"
+injection-regex = "uxntal|tal"
+file-types = ["tal"]
+roots = []
+comment-tokens = ["("]
+language-servers = []
+
+[[language]]
+name = "v"
+scope = "source.v"
+injection-regex = "vlang"
+file-types = ["v", "vv"]
+roots = ["v.mod"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "vim"
+scope = "source.vim"
+injection-regex = "vim"
+file-types = ["vim", "vimrc"]
+roots = []
+comment-tokens = ['"']
+language-servers = []
+
+[[language]]
+name = "vue"
+scope = "source.vue"
+injection-regex = "vue"
+file-types = ["vue"]
+roots = ["package.json", "vite.config.js", "vite.config.ts"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "wat"
+scope = "source.wat"
+injection-regex = "wat"
+file-types = ["wat"]
+roots = []
+comment-tokens = [";;"]
+language-servers = []
+
+[[language]]
+name = "wgsl"
+scope = "source.wgsl"
+injection-regex = "wgsl"
+file-types = ["wgsl"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "wikitext"
+scope = "text.wikitext"
+injection-regex = "wikitext|mediawiki"
+file-types = ["wiki", "wikitext"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "xml"
+scope = "text.xml"
+injection-regex = "xml"
+file-types = ["xml", "svg", "csproj", "fsproj", "vbproj", "xaml", "axaml", "props", "targets"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "yaml"
+scope = "source.yaml"
+injection-regex = "ya?ml"
+file-types = ["yml", "yaml"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "zig"
+scope = "source.zig"
+injection-regex = "zig"
+file-types = ["zig"]
+roots = ["build.zig"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "ziggy"
+scope = "source.ziggy"
+injection-regex = "ziggy"
+file-types = ["ziggy"]
+roots = []
+comment-tokens = ["//"]
+language-servers = [][[language]]
+name = "agda"
+scope = "source.agda"
+injection-regex = "agda"
+file-types = ["agda"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "asciidoc"
+scope = "source.asciidoc"
+injection-regex = "asciidoc|adoc"
+file-types = ["adoc", "asciidoc"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "asm"
+scope = "source.asm"
+injection-regex = "asm"
+file-types = ["asm", "s"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "astro"
+scope = "source.astro"
+injection-regex = "astro"
+file-types = ["astro"]
+roots = ["package.json", "tsconfig.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "awk"
+scope = "source.awk"
+injection-regex = "awk"
+file-types = ["awk"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "bash"
+scope = "source.bash"
+injection-regex = "bash|sh|zsh"
+file-types = ["sh", "bash", "zsh"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "bibtex"
+scope = "source.bibtex"
+injection-regex = "bib(tex)?"
+file-types = ["bib"]
+roots = []
+comment-tokens = ["%"]
+language-servers = []
+
+[[language]]
+name = "c"
+scope = "source.c"
+injection-regex = "c"
+file-types = ["c", "h"]
+roots = ["compile_commands.json", "compile_flags.txt"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "c-sharp"
+scope = "source.csharp"
+injection-regex = "c-?sharp"
+file-types = ["cs", "csx", "cake"]
+roots = ["*.slnx", "*.sln", "*.csproj"]
+comment-tokens = ["//", "///"]
+language-servers = ["roslyn-language-server", "omnisharp", "csharp-ls"]
+
+[[language]]
+name = "c3"
+scope = "source.c3"
+injection-regex = "c3"
+file-types = ["c3", "c3i", "c3t"]
+roots = ["project.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "capnp"
+scope = "source.capnp"
+injection-regex = "capnp"
+file-types = ["capnp"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "cmake"
+scope = "source.cmake"
+injection-regex = "cmake"
+file-types = ["cmake", { glob = "CMakeLists.txt" }]
+roots = ["CMakeLists.txt"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "comment"
+scope = "source.comment"
+injection-regex = "comment"
+file-types = []
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "commonlisp"
+scope = "source.lisp"
+injection-regex = "(common-?)?lisp"
+file-types = ["lisp", "lsp", "cl", "asd"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "cpp"
+scope = "source.cpp"
+injection-regex = "cpp|c\\+\\+"
+file-types = ["cc", "hh", "c++", "cpp", "hpp", "h", "ipp", "tpp", "cxx", "hxx"]
+roots = ["compile_commands.json", "compile_flags.txt"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "css"
+scope = "source.css"
+injection-regex = "css"
+file-types = ["css"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "d"
+scope = "source.d"
+injection-regex = "d"
+file-types = ["d", "di"]
+roots = ["dub.json", "dub.sdl"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "devicetree"
+scope = "source.dts"
+injection-regex = "dts|devicetree"
+file-types = ["dts", "dtsi"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "diff"
+scope = "source.diff"
+injection-regex = "diff"
+file-types = ["diff", "patch"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "dockerfile"
+scope = "source.dockerfile"
+injection-regex = "dockerfile"
+file-types = ["dockerfile", { glob = "Dockerfile*" }, { glob = "*.dockerfile" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "dot"
+scope = "source.dot"
+injection-regex = "dot"
+file-types = ["dot", "gv"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "elixir"
+scope = "source.elixir"
+injection-regex = "elixir"
+file-types = ["ex", "exs"]
+roots = ["mix.exs"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "elm"
+scope = "source.elm"
+injection-regex = "elm"
+file-types = ["elm"]
+roots = ["elm.json"]
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "fish"
+scope = "source.fish"
+injection-regex = "fish"
+file-types = ["fish"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "fortran"
+scope = "source.fortran"
+injection-regex = "fortran"
+file-types = ["f", "for", "f90", "f95", "f03", "f08"]
+roots = []
+comment-tokens = ["!"]
+language-servers = []
+
+[[language]]
+name = "fsharp"
+scope = "source.fsharp"
+injection-regex = "f-?sharp"
+file-types = ["fs", "fsx", "fsi"]
+roots = ["*.sln", "*.fsproj"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "gdscript"
+scope = "source.gdscript"
+injection-regex = "gdscript"
+file-types = ["gd"]
+roots = ["project.godot"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "gdshader"
+scope = "source.gdshader"
+injection-regex = "gdshader"
+file-types = ["gdshader", "gdshaderinc"]
+roots = ["project.godot"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "git-rebase"
+scope = "source.git-rebase"
+injection-regex = "git-rebase"
+file-types = [{ glob = "git-rebase-todo" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "gitcommit"
+scope = "text.gitcommit"
+injection-regex = "gitcommit"
+file-types = [{ glob = "COMMIT_EDITMSG" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "gleam"
+scope = "source.gleam"
+injection-regex = "gleam"
+file-types = ["gleam"]
+roots = ["gleam.toml"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "go"
+scope = "source.go"
+injection-regex = "go"
+file-types = ["go"]
+roots = ["go.mod"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "godot-resource"
+scope = "source.godot-resource"
+injection-regex = "godot-resource|tscn|tres"
+file-types = ["tscn", "tres", "godot"]
+roots = ["project.godot"]
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "hare"
+scope = "source.hare"
+injection-regex = "hare"
+file-types = ["ha"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "haskell"
+scope = "source.haskell"
+injection-regex = "haskell|hs"
+file-types = ["hs", "hsc"]
+roots = ["stack.yaml", "cabal.project", "package.yaml", "hie.yaml"]
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "hcl"
+scope = "source.hcl"
+injection-regex = "hcl|tf"
+file-types = ["hcl", "tf", "tfvars"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "heex"
+scope = "source.heex"
+injection-regex = "heex|leex"
+file-types = ["heex", "leex"]
+roots = ["mix.exs"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "html"
+scope = "text.html.basic"
+injection-regex = "html"
+file-types = ["html", "htm"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "hurl"
+scope = "source.hurl"
+injection-regex = "hurl"
+file-types = ["hurl"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "idris"
+scope = "source.idris"
+injection-regex = "idris"
+file-types = ["idr", "lidr"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "ink"
+scope = "source.ink"
+injection-regex = "ink"
+file-types = ["ink"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "java"
+scope = "source.java"
+injection-regex = "java"
+file-types = ["java"]
+roots = ["pom.xml", "build.gradle", "build.gradle.kts"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "javascript"
+scope = "source.js"
+injection-regex = "(js|javascript)"
+file-types = ["js", "jsx", "mjs", "cjs"]
+roots = ["package.json", "tsconfig.json", "jsconfig.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "jsdoc"
+scope = "source.jsdoc"
+injection-regex = "jsdoc"
+file-types = []
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "json"
+scope = "source.json"
+injection-regex = "json"
+file-types = ["json", "jsonc"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "julia"
+scope = "source.julia"
+injection-regex = "julia"
+file-types = ["jl"]
+roots = ["Project.toml"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "just"
+scope = "source.just"
+injection-regex = "just"
+file-types = ["just", { glob = "justfile" }, { glob = "Justfile" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "kdl"
+scope = "source.kdl"
+injection-regex = "kdl"
+file-types = ["kdl"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "kotlin"
+scope = "source.kotlin"
+injection-regex = "kotlin"
+file-types = ["kt", "kts"]
+roots = ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "latex"
+scope = "text.tex.latex"
+injection-regex = "(tex|latex)"
+file-types = ["tex", "cls", "sty"]
+roots = []
+comment-tokens = ["%"]
+language-servers = []
+
+[[language]]
+name = "llvm"
+scope = "source.llvm"
+injection-regex = "llvm"
+file-types = ["ll"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "lua"
+scope = "source.lua"
+injection-regex = "lua"
+file-types = ["lua"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "mail"
+scope = "text.mail"
+injection-regex = "mail|eml"
+file-types = ["eml"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "make"
+scope = "source.make"
+injection-regex = "make"
+file-types = ["mk", "mak", "make", { glob = "Makefile*" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "markdown"
+scope = "source.md"
+injection-regex = "md|markdown"
+file-types = ["md", "markdown"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "mojo"
+scope = "source.mojo"
+injection-regex = "mojo"
+file-types = ["mojo", "🔥"]
+roots = ["mojoproject.toml"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nasm"
+scope = "source.nasm"
+injection-regex = "nasm"
+file-types = ["nasm", "asm"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "nickel"
+scope = "source.nickel"
+injection-regex = "nickel|ncl"
+file-types = ["ncl"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nim"
+scope = "source.nim"
+injection-regex = "nim"
+file-types = ["nim", "nims", "nimble"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "ninja"
+scope = "source.ninja"
+injection-regex = "ninja"
+file-types = ["ninja"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nix"
+scope = "source.nix"
+injection-regex = "nix"
+file-types = ["nix"]
+roots = ["flake.nix"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nu"
+scope = "source.nu"
+injection-regex = "nu"
+file-types = ["nu"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "objc"
+scope = "source.objc"
+injection-regex = "objc|objective-?c"
+file-types = ["m", "mm"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "ocaml"
+scope = "source.ocaml"
+injection-regex = "ocaml"
+file-types = ["ml", "mli"]
+roots = ["dune-project", "dune"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "odin"
+scope = "source.odin"
+injection-regex = "odin"
+file-types = ["odin"]
+roots = ["ols.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "openscad"
+scope = "source.openscad"
+injection-regex = "openscad|scad"
+file-types = ["scad"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "org"
+scope = "source.org"
+injection-regex = "org"
+file-types = ["org"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "pascal"
+scope = "source.pascal"
+injection-regex = "pascal"
+file-types = ["pas", "pp", "inc", "lpr"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "perl"
+scope = "source.perl"
+injection-regex = "perl"
+file-types = ["pl", "pm", "t"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "php"
+scope = "source.php"
+injection-regex = "php"
+file-types = ["php", "phtml", "php4", "php5", "php7", "php8"]
+roots = ["composer.json"]
+comment-tokens = ["//", "#"]
+language-servers = []
+
+[[language]]
+name = "po"
+scope = "source.po"
+injection-regex = "po"
+file-types = ["po", "pot"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "powershell"
+scope = "source.powershell"
+injection-regex = "ps1|powershell"
+file-types = ["ps1", "psm1", "psd1"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "prolog"
+scope = "source.prolog"
+injection-regex = "prolog"
+file-types = ["pl", "pro", "P"]
+roots = []
+comment-tokens = ["%"]
+language-servers = []
+
+[[language]]
+name = "proto"
+scope = "source.proto"
+injection-regex = "proto(buf)?"
+file-types = ["proto"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "purescript"
+scope = "source.purescript"
+injection-regex = "purescript|purs"
+file-types = ["purs"]
+roots = ["spago.dhall", "spago.yaml"]
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "python"
+scope = "source.python"
+injection-regex = "python|py"
+file-types = ["py", "pyi", "pyw", "pyx"]
+roots = ["pyproject.toml", "setup.py", "requirements.txt"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "query"
+scope = "source.query"
+injection-regex = "(query|scm)"
+file-types = ["scm"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "regex"
+scope = "source.regex"
+injection-regex = "regex"
+file-types = ["regex"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "roc"
+scope = "source.roc"
+injection-regex = "roc"
+file-types = ["roc"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "rpmspec"
+scope = "source.rpmspec"
+injection-regex = "rpmspec|spec"
+file-types = ["spec"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "rst"
+scope = "source.rst"
+injection-regex = "rst"
+file-types = ["rst"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "ruby"
+scope = "source.ruby"
+injection-regex = "rb|ruby"
+file-types = ["rb", "rake", "gemspec", { glob = "Gemfile" }]
+roots = ["Gemfile"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "rust"
+scope = "source.rust"
+injection-regex = "rust|rs"
+file-types = ["rs"]
+roots = ["Cargo.toml"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "scala"
+scope = "source.scala"
+injection-regex = "scala"
+file-types = ["scala", "sc", "sbt"]
+roots = ["build.sbt"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "scheme"
+scope = "source.scheme"
+injection-regex = "scheme"
+file-types = ["scm", "ss", "sld"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "scss"
+scope = "source.scss"
+injection-regex = "scss"
+file-types = ["scss"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "sql"
+scope = "source.sql"
+injection-regex = "sql"
+file-types = ["sql"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "ssh-config"
+scope = "source.ssh-config"
+injection-regex = "ssh-config"
+file-types = [{ glob = "ssh_config" }, { glob = "*ssh/config" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "superhtml"
+scope = "text.html.superhtml"
+injection-regex = "superhtml"
+file-types = ["shtml"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "supermd"
+scope = "source.supermd"
+injection-regex = "supermd|smd"
+file-types = ["smd"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "svelte"
+scope = "source.svelte"
+injection-regex = "svelte"
+file-types = ["svelte"]
+roots = ["package.json", "svelte.config.js", "svelte.config.ts"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "swift"
+scope = "source.swift"
+injection-regex = "swift"
+file-types = ["swift"]
+roots = ["Package.swift"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "systemverilog"
+scope = "source.systemverilog"
+injection-regex = "(system)?verilog"
+file-types = ["sv", "svh", "v", "vh"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "thrift"
+scope = "source.thrift"
+injection-regex = "thrift"
+file-types = ["thrift"]
+roots = []
+comment-tokens = ["//", "/*"]
+language-servers = []
+
+[[language]]
+name = "toml"
+scope = "source.toml"
+injection-regex = "toml"
+file-types = ["toml"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "typescript"
+scope = "source.ts"
+injection-regex = "(ts|typescript)"
+file-types = ["ts", "tsx", "mts", "cts"]
+roots = ["package.json", "tsconfig.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "typst"
+scope = "source.typst"
+injection-regex = "typst|typ"
+file-types = ["typ"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "unison"
+scope = "source.unison"
+injection-regex = "unison|u"
+file-types = ["u"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "uxntal"
+scope = "source.uxntal"
+injection-regex = "uxntal|tal"
+file-types = ["tal"]
+roots = []
+comment-tokens = ["("]
+language-servers = []
+
+[[language]]
+name = "v"
+scope = "source.v"
+injection-regex = "vlang"
+file-types = ["v", "vv"]
+roots = ["v.mod"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "vim"
+scope = "source.vim"
+injection-regex = "vim"
+file-types = ["vim", "vimrc"]
+roots = []
+comment-tokens = ['"']
+language-servers = []
+
+[[language]]
+name = "vue"
+scope = "source.vue"
+injection-regex = "vue"
+file-types = ["vue"]
+roots = ["package.json", "vite.config.js", "vite.config.ts"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "wat"
+scope = "source.wat"
+injection-regex = "wat"
+file-types = ["wat"]
+roots = []
+comment-tokens = [";;"]
+language-servers = []
+
+[[language]]
+name = "wgsl"
+scope = "source.wgsl"
+injection-regex = "wgsl"
+file-types = ["wgsl"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "wikitext"
+scope = "text.wikitext"
+injection-regex = "wikitext|mediawiki"
+file-types = ["wiki", "wikitext"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "xml"
+scope = "text.xml"
+injection-regex = "xml"
+file-types = ["xml", "svg", "csproj", "fsproj", "vbproj", "xaml", "axaml", "props", "targets"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "yaml"
+scope = "source.yaml"
+injection-regex = "ya?ml"
+file-types = ["yml", "yaml"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "zig"
+scope = "source.zig"
+injection-regex = "zig"
+file-types = ["zig"]
+roots = ["build.zig"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "ziggy"
+scope = "source.ziggy"
+injection-regex = "ziggy"
+file-types = ["ziggy"]
+roots = []
+comment-tokens = ["//"]
+language-servers = [][[language]]
+name = "agda"
+scope = "source.agda"
+injection-regex = "agda"
+file-types = ["agda"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "asciidoc"
+scope = "source.asciidoc"
+injection-regex = "asciidoc|adoc"
+file-types = ["adoc", "asciidoc"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "asm"
+scope = "source.asm"
+injection-regex = "asm"
+file-types = ["asm", "s"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "astro"
+scope = "source.astro"
+injection-regex = "astro"
+file-types = ["astro"]
+roots = ["package.json", "tsconfig.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "awk"
+scope = "source.awk"
+injection-regex = "awk"
+file-types = ["awk"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "bash"
+scope = "source.bash"
+injection-regex = "bash|sh|zsh"
+file-types = ["sh", "bash", "zsh"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "bibtex"
+scope = "source.bibtex"
+injection-regex = "bib(tex)?"
+file-types = ["bib"]
+roots = []
+comment-tokens = ["%"]
+language-servers = []
+
+[[language]]
+name = "c"
+scope = "source.c"
+injection-regex = "c"
+file-types = ["c", "h"]
+roots = ["compile_commands.json", "compile_flags.txt"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "c-sharp"
+scope = "source.csharp"
+injection-regex = "c-?sharp"
+file-types = ["cs", "csx", "cake"]
+roots = ["*.slnx", "*.sln", "*.csproj"]
+comment-tokens = ["//", "///"]
+language-servers = ["roslyn-language-server", "omnisharp", "csharp-ls"]
+
+[[language]]
+name = "c3"
+scope = "source.c3"
+injection-regex = "c3"
+file-types = ["c3", "c3i", "c3t"]
+roots = ["project.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "capnp"
+scope = "source.capnp"
+injection-regex = "capnp"
+file-types = ["capnp"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "cmake"
+scope = "source.cmake"
+injection-regex = "cmake"
+file-types = ["cmake", { glob = "CMakeLists.txt" }]
+roots = ["CMakeLists.txt"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "comment"
+scope = "source.comment"
+injection-regex = "comment"
+file-types = []
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "commonlisp"
+scope = "source.lisp"
+injection-regex = "(common-?)?lisp"
+file-types = ["lisp", "lsp", "cl", "asd"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "cpp"
+scope = "source.cpp"
+injection-regex = "cpp|c\\+\\+"
+file-types = ["cc", "hh", "c++", "cpp", "hpp", "h", "ipp", "tpp", "cxx", "hxx"]
+roots = ["compile_commands.json", "compile_flags.txt"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "css"
+scope = "source.css"
+injection-regex = "css"
+file-types = ["css"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "d"
+scope = "source.d"
+injection-regex = "d"
+file-types = ["d", "di"]
+roots = ["dub.json", "dub.sdl"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "devicetree"
+scope = "source.dts"
+injection-regex = "dts|devicetree"
+file-types = ["dts", "dtsi"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "diff"
+scope = "source.diff"
+injection-regex = "diff"
+file-types = ["diff", "patch"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "dockerfile"
+scope = "source.dockerfile"
+injection-regex = "dockerfile"
+file-types = ["dockerfile", { glob = "Dockerfile*" }, { glob = "*.dockerfile" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "dot"
+scope = "source.dot"
+injection-regex = "dot"
+file-types = ["dot", "gv"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "elixir"
+scope = "source.elixir"
+injection-regex = "elixir"
+file-types = ["ex", "exs"]
+roots = ["mix.exs"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "elm"
+scope = "source.elm"
+injection-regex = "elm"
+file-types = ["elm"]
+roots = ["elm.json"]
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "fish"
+scope = "source.fish"
+injection-regex = "fish"
+file-types = ["fish"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "fortran"
+scope = "source.fortran"
+injection-regex = "fortran"
+file-types = ["f", "for", "f90", "f95", "f03", "f08"]
+roots = []
+comment-tokens = ["!"]
+language-servers = []
+
+[[language]]
+name = "fsharp"
+scope = "source.fsharp"
+injection-regex = "f-?sharp"
+file-types = ["fs", "fsx", "fsi"]
+roots = ["*.sln", "*.fsproj"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "gdscript"
+scope = "source.gdscript"
+injection-regex = "gdscript"
+file-types = ["gd"]
+roots = ["project.godot"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "gdshader"
+scope = "source.gdshader"
+injection-regex = "gdshader"
+file-types = ["gdshader", "gdshaderinc"]
+roots = ["project.godot"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "git-rebase"
+scope = "source.git-rebase"
+injection-regex = "git-rebase"
+file-types = [{ glob = "git-rebase-todo" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "gitcommit"
+scope = "text.gitcommit"
+injection-regex = "gitcommit"
+file-types = [{ glob = "COMMIT_EDITMSG" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "gleam"
+scope = "source.gleam"
+injection-regex = "gleam"
+file-types = ["gleam"]
+roots = ["gleam.toml"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "go"
+scope = "source.go"
+injection-regex = "go"
+file-types = ["go"]
+roots = ["go.mod"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "godot-resource"
+scope = "source.godot-resource"
+injection-regex = "godot-resource|tscn|tres"
+file-types = ["tscn", "tres", "godot"]
+roots = ["project.godot"]
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "hare"
+scope = "source.hare"
+injection-regex = "hare"
+file-types = ["ha"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "haskell"
+scope = "source.haskell"
+injection-regex = "haskell|hs"
+file-types = ["hs", "hsc"]
+roots = ["stack.yaml", "cabal.project", "package.yaml", "hie.yaml"]
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "hcl"
+scope = "source.hcl"
+injection-regex = "hcl|tf"
+file-types = ["hcl", "tf", "tfvars"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "heex"
+scope = "source.heex"
+injection-regex = "heex|leex"
+file-types = ["heex", "leex"]
+roots = ["mix.exs"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "html"
+scope = "text.html.basic"
+injection-regex = "html"
+file-types = ["html", "htm"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "hurl"
+scope = "source.hurl"
+injection-regex = "hurl"
+file-types = ["hurl"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "idris"
+scope = "source.idris"
+injection-regex = "idris"
+file-types = ["idr", "lidr"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "ink"
+scope = "source.ink"
+injection-regex = "ink"
+file-types = ["ink"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "java"
+scope = "source.java"
+injection-regex = "java"
+file-types = ["java"]
+roots = ["pom.xml", "build.gradle", "build.gradle.kts"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "javascript"
+scope = "source.js"
+injection-regex = "(js|javascript)"
+file-types = ["js", "jsx", "mjs", "cjs"]
+roots = ["package.json", "tsconfig.json", "jsconfig.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "jsdoc"
+scope = "source.jsdoc"
+injection-regex = "jsdoc"
+file-types = []
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "json"
+scope = "source.json"
+injection-regex = "json"
+file-types = ["json", "jsonc"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "julia"
+scope = "source.julia"
+injection-regex = "julia"
+file-types = ["jl"]
+roots = ["Project.toml"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "just"
+scope = "source.just"
+injection-regex = "just"
+file-types = ["just", { glob = "justfile" }, { glob = "Justfile" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "kdl"
+scope = "source.kdl"
+injection-regex = "kdl"
+file-types = ["kdl"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "kotlin"
+scope = "source.kotlin"
+injection-regex = "kotlin"
+file-types = ["kt", "kts"]
+roots = ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "latex"
+scope = "text.tex.latex"
+injection-regex = "(tex|latex)"
+file-types = ["tex", "cls", "sty"]
+roots = []
+comment-tokens = ["%"]
+language-servers = []
+
+[[language]]
+name = "llvm"
+scope = "source.llvm"
+injection-regex = "llvm"
+file-types = ["ll"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "lua"
+scope = "source.lua"
+injection-regex = "lua"
+file-types = ["lua"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "mail"
+scope = "text.mail"
+injection-regex = "mail|eml"
+file-types = ["eml"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "make"
+scope = "source.make"
+injection-regex = "make"
+file-types = ["mk", "mak", "make", { glob = "Makefile*" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "markdown"
+scope = "source.md"
+injection-regex = "md|markdown"
+file-types = ["md", "markdown"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "mojo"
+scope = "source.mojo"
+injection-regex = "mojo"
+file-types = ["mojo", "🔥"]
+roots = ["mojoproject.toml"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nasm"
+scope = "source.nasm"
+injection-regex = "nasm"
+file-types = ["nasm", "asm"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "nickel"
+scope = "source.nickel"
+injection-regex = "nickel|ncl"
+file-types = ["ncl"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nim"
+scope = "source.nim"
+injection-regex = "nim"
+file-types = ["nim", "nims", "nimble"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "ninja"
+scope = "source.ninja"
+injection-regex = "ninja"
+file-types = ["ninja"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nix"
+scope = "source.nix"
+injection-regex = "nix"
+file-types = ["nix"]
+roots = ["flake.nix"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "nu"
+scope = "source.nu"
+injection-regex = "nu"
+file-types = ["nu"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "objc"
+scope = "source.objc"
+injection-regex = "objc|objective-?c"
+file-types = ["m", "mm"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "ocaml"
+scope = "source.ocaml"
+injection-regex = "ocaml"
+file-types = ["ml", "mli"]
+roots = ["dune-project", "dune"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "odin"
+scope = "source.odin"
+injection-regex = "odin"
+file-types = ["odin"]
+roots = ["ols.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "openscad"
+scope = "source.openscad"
+injection-regex = "openscad|scad"
+file-types = ["scad"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "org"
+scope = "source.org"
+injection-regex = "org"
+file-types = ["org"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "pascal"
+scope = "source.pascal"
+injection-regex = "pascal"
+file-types = ["pas", "pp", "inc", "lpr"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "perl"
+scope = "source.perl"
+injection-regex = "perl"
+file-types = ["pl", "pm", "t"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "php"
+scope = "source.php"
+injection-regex = "php"
+file-types = ["php", "phtml", "php4", "php5", "php7", "php8"]
+roots = ["composer.json"]
+comment-tokens = ["//", "#"]
+language-servers = []
+
+[[language]]
+name = "po"
+scope = "source.po"
+injection-regex = "po"
+file-types = ["po", "pot"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "powershell"
+scope = "source.powershell"
+injection-regex = "ps1|powershell"
+file-types = ["ps1", "psm1", "psd1"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "prolog"
+scope = "source.prolog"
+injection-regex = "prolog"
+file-types = ["pl", "pro", "P"]
+roots = []
+comment-tokens = ["%"]
+language-servers = []
+
+[[language]]
+name = "proto"
+scope = "source.proto"
+injection-regex = "proto(buf)?"
+file-types = ["proto"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "purescript"
+scope = "source.purescript"
+injection-regex = "purescript|purs"
+file-types = ["purs"]
+roots = ["spago.dhall", "spago.yaml"]
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "python"
+scope = "source.python"
+injection-regex = "python|py"
+file-types = ["py", "pyi", "pyw", "pyx"]
+roots = ["pyproject.toml", "setup.py", "requirements.txt"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "query"
+scope = "source.query"
+injection-regex = "(query|scm)"
+file-types = ["scm"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "regex"
+scope = "source.regex"
+injection-regex = "regex"
+file-types = ["regex"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "roc"
+scope = "source.roc"
+injection-regex = "roc"
+file-types = ["roc"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "rpmspec"
+scope = "source.rpmspec"
+injection-regex = "rpmspec|spec"
+file-types = ["spec"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "rst"
+scope = "source.rst"
+injection-regex = "rst"
+file-types = ["rst"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "ruby"
+scope = "source.ruby"
+injection-regex = "rb|ruby"
+file-types = ["rb", "rake", "gemspec", { glob = "Gemfile" }]
+roots = ["Gemfile"]
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "rust"
+scope = "source.rust"
+injection-regex = "rust|rs"
+file-types = ["rs"]
+roots = ["Cargo.toml"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "scala"
+scope = "source.scala"
+injection-regex = "scala"
+file-types = ["scala", "sc", "sbt"]
+roots = ["build.sbt"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "scheme"
+scope = "source.scheme"
+injection-regex = "scheme"
+file-types = ["scm", "ss", "sld"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "scss"
+scope = "source.scss"
+injection-regex = "scss"
+file-types = ["scss"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "sql"
+scope = "source.sql"
+injection-regex = "sql"
+file-types = ["sql"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "ssh-config"
+scope = "source.ssh-config"
+injection-regex = "ssh-config"
+file-types = [{ glob = "ssh_config" }, { glob = "*ssh/config" }]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "superhtml"
+scope = "text.html.superhtml"
+injection-regex = "superhtml"
+file-types = ["shtml"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "supermd"
+scope = "source.supermd"
+injection-regex = "supermd|smd"
+file-types = ["smd"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "svelte"
+scope = "source.svelte"
+injection-regex = "svelte"
+file-types = ["svelte"]
+roots = ["package.json", "svelte.config.js", "svelte.config.ts"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "swift"
+scope = "source.swift"
+injection-regex = "swift"
+file-types = ["swift"]
+roots = ["Package.swift"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "systemverilog"
+scope = "source.systemverilog"
+injection-regex = "(system)?verilog"
+file-types = ["sv", "svh", "v", "vh"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "thrift"
+scope = "source.thrift"
+injection-regex = "thrift"
+file-types = ["thrift"]
+roots = []
+comment-tokens = ["//", "/*"]
+language-servers = []
+
+[[language]]
+name = "toml"
+scope = "source.toml"
+injection-regex = "toml"
+file-types = ["toml"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "typescript"
+scope = "source.ts"
+injection-regex = "(ts|typescript)"
+file-types = ["ts", "tsx", "mts", "cts"]
+roots = ["package.json", "tsconfig.json"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "typst"
+scope = "source.typst"
+injection-regex = "typst|typ"
+file-types = ["typ"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "unison"
+scope = "source.unison"
+injection-regex = "unison|u"
+file-types = ["u"]
+roots = []
+comment-tokens = ["--"]
+language-servers = []
+
+[[language]]
+name = "uxntal"
+scope = "source.uxntal"
+injection-regex = "uxntal|tal"
+file-types = ["tal"]
+roots = []
+comment-tokens = ["("]
+language-servers = []
+
+[[language]]
+name = "v"
+scope = "source.v"
+injection-regex = "vlang"
+file-types = ["v", "vv"]
+roots = ["v.mod"]
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "vim"
+scope = "source.vim"
+injection-regex = "vim"
+file-types = ["vim", "vimrc"]
+roots = []
+comment-tokens = ['"']
+language-servers = []
+
+[[language]]
+name = "vue"
+scope = "source.vue"
+injection-regex = "vue"
+file-types = ["vue"]
+roots = ["package.json", "vite.config.js", "vite.config.ts"]
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "wat"
+scope = "source.wat"
+injection-regex = "wat"
+file-types = ["wat"]
+roots = []
+comment-tokens = [";;"]
+language-servers = []
+
+[[language]]
+name = "wgsl"
+scope = "source.wgsl"
+injection-regex = "wgsl"
+file-types = ["wgsl"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []
+
+[[language]]
+name = "wikitext"
+scope = "text.wikitext"
+injection-regex = "wikitext|mediawiki"
+file-types = ["wiki", "wikitext"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "xml"
+scope = "text.xml"
+injection-regex = "xml"
+file-types = ["xml", "svg", "csproj", "fsproj", "vbproj", "xaml", "axaml", "props", "targets"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "yaml"
+scope = "source.yaml"
+injection-regex = "ya?ml"
+file-types = ["yml", "yaml"]
+roots = []
+comment-tokens = ["#"]
+language-servers = []
+
+[[language]]
+name = "zig"
+scope = "source.zig"
+injection-regex = "zig"
+file-types = ["zig"]
+roots = ["build.zig"]
+comment-tokens = ["//", "///"]
+language-servers = []
+
+[[language]]
+name = "ziggy"
+scope = "source.ziggy"
+injection-regex = "ziggy"
+file-types = ["ziggy"]
+roots = []
+comment-tokens = ["//"]
+language-servers = []

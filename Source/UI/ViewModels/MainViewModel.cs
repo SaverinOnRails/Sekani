@@ -21,6 +21,7 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
         DocumentManager = new(Clipboard!, this);
         ProjectManager = new();
         ToastManager = new ToastManager(ShadToastManager);
+        ConfigManager = new ConfigManager();
         _commands = new(this);
         ProjectManager.OpenProject("/home/noble/Projects/Sekani");
         // ProjectManager.OpenProject("/home/noble/Projects/yin");
@@ -67,5 +68,6 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
 
     public IToastManager ToastManager { get; }
 
+    public ConfigManager ConfigManager { get; }
 }
 

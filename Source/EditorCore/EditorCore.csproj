@@ -11,6 +11,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Assets/languages.toml" LogicalName="Sekani.EditorCore.Assets.languages.toml" />
+    <PackageReference Include="Tomlyn" Version="2.11.1" />
     <PackageReference Include="Wcwidth" Version="4.0.1" />
     <ProjectReference Include="../Integrations/Treesitter/Treesitter.csproj" />
     <ProjectReference Include="../Integrations/LanguageServer/LanguageServer.csproj" />
