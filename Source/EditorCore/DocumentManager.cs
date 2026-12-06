@@ -7,10 +7,8 @@ public class DocumentManager
 	private readonly IEditorContext _context;
 	public DocumentManager(Clipboard clipboard, IEditorContext context)
 	{
-		_clipboard = clipboard;
 		_context = context;
 	}
-	private Clipboard _clipboard;
 	private List<DocumentView> _documentViews = [];
 
 	public void OpenDocument(string path)
@@ -21,7 +19,7 @@ public class DocumentManager
 			SetActive(_view);
 			return;
 		}
-		var document = new SekaniDocument(path, _clipboard);
+		var document = new SekaniDocument(path, _context.ConfigManager, _context.Clipboard);
 		var view = new DocumentView(document);
 		_documentViews.Add(view);
 		SetActive(view);

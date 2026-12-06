@@ -1,0 +1,77 @@
+using System.IO.Enumeration;
+using System.Text.Json.Serialization;
+using Tomlyn.Model;
+using Tomlyn.Serialization;
+
+namespace Sekani.EditorCore.Config;
+
+internal sealed record LanguageConfig
+{
+	[TomlPropertyName("language")]
+	public List<Language> Languages { get; init; } = [];
+
+	[TomlPropertyName("grammar")]
+	public List<Grammar> Grammars { get; init; } = [];
+}
+
+internal sealed class Language
+{
+	public string Name { get; init; } = "";
+
+	public string Scope { get; init; } = "";
+
+	public string? InjectionRegex { get; init; }
+
+	public TomlArray FileTypes { get; init; } = new();
+
+	public List<string> Roots { get; init; } = [];
+
+	public List<string> CommentTokens { get; init; } = [];
+
+	public List<string> LanguageServers { get; init; } = [];
+
+	public bool FileTypeMatches(string path)
+	{
+		var fileName = Path.GetFileName(path);
+		var extension = Path.GetExtension(fileName).TrimStart('.');
+
+		foreach (var entry in FileTypes)
+		{
+			if (entry is string fileType &&
+				string.Equals(extension, fileType, StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+
+			if (entry is TomlTable table &&
+				table.TryGetValue("glob", out var value) &&
+				value is string glob &&
+				(FileSystemName.MatchesSimpleExpression(glob, path, ignoreCase: true) ||
+				 FileSystemName.MatchesSimpleExpression(glob, fileName, ignoreCase: true)))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
+internal sealed class Grammar
+{
+	public string Name { get; init; } = "";
+
+	public GrammarSource Source { get; init; } = new();
+}
+
+internal sealed class GrammarSource
+{
+	public string Git { get; init; } = "";
+
+	public string Rev { get; init; } = "";
+}
+
+[TomlSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.KebabCaseLower)]
+[TomlSerializable(typeof(LanguageConfig))]
+internal partial class LanguagesTomlContext : TomlSerializerContext
+{
+}

@@ -1,4 +1,5 @@
 namespace Sekani.EditorCore;
+using Sekani.EditorCore.Config;
 
 public interface IEditorContext
 {

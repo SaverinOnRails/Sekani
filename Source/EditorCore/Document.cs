@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Globalization;
 using System.Text;
+using Sekani.EditorCore.Config;
 using Sekani.Integrations.LanguageServer;
 using Sekani.Integrations.TreeSitter;
 
@@ -182,7 +183,7 @@ public sealed class SekaniDocument : IDisposable
 		}
 	}
 
-	public SekaniDocument(string filePath, Clipboard? clipboard = null)
+	public SekaniDocument(string filePath, ConfigManager configManager, Clipboard? clipboard = null)
 	{
 		_filePath = filePath;
 		_fileUri = new Uri(filePath);
@@ -191,6 +192,7 @@ public sealed class SekaniDocument : IDisposable
 		_pieceTable = new(buffer);
 		_clipboard = clipboard;
 		BeginTransaction();
+		configManager.GetSyntaxDataForLanguage(filePath);
 		if (_useTreesitter)
 		{
 			_treeSitterClient = new(_pieceTable.Slice, Path.GetExtension(filePath).TrimStart('.'));

@@ -2,6 +2,7 @@ using System;
 using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Sekani.EditorCore;
+using Sekani.EditorCore.Config;
 using SekaniUI.Models;
 namespace SekaniUI.ViewModels;
 

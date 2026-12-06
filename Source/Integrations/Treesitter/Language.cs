@@ -7,7 +7,7 @@ internal static class TreeSitterLanguageRegistry
 	private static readonly Dictionary<string, TreeSitterAssets> _loadedAssets = [];
 
 	//Will be built dynamically from config
-	private static List<Language> _languages = [
+	private static List<SyntaxData> _languages = [
 		new ("C-sharp","/home/noble/Documents/sekanitestfiles/treesitter/C#/c-sharp.so","tree_sitter_c_sharp", "/home/noble/Documents/sekanitestfiles/treesitter/C#/highlights.scm", ["cs"]),
 		 
 		//TODO: query inheritance
@@ -31,7 +31,7 @@ internal static class TreeSitterLanguageRegistry
 		return assets;
 	}
 
-	private static TreeSitterAssets? TryLoadAssets(Language language)
+	private static TreeSitterAssets? TryLoadAssets(SyntaxData language)
 	{
 		nint libraryHandle = nint.Zero;
 		TSLanguage? tsLanguage = null;
@@ -77,10 +77,10 @@ internal sealed record TreeSitterAssets(
 	TSQuery HighlightQuery,
 	nint LibraryHandle);
 
-internal record struct Language(string Id,
+public record struct SyntaxData(string Id,
 	string LibraryPath,
 	string EntryPointSymbol,
 	string QueryPath,
-	string[] Extensions);
+	string[] Extensions); //will deprecate this
 
 
