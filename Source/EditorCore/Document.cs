@@ -178,7 +178,7 @@ public sealed class SekaniDocument : IDisposable
 		}
 	}
 
-	public SekaniDocument(string filePath, ConfigManager configManager, Clipboard? clipboard = null)
+	public SekaniDocument(string filePath, ConfigManager configManager, Clipboard? clipboard, IToastManager toastManager)
 	{
 		_filePath = filePath;
 		_fileUri = new Uri(filePath);
@@ -187,11 +187,18 @@ public sealed class SekaniDocument : IDisposable
 		_pieceTable = new(buffer);
 		_clipboard = clipboard;
 		BeginTransaction();
-		var syntaxData = configManager.GetSyntaxDataForLanguage(filePath);
-		if (_useTreesitter && syntaxData is not null)
+		if (_useTreesitter)
 		{
-			_treeSitterClient = new(_pieceTable.Slice, syntaxData);
-			_treeSitterClient.ParseBuffer(buffer);
+			var resolution = configManager.GetSyntaxDataForLanguage(filePath);
+			if (resolution.ErrorMessage is not null)
+			{
+				toastManager.ShowWarningToast("Syntax highlighting unavailable", resolution.ErrorMessage);
+			}
+			else if (resolution.Data is { } syntaxData)
+			{
+				_treeSitterClient = new(_pieceTable.Slice, syntaxData);
+				_treeSitterClient.ParseBuffer(string.Concat(_pieceTable.OriginalBuffer)); //send normalised line endings
+			}
 		}
 		_lspClient.OpenTextDocument(filePath, buffer);
 		SubscribeToEvents();

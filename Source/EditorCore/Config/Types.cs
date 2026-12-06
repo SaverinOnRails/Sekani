@@ -1,9 +1,12 @@
 using System.IO.Enumeration;
 using System.Text.Json.Serialization;
+using Sekani.Integrations.TreeSitter;
 using Tomlyn.Model;
 using Tomlyn.Serialization;
 
 namespace Sekani.EditorCore.Config;
+
+public sealed record SyntaxDataResolution(SyntaxData? Data, string? ErrorMessage);
 
 internal sealed record LanguageConfig
 {

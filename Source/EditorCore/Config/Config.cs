@@ -35,20 +35,28 @@ public sealed class ConfigManager
 			throw;
 		}
 	}
-	public SyntaxData? GetSyntaxDataForLanguage(string file)
+	public SyntaxDataResolution GetSyntaxDataForLanguage(string file)
 	{
 		var language = _languageConfig.Languages.FirstOrDefault(p => p.FileTypeMatches(file));
-		if (language is null) return null; //not configured
+		if (language is null) return new(null, null); // No language configured for this file.
 		return LocateSyntaxData(language.Name);
 	}
 
-	private SyntaxData? LocateSyntaxData(string language)
+	private SyntaxDataResolution LocateSyntaxData(string language)
 	{
 		var grammar = Path.Join(localApplicationDataFolder, "grammars", $"{language}.so");
 		var highlight = Path.Join(localApplicationDataFolder, "queries", language, "highlights.scm");
 		var entryPointSymbol = $"tree_sitter_{language.Replace('-', '_')}";
 
-		if (!File.Exists(grammar) || !File.Exists(highlight)) return null; //configured but not installed
-		return new(grammar, entryPointSymbol, highlight);
+		var missingAssets = new List<string>();
+		if (!File.Exists(grammar)) missingAssets.Add(grammar);
+		if (!File.Exists(highlight)) missingAssets.Add(highlight);
+		if (missingAssets.Count > 0)
+		{
+			return new(null,
+				$"Language '{language}' is configured, but grammars are not installed. Treesitter is disabled.");
+		}
+
+		return new(new(grammar, entryPointSymbol, highlight), null);
 	}
 }

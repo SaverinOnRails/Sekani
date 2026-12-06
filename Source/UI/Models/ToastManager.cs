@@ -22,4 +22,9 @@ public class ToastManager : IToastManager
 		_toastManager.CreateToast(message).WithDelay(_delayS).OnTopRight().Show();
 
 	}
+
+    public void ShowWarningToast(string header, string message)
+    {
+		_toastManager.CreateToast(header).WithContent(message).WithDelay(_delayS * 2.5).OnTopRight().ShowWarning();
+    }
 }

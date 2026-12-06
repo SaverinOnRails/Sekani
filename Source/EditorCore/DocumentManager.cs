@@ -19,7 +19,7 @@ public class DocumentManager
 			SetActive(_view);
 			return;
 		}
-		var document = new SekaniDocument(path, _context.ConfigManager, _context.Clipboard);
+		var document = new SekaniDocument(path, _context.ConfigManager, _context.Clipboard, _context.ToastManager);
 		var view = new DocumentView(document);
 		_documentViews.Add(view);
 		SetActive(view);
