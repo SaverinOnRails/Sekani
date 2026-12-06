@@ -731,6 +731,18 @@ internal sealed partial class EditorView : Control
 			}
 		}
 
+		//When 'return/enter', intercept and mark as handled so the event does not insert new line
+		if (Document.IsCompletionPreviewActive)
+		{
+			if (e.Key == Key.Return)
+			{
+				//Hide and commit
+				HideCompletionPopup();
+				return true;
+			}
+		}
+
+		//Any other key should commit the preview
 		if (Document.IsCompletionPreviewActive)
 			HideCompletionPopup();
 		return false;

@@ -1,3 +1,5 @@
+using System.Runtime;
+
 namespace Sekani.EditorCore;
 
 public class DocumentManager
@@ -37,6 +39,7 @@ public class DocumentManager
 		}
 		view.Document.Dispose();
 	}
+
 
 	private void SetActive(DocumentView? view)
 	{
