@@ -9,6 +9,7 @@ namespace SekaniUI;
 
 public partial class App : Application
 {
+    internal static string? InitialPath { get; set; }
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -28,7 +29,7 @@ public partial class App : Application
         {
             var window = new MainWindow();
 
-            window.DataContext = new MainViewModel(window.Clipboard);
+            window.DataContext = new MainViewModel(window.Clipboard, InitialPath);
 
             desktop.MainWindow = window;
         }

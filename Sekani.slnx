@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Source/">
     <Project Path="Source/EditorCore/EditorCore.csproj" />
+    <Project Path="Source/Launcher/Launcher.fsproj" />
   </Folder>
   <Folder Name="/Source/Integrations/">
     <Project Path="Source/Integrations/LanguageServer/LanguageServer.csproj" />

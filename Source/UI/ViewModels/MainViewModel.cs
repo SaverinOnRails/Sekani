@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Sekani.EditorCore;
@@ -16,7 +17,7 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
 
     private readonly EditorCommands _commands;
 
-    public MainViewModel(IClipboard? clipboard)
+    public MainViewModel(IClipboard? clipboard, string? initialPath = null)
     {
         CreateClipboard(clipboard);
         DocumentManager = new(Clipboard!, this);
@@ -24,8 +25,19 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
         ToastManager = new ToastManager(ShadToastManager);
         ConfigManager = new ConfigManager();
         _commands = new(this);
-        ProjectManager.OpenProject("/home/noble/Projects/Sekani");
-        // ProjectManager.OpenProject("/home/noble/Projects/yin");
+
+        if (!string.IsNullOrWhiteSpace(initialPath))
+        {
+            var fullPath = Path.GetFullPath(initialPath);
+            if (Directory.Exists(fullPath))
+            {
+                ProjectManager.OpenProject(fullPath);
+            }
+            else if (File.Exists(fullPath))
+            {
+                DocumentManager.OpenDocument(fullPath);
+            }
+        }
     }
 
     private void CreateClipboard(IClipboard? clipboard)

@@ -59,4 +59,8 @@ public sealed class ConfigManager
 
 		return new(new(grammar, entryPointSymbol, highlight), null);
 	}
+
+	public void FetchAndInstallGrammar(string language) {
+		
+	}
 }
