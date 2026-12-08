@@ -1109,7 +1109,7 @@ language-servers = []
 name = "python"
 scope = "source.python"
 injection-regex = "python|py"
-file-types = ["py", "pyi", "pyw", "pyx"]
+file-types = ["py", "pyi", "pyw", "pyx" , { glob = "meson.build" }]
 roots = ["pyproject.toml", "setup.py", "requirements.txt"]
 comment-tokens = ["#"]
 language-servers = []
