@@ -6,7 +6,12 @@ using Tomlyn.Serialization;
 
 namespace Sekani.EditorCore.Config;
 
-public sealed record SyntaxDataResolution(SyntaxData? Data, string? ErrorMessage);
+public sealed record NoLanguage;
+public sealed record GrammarMissing(string Language);
+
+public sealed record GrammarError(string Message);
+public union SyntaxLookup(SyntaxData, NoLanguage, GrammarMissing);
+public union GrammarInstallResult(SyntaxData, GrammarError);
 
 internal sealed record LanguageConfig
 {
@@ -71,6 +76,8 @@ internal sealed class GrammarSource
 	public string Git { get; init; } = "";
 
 	public string Rev { get; init; } = "";
+
+	public string? Subpath { get; init; }
 }
 
 [TomlSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.KebabCaseLower)]

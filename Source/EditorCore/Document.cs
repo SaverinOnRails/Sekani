@@ -189,15 +189,18 @@ public sealed class SekaniDocument : IDisposable
 		BeginTransaction();
 		if (_useTreesitter)
 		{
-			var resolution = configManager.GetSyntaxDataForLanguage(filePath);
-			if (resolution.ErrorMessage is not null)
+			switch (configManager.GetSyntaxDataForLanguage(filePath))
 			{
-				toastManager.ShowWarningToast("Syntax highlighting unavailable", resolution.ErrorMessage);
-			}
-			else if (resolution.Data is { } syntaxData)
-			{
-				_treeSitterClient = new(_pieceTable.Slice, syntaxData);
-				_treeSitterClient.ParseBuffer(string.Concat(_pieceTable.OriginalBuffer)); //send normalised line endings
+				case SyntaxData syntaxData:
+					_treeSitterClient = new(_pieceTable.Slice, syntaxData);
+					_treeSitterClient.ParseBuffer(string.Concat(_pieceTable.OriginalBuffer)); //send normalised line endings
+					break;
+				case GrammarMissing missing:
+					toastManager.ShowWarningToast("Syntax highlighting unavailable",
+						$"Grammar for '{missing.Language}' is not installed. Treesitter is disabled.");
+					break;
+				case NoLanguage:
+					break;
 			}
 		}
 		_lspClient.OpenTextDocument(filePath, buffer);

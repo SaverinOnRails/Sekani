@@ -1,23 +1,25 @@
-using Sekani.Integrations.TreeSitter;
 using Tomlyn;
 
 namespace Sekani.EditorCore.Config;
 
 public sealed class ConfigManager
 {
-	private readonly string localApplicationDataFolder = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sekani");
+	private readonly SekaniPaths _paths = new(
+		Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sekani"));
+	private readonly GrammarInstaller _grammarInstaller;
 	private LanguageConfig _languageConfig = null!;
 
 	public ConfigManager()
 	{
+		_grammarInstaller = new(_paths);
 		EnsureLanguageConfig();
 	}
 
 	private void EnsureLanguageConfig()
 	{
-		Directory.CreateDirectory(localApplicationDataFolder);
+		Directory.CreateDirectory(_paths.Root);
 
-		var targetFile = Path.Join(localApplicationDataFolder, "languages.toml");
+		var targetFile = _paths.LanguagesConfig;
 		if (!File.Exists(targetFile))
 		{
 			using var source = typeof(ConfigManager).Assembly.GetManifestResourceStream("Sekani.EditorCore.Assets.languages.toml")
@@ -35,32 +37,28 @@ public sealed class ConfigManager
 			throw;
 		}
 	}
-	public SyntaxDataResolution GetSyntaxDataForLanguage(string file)
+
+	public SyntaxLookup GetSyntaxDataForLanguage(string file)
 	{
 		var language = _languageConfig.Languages.FirstOrDefault(p => p.FileTypeMatches(file));
-		if (language is null) return new(null, null); // No language configured for this file.
+		if (language is null) return new NoLanguage(); // No language configured for this file.
 		return LocateSyntaxData(language.Name);
 	}
 
-	private SyntaxDataResolution LocateSyntaxData(string language)
+	private SyntaxLookup LocateSyntaxData(string language)
 	{
-		var grammar = Path.Join(localApplicationDataFolder, "grammars", $"{language}.so");
-		var highlight = Path.Join(localApplicationDataFolder, "queries", language, "highlights.scm");
-		var entryPointSymbol = $"tree_sitter_{language.Replace('-', '_')}";
-
-		var missingAssets = new List<string>();
-		if (!File.Exists(grammar)) missingAssets.Add(grammar);
-		if (!File.Exists(highlight)) missingAssets.Add(highlight);
-		if (missingAssets.Count > 0)
-		{
-			return new(null,
-				$"Language '{language}' is configured, but grammars are not installed. Treesitter is disabled.");
-		}
-
-		return new(new(grammar, entryPointSymbol, highlight), null);
+		var data = _paths.SyntaxDataFor(language);
+		if (!File.Exists(data.LibraryPath) || !File.Exists(data.QueryPath))
+			return new GrammarMissing(language);
+		return data;
 	}
 
-	public void FetchAndInstallGrammar(string language) {
-		
+	public Task<GrammarInstallResult> FetchAndInstallGrammarAsync(string language, CancellationToken ct = default)
+	{
+		var grammar = _languageConfig.Grammars.FirstOrDefault(g => g.Name == language);
+		if (grammar is null)
+			return Task.FromResult<GrammarInstallResult>(
+				new GrammarError($"No [[grammar]] named '{language}' in languages.toml."));
+		return _grammarInstaller.InstallAsync(grammar, ct);
 	}
 }

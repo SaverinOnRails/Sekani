@@ -1,5 +1,6 @@
 ﻿open System
 open SekaniUI
+open Sekani.EditorCore.Config
 
 type Arguments =
     {
@@ -26,6 +27,16 @@ let rec parseArgs args parsed =
 
     | arg :: _ -> Error $"Unknown argument: {arg}"
 
+let tryInstallGrammer grammar =
+    task {
+        let config = new ConfigManager()
+        let! result = config.FetchAndInstallGrammarAsync grammar
+
+        match result.Value with
+        | :? GrammarError as err -> printfn $"{err.Message}"
+        | _ -> printfn $"Grammar for {grammar} installed succesfully"
+    }
+
 [<EntryPoint; STAThread>]
 let main args =
     let parsed =
@@ -38,8 +49,9 @@ let main args =
         | Error message -> failwith message
 
     match parsed with
-    | p when p.file.IsSome -> Program.Start(args, p.file.Value)
     | p when p.installGrammar.IsSome ->
-        printfn "unhandled"
+        Console.WriteLine "Installing..."
+        (tryInstallGrammer p.installGrammar.Value).GetAwaiter().GetResult()
         0
+    | p when p.file.IsSome -> Program.Start(args, p.file.Value)
     | _ -> Program.Start(args, null)

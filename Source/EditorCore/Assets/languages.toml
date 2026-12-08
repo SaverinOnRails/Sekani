@@ -35,7 +35,7 @@ source = { git = "https://github.com/tree-sitter/tree-sitter-c", rev = "ae19b676
 
 [[grammar]]
 name = "c-sharp"
-source = { git = "https://github.com/tree-sitter/tree-sitter-c-sharp", rev = "88366631d598ce6595ec655ce1591b315cffb14c" }
+source = { git = "https://github.com/tree-sitter/tree-sitter-c-sharp", rev = "cac6d5fb595f5811a076336682d5d595ac1c9e85" }
 
 [[grammar]]
 name = "c3"
@@ -103,7 +103,7 @@ source = { git = "https://github.com/stadelmanma/tree-sitter-fortran", rev = "2b
 
 [[grammar]]
 name = "fsharp"
-source = { git = "https://github.com/ionide/tree-sitter-fsharp", rev = "1c2d9351d1f731c08cfdc4ed41e63126ae56e462" }
+source = { git = "https://github.com/ionide/tree-sitter-fsharp", rev = "1c2d9351d1f731c08cfdc4ed41e63126ae56e462", subpath = "fsharp" }
 
 [[grammar]]
 name = "gdscript"
