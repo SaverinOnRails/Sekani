@@ -817,6 +817,16 @@ public sealed class SekaniDocument : IDisposable
 	private void DeleteCharsCore(List<Range> workingRanges, int cursorIndex, int startOffset, int length, ref int delta)
 	{
 		var deletePos = startOffset - delta;
+		//delete auto pair from the inside 
+		if (length == 1 &&
+			GetBufferText(deletePos, 1) is var curr &&
+			_autoPairs.TryGetValue(curr, out string? pair) &&
+			pair is not null &&
+			deletePos + 1 + pair.Length <= BufferLength &&
+			GetBufferText(deletePos + 1, pair.Length) == pair)
+		{
+			length += pair.Length;
+		}
 		if (length > 0)
 		{
 			_pieceTable.Delete(deletePos, length);
