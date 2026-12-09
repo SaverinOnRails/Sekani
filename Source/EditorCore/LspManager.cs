@@ -1,4 +1,5 @@
 namespace Sekani.EditorCore;
 
-public class LspManager {
+public class LspManager
+{
 }

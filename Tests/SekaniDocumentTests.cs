@@ -312,26 +312,26 @@ public sealed class SekaniDocumentTests
 	[TestMethod]
 	public void AddNewLineAboveSelection_InsertsBlankLineAboveCaretLine()
 	{
-		var fixture = CreateDocument($"one{Environment.NewLine}two");
+		var fixture = CreateDocument($"one{SekaniDocument.NEW_LINE}two");
 		var document = fixture.Document;
 		document.SetCursor(document.GetOffset(new Coordinate(1, 1)), 0);
 
 		document.AddNewLineAboveSelection();
 
-		Assert.AreEqual($"one{Environment.NewLine}{Environment.NewLine}two", fixture.ReadText());
+		Assert.AreEqual($"one{SekaniDocument.NEW_LINE}{SekaniDocument.NEW_LINE}two", fixture.ReadText());
 		Assert.AreEqual(new Coordinate(0, 1), document.PrimaryCursorPosition);
 	}
 
 	[TestMethod]
 	public void AddNewLineUnderSelection_InsertsBlankLineBelowCaretLine()
 	{
-		var fixture = CreateDocument($"one{Environment.NewLine}two");
+		var fixture = CreateDocument($"one{SekaniDocument.NEW_LINE}two");
 		var document = fixture.Document;
 		document.SetCursor(document.GetOffset(new Coordinate(1, 0)), 0);
 
 		document.AddNewLineUnderSelection();
 
-		Assert.AreEqual($"one{Environment.NewLine}{Environment.NewLine}two", fixture.ReadText());
+		Assert.AreEqual($"one{SekaniDocument.NEW_LINE}{SekaniDocument.NEW_LINE}two", fixture.ReadText());
 		Assert.AreEqual(new Coordinate(0, 1), document.PrimaryCursorPosition);
 	}
 
@@ -797,7 +797,7 @@ public sealed class SekaniDocumentTests
 	[TestMethod]
 	public void MultiCursor_AddNewLineUnderSelection_InsertsBlankLineBelowEveryCursorLine()
 	{
-		var nl = Environment.NewLine;
+		var nl = SekaniDocument.NEW_LINE;
 		var fixture = CreateDocument($"one{nl}two");
 		var document = fixture.Document;
 		fixture.SetSelections(
@@ -816,7 +816,7 @@ public sealed class SekaniDocumentTests
 	[TestMethod]
 	public void MultiCursor_AddNewLineAboveSelection_InsertsBlankLineAboveEveryCursorLine()
 	{
-		var nl = Environment.NewLine;
+		var nl = SekaniDocument.NEW_LINE;
 		var fixture = CreateDocument($"one{nl}two");
 		var document = fixture.Document;
 		fixture.SetSelections(

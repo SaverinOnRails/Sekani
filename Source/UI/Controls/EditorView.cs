@@ -305,12 +305,8 @@ internal sealed partial class EditorView : Control
 		// Document.SetCaret(0);
 	}
 
-	// Keyed on tree-sitter's standard highlight names (the tree-sitter CLI default theme),
-	// which is what grammar repos' own highlights.scm files use. Lookup falls back by
-	// trimming dotted suffixes, so e.g. "function.method.call" resolves to "function".
 	private Dictionary<string, IBrush> _highlightBrushes = new()
 	{
-		// --- tree-sitter standard names ---
 		["attribute"] = Brush.Parse("#a7a7a7"),                     // g_4
 		["comment"] = Brush.Parse("#737373"),                       // g_6
 		["constant"] = Brush.Parse("#C4693D"),                      // orange_blaze
@@ -338,7 +334,6 @@ internal sealed partial class EditorView : Control
 		["variable.builtin"] = Brush.Parse("#4A8B8B"),              // blue
 		["variable.parameter"] = Brush.Parse("#d5d5d5"),            // g_2
 
-		// --- common extensions seen in grammar repos ---
 		["escape"] = Brush.Parse("#d5d5d5"),                        // g_2
 		["string.escape"] = Brush.Parse("#d5d5d5"),                 // g_2
 		["boolean"] = Brush.Parse("#4A8B8B"),                       // blue
@@ -346,7 +341,6 @@ internal sealed partial class EditorView : Control
 		["function.macro"] = Brush.Parse("#B14242"),                // red_ember
 		["comment.documentation"] = Brush.Parse("#949494"),         // g_5
 
-		// --- markup (markdown and similar grammars) ---
 		["markup.heading"] = Brush.Parse("#DF6464"),                // red_glowing
 		["markup.list"] = Brush.Parse("#D87C4A"),                   // orange_glow
 		["markup.bold"] = Brush.Parse("#b4b4b4"),                   // text
@@ -357,7 +351,6 @@ internal sealed partial class EditorView : Control
 		["markup.raw"] = Brush.Parse("#d5d5d5"),                    // g_2
 		["markup.quote"] = Brush.Parse("#b4b4b4"),                  // text
 
-		// --- diff ---
 		["diff.plus"] = Brush.Parse("#737373"),                     // g_6
 		["diff.minus"] = Brush.Parse("#B14242"),                    // red_ember
 		["diff.delta"] = Brush.Parse("#89492a")                     // brown
@@ -692,7 +685,7 @@ internal sealed partial class EditorView : Control
 					break;
 
 				case Key.Return:
-					Document.TypeChars(Environment.NewLine);
+					Document.EnterNewLine();
 					handled = true;
 					break;
 
@@ -933,7 +926,7 @@ internal sealed partial class EditorView : Control
 	}
 	private void SetEditorMetrics()
 	{
-		_editorFontFace = new Typeface("Cascadia Code");
+		_editorFontFace = new Typeface("Cascadia Code" , FontStyle.Italic);
 		_normalLineNumberFontFace = new Typeface(
 		_editorFontFace.FontFamily,
 		_editorFontFace.Style,

@@ -11,6 +11,7 @@ public sealed class SekaniDocument : IDisposable
 {
 	public bool IsReadOnly { get; set; } = false;
 	private CancellationTokenSource _searchCancellationToken = new();
+	public static readonly string NEW_LINE = "\n";
 	private readonly Clipboard? _clipboard = null!;
 
 	public Coordinate PrimaryCursorPosition
@@ -995,8 +996,7 @@ public sealed class SekaniDocument : IDisposable
 	public void AddNewLineUnderSelection()
 	{
 		BeginTransaction();
-		var insertionOffsets = new int[Selections.Count];
-		var text = "\n";
+		var insertions = new (int Offset, NewLineIndent Plan)[Selections.Count];
 		for (int i = 0; i < Selections.Count; i++)
 		{
 			var cursor = Selections[i];
@@ -1004,12 +1004,20 @@ public sealed class SekaniDocument : IDisposable
 			var line = coord.Line;
 			var lineStartOffset = GetOffset(new Coordinate(0, line));
 			var endOfLine = _lineCache!.GetOrCreate(line)!.LastGraphemeOffset();
-			insertionOffsets[i] = lineStartOffset + endOfLine;
+			var offset = lineStartOffset + endOfLine;
+			insertions[i] = (offset, ComputeIndent(offset, 0));
 		}
 		int delta = 0;
 		ForEachCursor((workingRanges, index) =>
 		{
-			TypeCharsCore(workingRanges, index, insertionOffsets[index], text, ref delta);
+			var (offset, plan) = insertions[index];
+			InsertAtWithCursor(
+				workingRanges,
+				index,
+				offset,
+				plan.BeforeCursor + plan.AfterCursor,
+				plan.BeforeCursor.Length,
+				ref delta);
 		});
 		UpdatePreferredVisualColumn();
 	}
@@ -1037,6 +1045,7 @@ public sealed class SekaniDocument : IDisposable
 		delta += written;
 		UpdatePreferredVisualColumn();
 	}
+
 
 	public void TrySave()
 	{
@@ -1103,6 +1112,8 @@ public sealed class SekaniDocument : IDisposable
 				if (!char.IsWhiteSpace(text[i])) break;
 				firstNonWhiteSpace++;
 			}
+			//Move to first character if no non-whitespace exists
+			if(firstNonWhiteSpace == text.Length) firstNonWhiteSpace = 0;
 			var offset = GetOffset(new Coordinate(firstNonWhiteSpace, line));
 			if (extendSelection)
 				MoveHead(workingRanges, offset, index);
@@ -1164,20 +1175,26 @@ public sealed class SekaniDocument : IDisposable
 	public void AddNewLineAboveSelection()
 	{
 		BeginTransaction();
-		var insertionOffsets = new int[Selections.Count];
-		var text = "\n";
+		var insertions = new (int Offset, string Indent)[Selections.Count];
 		for (int i = 0; i < Selections.Count; i++)
 		{
 			var cursor = Selections[i];
 			var coord = GetCoordinate(cursor.From);
 			var line = coord.Line;
 			var lineStartOffset = GetOffset(new Coordinate(0, line));
-			insertionOffsets[i] = lineStartOffset;
+			insertions[i] = (lineStartOffset, ComputeIndentRelative(lineStartOffset, 0));
 		}
 		int delta = 0;
 		ForEachCursor((workingRanges, index) =>
 		{
-			TypeCharsCore(workingRanges, index, insertionOffsets[index], text, ref delta, cursorAtBeginning: true);
+			var (offset, indent) = insertions[index];
+			InsertAtWithCursor(
+				workingRanges,
+				index,
+				offset,
+				indent + NEW_LINE,
+				indent.Length,
+				ref delta);
 		});
 		UpdatePreferredVisualColumn();
 	}
@@ -1717,7 +1734,6 @@ public sealed class SekaniDocument : IDisposable
 		}
 		Selections = new(ranges);
 	}
-
 	public void Close()
 	{
 		CommitCompletionPreview();
@@ -1728,6 +1744,74 @@ public sealed class SekaniDocument : IDisposable
 		}
 	}
 
+	private readonly record struct NewLineIndent(string BeforeCursor, string AfterCursor);
+
+	private bool IsDelimiterSandwich(int offset)
+	{
+		if (offset <= 0 || offset >= BufferLength) return false;
+		return GetBufferText(offset - 1, 2) is "{}" or "()" or "[]";
+	}
+
+	private string ComputeIndentRelative(int offset, int direction)
+	{
+		var line = GetCoordinate(offset).Line;
+		var refLine = line + direction;
+		if (refLine < 0) return "";
+		if (refLine >= LineCount) return "";
+		var text = _pieceTable.PrintCleanLine(refLine);
+		int len = 0;
+		while (len < text.Length && (text[len] == ' ' || text[len] == '\t'))
+			len++;
+		return text[..len];
+	}
+
+	private NewLineIndent ComputeIndent(int offset, int direction = 0)
+	{
+		var relative = ComputeIndentRelative(offset, direction);
+		if (IsDelimiterSandwich(offset))
+		{
+			return new(
+				BeforeCursor: NEW_LINE + relative + "\t",
+				AfterCursor: NEW_LINE + relative);
+		}
+
+		return new(
+			BeforeCursor: NEW_LINE + relative,
+			AfterCursor: "");
+	}
+
+	private void InsertAtWithCursor(
+		List<Range> workingRanges,
+		int cursorIndex,
+		int baseOffset,
+		string text,
+		int cursorOffsetInText,
+		ref int delta)
+	{
+		var insertPos = baseOffset + delta;
+		var written = _pieceTable.Insert(text, insertPos);
+		workingRanges[cursorIndex] = new(insertPos + cursorOffsetInText);
+		delta += written;
+	}
+
+	public void EnterNewLine()
+	{
+		BeginTransaction();
+		int delta = 0;
+		ForEachCursor((workingRanges, index) =>
+		{
+			var baseOffset = workingRanges[index].Head;
+			var plan = ComputeIndent(baseOffset + delta, 0);
+			InsertAtWithCursor(
+				workingRanges,
+				index,
+				baseOffset,
+				plan.BeforeCursor + plan.AfterCursor,
+				plan.BeforeCursor.Length,
+				ref delta);
+		});
+		UpdatePreferredVisualColumn();
+	}
 }
 
 public enum CaretVerticalDirection
