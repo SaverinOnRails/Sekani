@@ -14,6 +14,15 @@ public sealed class SekaniDocument : IDisposable
 	public static readonly string NEW_LINE = "\n";
 	private readonly Clipboard? _clipboard = null!;
 
+	//TODO: Should be sourced from language config
+	private static readonly Dictionary<string, string> _autoPairs = new()
+	{
+		["("] = ")",
+		["{"] = "}",
+		["["] = "]",
+		["\""] = "\"",
+		["'"] = "'",
+	};
 	public Coordinate PrimaryCursorPosition
 	{
 		get
@@ -375,7 +384,7 @@ public sealed class SekaniDocument : IDisposable
 		_treeSitterClient?.ApplyEdit(edit);
 	}
 
-	public void TypeChars(string text, bool invokePieceTable = true)
+	public void TypeChars(string text)
 	{
 		int delta = 0;
 		ForEachCursor((workingRanges, index) =>
@@ -1035,12 +1044,29 @@ public sealed class SekaniDocument : IDisposable
 								int cursorIndex,
 								int insertOffset,
 								string text,
-								ref int delta,
-								bool cursorAtBeginning = false)
+								ref int delta)
 	{
 		var insertPos = insertOffset + delta;
+
+		bool canPairNextChar = insertPos >= BufferLength ||
+			(GetBufferText(insertPos, 1)[0] is var next &&
+			!char.IsLetterOrDigit(next) && next != '_');
+
+		bool shouldAutoPair = _autoPairs.TryGetValue(text, out string? pair) &&
+			pair is not null &&
+			canPairNextChar;
+
+		if (shouldAutoPair)
+		{
+			text += pair;
+		}
+
 		var written = _pieceTable.Insert(text, insertPos);
-		var cursorHead = cursorAtBeginning ? insertPos : insertPos + written;
+		var cursorHead = insertPos + written;
+		if (shouldAutoPair)
+		{
+			cursorHead -= pair!.Length; //put cursor before the pair end
+		}
 		workingRanges[cursorIndex] = new(cursorHead);
 		delta += written;
 		UpdatePreferredVisualColumn();
@@ -1113,7 +1139,7 @@ public sealed class SekaniDocument : IDisposable
 				firstNonWhiteSpace++;
 			}
 			//Move to first character if no non-whitespace exists
-			if(firstNonWhiteSpace == text.Length) firstNonWhiteSpace = 0;
+			if (firstNonWhiteSpace == text.Length) firstNonWhiteSpace = 0;
 			var offset = GetOffset(new Coordinate(firstNonWhiteSpace, line));
 			if (extendSelection)
 				MoveHead(workingRanges, offset, index);
