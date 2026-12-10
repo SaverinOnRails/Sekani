@@ -1331,7 +1331,7 @@ internal sealed partial class EditorView : Control
 
 	private void DrawMainRectangle(DrawingContext context)
 	{
-		context.DrawRectangle(new SolidColorBrush(Color.Parse("#121212"), 0.9), new Pen(Brushes.Black, 1), Bounds);
+		context.DrawRectangle(new SolidColorBrush(Color.Parse("#121212"), 0.95), new Pen(Brushes.Black, 1), Bounds);
 	}
 
 	protected override void OnPointerPressed(PointerPressedEventArgs e)
