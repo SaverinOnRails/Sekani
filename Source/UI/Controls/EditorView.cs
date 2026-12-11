@@ -59,7 +59,7 @@ internal sealed partial class EditorView : Control
 	  _baseLineNumberWidth +
 	  Math.Max(0, Math.Max(Document.LineCount.ToString().Length - 1, 7)) * _editorMetrics.CharAdvance;
 
-	private bool _drawLineNumbers = false;
+	private bool _drawLineNumbers = true;
 
 	private bool _smoothScroll = true;
 	private bool _useRelativeLineNumber = false;
@@ -1331,7 +1331,7 @@ internal sealed partial class EditorView : Control
 
 	private void DrawMainRectangle(DrawingContext context)
 	{
-		context.DrawRectangle(new SolidColorBrush(Color.Parse("#121212"), 0.95), new Pen(Brushes.Black, 1), Bounds);
+		context.DrawRectangle(new SolidColorBrush(Color.Parse("#121212"), 0.9), new Pen(Brushes.Black, 1), Bounds);
 	}
 
 	protected override void OnPointerPressed(PointerPressedEventArgs e)

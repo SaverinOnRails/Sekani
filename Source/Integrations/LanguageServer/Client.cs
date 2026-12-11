@@ -29,6 +29,24 @@ public sealed class LSPClient
 
 	public event Action? Exited;
 
+	public event Action? StatusChanged;
+
+	private volatile bool _initFinished;
+	private volatile bool _disconnected;
+
+	public int? ProcessId { get; }
+
+	public LspClientStatus Status
+	{
+		get
+		{
+			if (_disconnected || _process.HasExited) return LspClientStatus.Inactive;
+			if (_ready) return LspClientStatus.Running;
+			if (_initFinished && !Active) return LspClientStatus.Inactive;
+			return LspClientStatus.Starting;
+		}
+	}
+
 	//Dynamic Registrations
 	private readonly Lock _registrationsLock = new();
 	private List<Registration<TextDocumentRegistrationOptions>> _textDocumentDidOpenDynamicRegistrations = [];
@@ -47,6 +65,7 @@ public sealed class LSPClient
 	{
 		_workspaceRoot = workspaceRoot;
 		_process = new(serverProgram, serverArguments, workspaceRoot);
+		ProcessId = _process.Id;
 
 		_connection = _process.Connection;
 		_connection.OnNotification<LogMessageParams>("window/logMessage", OnLogMessage);
@@ -128,16 +147,19 @@ public sealed class LSPClient
 		{
 			Console.WriteLine(e);
 		}
+		_initFinished = true;
 		if (!Active)
 		{
 			Console.WriteLine("LSP SERVER NOT ACTIVE");
 			_notifications.Writer.TryComplete();
+			StatusChanged?.Invoke();
 			return;
 		}
 
 		//Wait a little for any dynamic registrations before handling initial queued work
 		await Task.WhenAny(_firstRegistration.Task, Task.Delay(TimeSpan.FromSeconds(2)));
 		_ready = true;
+		StatusChanged?.Invoke();
 		await foreach (var work in _notifications.Reader.ReadAllAsync())
 		{
 			try
@@ -156,7 +178,9 @@ public sealed class LSPClient
 		Console.WriteLine($"[lsp] disconnected: {e.Reason} {e.Description} {e.Exception}");
 		Active = false;
 		_ready = false;
+		_disconnected = true;
 		_notifications.Writer.TryComplete();
+		StatusChanged?.Invoke();
 		Exited?.Invoke();
 	}
 
@@ -407,7 +431,9 @@ public sealed class LSPClient
 		{
 			Active = false;
 			_ready = false;
+			_disconnected = true;
 			_process.Dispose();
+			StatusChanged?.Invoke();
 		}
 	}
 
@@ -540,5 +566,12 @@ public sealed class LSPClient
 	}
 }
 public class LspServerNotActiveException : Exception;
+
+public enum LspClientStatus
+{
+	Starting,
+	Running,
+	Inactive,
+}
 
 public record LSPCompletionContext(IReadOnlyList<CompletionItem> CompletionList, LSPTextPosition? QueryStart, LSPTextPosition RequestPosition, bool IsComplete);

@@ -26,6 +26,24 @@ internal class LSPProcess : IDisposable
 		Connection = new(_process.StandardInput.BaseStream, _process.StandardOutput.BaseStream);
 	}
 
+	public int? Id
+	{
+		get
+		{
+			try { return _process.Id; }
+			catch (InvalidOperationException) { return null; }
+		}
+	}
+
+	public bool HasExited
+	{
+		get
+		{
+			try { return _process.HasExited; }
+			catch (InvalidOperationException) { return true; }
+		}
+	}
+
 	public async Task WaitForExitAsync(TimeSpan timeout)
 	{
 		using var cts = new CancellationTokenSource(timeout);

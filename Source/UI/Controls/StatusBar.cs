@@ -22,6 +22,9 @@ internal sealed partial class StatusBar : Border
 	[GeneratedStyledProperty]
 	public partial string? MotionCountBuffer { get; set; }
 
+	[GeneratedStyledProperty]
+	public partial LspManager? LspManager { get; set; }
+
 	private static readonly IBrush BarBackground = Brush.Parse("#121212");
 	private static readonly IBrush SegmentBackground = Brush.Parse("#1a212c");
 	private static readonly IBrush PrimaryText = Brush.Parse("#F3E6D5");
@@ -32,6 +35,13 @@ internal sealed partial class StatusBar : Border
 	private static readonly IBrush WarningBrush = Brushes.Yellow;
 	private static readonly IBrush InfoBrush = Brushes.SkyBlue;
 	private static readonly IBrush HintBrush = new SolidColorBrush(Colors.White, 0.5);
+	private static readonly IBrush LspRunningBrush = Brush.Parse("#9ece6a");
+	private static readonly IBrush LspStartingBrush = Brush.Parse("#e0af68");
+	private static readonly IBrush LspStoppedBrush = Brush.Parse("#f7768e");
+	private static readonly IBrush PopupBackground = new SolidColorBrush(Color.Parse("#131922"), 0.95);
+	private static readonly IBrush PopupBorder = new SolidColorBrush(Colors.White, 0.08);
+	private static readonly IBrush PopupSeparator = new SolidColorBrush(Colors.White, 0.06);
+	private static readonly IBrush PopupCurrentRow = new SolidColorBrush(Colors.White, 0.04);
 	private static readonly FontFamily BarFont = new("Jetbrains Mono");
 	private static readonly Dictionary<string, IBrush> ModeBrushes = [];
 
@@ -54,8 +64,14 @@ internal sealed partial class StatusBar : Border
 	private readonly TextBlock _formatText;
 	private readonly Border _positionSegment;
 	private readonly TextBlock _positionText;
+	private readonly Border _lspSegment;
+	private readonly TextBlock _lspDot;
+	private readonly TextBlock _lspText;
+	private readonly ToolTip _lspToolTip;
+	private readonly StackPanel _lspToolTipContent;
 
 	private SekaniDocument? _subscribedDocument;
+	private LspManager? _subscribedLspManager;
 	private bool _refreshQueued;
 
 	public StatusBar()
@@ -91,6 +107,34 @@ internal sealed partial class StatusBar : Border
 		_formatText = CreateText(MutedText);
 		var infoSegment = CreateSegment(Row(_fileTypeText, _formatText));
 
+		_lspDot = CreateText(MutedText, "●");
+		_lspText = CreateText(PrimaryText);
+		_lspSegment = CreateSegment(Row(_lspDot, _lspText), SegmentBackground);
+		_lspToolTipContent = new StackPanel();
+		_lspToolTip = new ToolTip
+		{
+			Background = Brushes.Transparent,
+			BorderThickness = new Thickness(0),
+			Padding = new Thickness(0),
+			MaxWidth = 720,
+			Content = new Border
+			{
+				Background = PopupBackground,
+				BorderBrush = PopupBorder,
+				BorderThickness = new Thickness(1),
+				CornerRadius = new CornerRadius(4),
+				ClipToBounds = true,
+				MinWidth = 380,
+				MaxWidth = 680,
+				Padding = new Thickness(0, 0, 0, 4),
+				Child = _lspToolTipContent,
+			},
+		};
+		ToolTip.SetTip(_lspSegment, _lspToolTip);
+		ToolTip.SetPlacement(_lspSegment, PlacementMode.Top);
+		ToolTip.SetVerticalOffset(_lspSegment, -4);
+		ToolTip.AddToolTipOpeningHandler(_lspSegment, (_, _) => RebuildLspToolTip());
+
 		_positionText = CreateText(ModeText);
 		_positionSegment = CreateSegment(_positionText);
 		_positionSegment.Padding = new Thickness(12, 0);
@@ -106,7 +150,7 @@ internal sealed partial class StatusBar : Border
 			Orientation = Orientation.Horizontal,
 			Spacing = 6,
 			HorizontalAlignment = HorizontalAlignment.Right,
-			Children = { _diagnosticsSegment, _cursorsSegment, infoSegment, _positionSegment }
+			Children = { _diagnosticsSegment, _cursorsSegment, infoSegment, _lspSegment, _positionSegment }
 		};
 		var grid = new Grid { ColumnDefinitions = new("*,Auto"), ClipToBounds = true };
 		Grid.SetColumn(right, 1);
@@ -150,6 +194,11 @@ internal sealed partial class StatusBar : Border
 			Subscribe((e.NewValue as DocumentView)?.Document);
 			QueueRefresh();
 		}
+		else if (e.Property == LspManagerProperty)
+		{
+			SubscribeLsp(e.NewValue as LspManager);
+			QueueRefresh();
+		}
 		else if (e.Property == ModeProperty || e.Property == MotionCountBufferProperty)
 		{
 			QueueRefresh();
@@ -160,12 +209,14 @@ internal sealed partial class StatusBar : Border
 	{
 		base.OnDetachedFromVisualTree(e);
 		Subscribe(null);
+		SubscribeLsp(null);
 	}
 
 	protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
 	{
 		base.OnAttachedToVisualTree(e);
 		Subscribe(DocumentView?.Document);
+		SubscribeLsp(LspManager);
 		QueueRefresh();
 	}
 
@@ -189,6 +240,20 @@ internal sealed partial class StatusBar : Border
 
 	private void DocumentStateChanged(object? sender, EventArgs e) => QueueRefresh();
 
+	private void SubscribeLsp(LspManager? manager)
+	{
+		if (ReferenceEquals(_subscribedLspManager, manager)) return;
+		if (_subscribedLspManager is not null) _subscribedLspManager.ServersChanged -= LspServersChanged;
+		_subscribedLspManager = manager;
+		if (manager is not null) manager.ServersChanged += LspServersChanged;
+	}
+
+	private void LspServersChanged() => Dispatcher.UIThread.Post(() =>
+	{
+		QueueRefresh();
+		if (ToolTip.GetIsOpen(_lspSegment)) RebuildLspToolTip();
+	});
+
 	private void QueueRefresh()
 	{
 		if (_refreshQueued) return;
@@ -208,6 +273,7 @@ internal sealed partial class StatusBar : Border
 		RefreshDiagnostics(document);
 		RefreshCursors(document);
 		RefreshInfo(document);
+		RefreshLsp(document);
 	}
 
 	private void RefreshMode()
@@ -322,6 +388,99 @@ internal sealed partial class StatusBar : Border
 		_positionText.Text = $"{line}:{position.Col + 1}";
 		_positionSegment.IsVisible = true;
 	}
+
+	private void RefreshLsp(SekaniDocument? document)
+	{
+		var manager = LspManager;
+		var server = document?.FilePath is { } path ? manager?.GetServerFor(path) : null;
+		if (server is not null)
+		{
+			_lspText.Text = server.Key.Server;
+			_lspText.Foreground = PrimaryText;
+			_lspDot.Foreground = StatusBrush(server.Status);
+			_lspSegment.IsVisible = true;
+		}
+		else if (manager?.HasServers == true)
+		{
+			_lspText.Text = "No LSP";
+			_lspText.Foreground = MutedText;
+			_lspDot.Foreground = MutedText;
+			_lspSegment.IsVisible = true;
+		}
+		else
+		{
+			_lspSegment.IsVisible = false;
+		}
+	}
+
+	private void RebuildLspToolTip()
+	{
+		_lspToolTipContent.Children.Clear();
+		_lspToolTipContent.Children.Add(new Border
+		{
+			BorderBrush = PopupSeparator,
+			BorderThickness = new Thickness(0, 0, 0, 1),
+			Padding = new Thickness(12, 6),
+			Margin = new Thickness(0, 0, 0, 4),
+			Child = CreateText(MutedText, "Language servers"),
+		});
+
+		var servers = LspManager?.GetServers() ?? [];
+		if (servers.Count == 0)
+		{
+			var empty = CreateText(MutedText, "No language servers spawned");
+			empty.Margin = new Thickness(12, 4);
+			_lspToolTipContent.Children.Add(empty);
+			return;
+		}
+
+		var currentPath = DocumentView?.Document.FilePath;
+		var current = currentPath is null ? null : LspManager?.GetServerFor(currentPath);
+		foreach (var server in servers)
+			_lspToolTipContent.Children.Add(CreateServerRow(server, server.Key == current?.Key && server.Status != LspClientStatus.Inactive));
+	}
+
+	private static Control CreateServerRow(LspServerInfo server, bool isCurrent)
+	{
+		var statusBrush = StatusBrush(server.Status);
+
+		var dot = CreateText(statusBrush, "●");
+		dot.VerticalAlignment = VerticalAlignment.Top;
+		dot.Margin = new Thickness(0, 0, 10, 0);
+
+		var name = CreateText(PrimaryText, $"{server.Key.Server}({server.CommandLine})");
+		if (isCurrent) name.FontWeight = FontWeight.SemiBold;
+
+		var detail = CreateText(MutedText, $"{ShortenDirectory(server.Key.RootDirectory)}");
+		detail.FontSize = 12.5;
+		detail.TextTrimming = TextTrimming.CharacterEllipsis;
+
+		var pid = CreateText(MutedText, server.ProcessId is { } id ? $"{id}" : "–");
+		pid.VerticalAlignment = VerticalAlignment.Top;
+		pid.Margin = new Thickness(16, 0, 0, 0);
+		pid.MinWidth = 90;
+		pid.TextAlignment = TextAlignment.Right;
+
+		var grid = new Grid { ColumnDefinitions = new("Auto,*,Auto,Auto") };
+		var text = new StackPanel { Spacing = 2, Children = { name, detail } };
+		Grid.SetColumn(text, 1);
+		Grid.SetColumn(pid, 3);
+		grid.Children.AddRange([dot, text, pid]);
+
+		return new Border
+		{
+			Background = isCurrent ? PopupCurrentRow : null,
+			Padding = new Thickness(12, 5),
+			Child = grid,
+		};
+	}
+
+	private static IBrush StatusBrush(LspClientStatus status) => status switch
+	{
+		LspClientStatus.Running => LspRunningBrush,
+		LspClientStatus.Starting => LspStartingBrush,
+		_ => LspStoppedBrush,
+	};
 
 	private static readonly Dictionary<string, string> FileTypes = new(StringComparer.OrdinalIgnoreCase)
 	{

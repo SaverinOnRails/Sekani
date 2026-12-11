@@ -5,6 +5,14 @@ namespace Sekani.EditorCore;
 
 public readonly record struct LspServerKey(string Server, string RootDirectory);
 
+// Snapshot of one spawned server, for UI
+public sealed record LspServerInfo(
+	LspServerKey Key,
+	string CommandLine,
+	int? ProcessId,
+	LspClientStatus Status,
+	int OpenFiles);
+
 public sealed class LspManager
 {
 	private readonly ConfigManager _config;
@@ -15,7 +23,11 @@ public sealed class LspManager
 	private readonly Dictionary<string, Attachment> _attachments = new(LspRootFinder.PathComparer);
 	private readonly Dictionary<LspServerKey, HashSet<string>> _filesOf = [];
 	private readonly HashSet<string> _failedServers = [];
+
+	private readonly Dictionary<LspServerKey, string> _commandLines = [];
 	private bool _shuttingDown;
+
+	public event Action? ServersChanged;
 
 	private readonly record struct Attachment(LspServerKey Key, Uri Uri);
 
@@ -35,6 +47,7 @@ public sealed class LspManager
 		if (launch is null) return;
 		var key = new LspServerKey(launch.Value.Name, LspRootFinder.Find(path, launch.Value.Roots));
 		Exception? startError = null;
+		bool attached = false;
 
 		lock (_lock)
 		{
@@ -60,8 +73,11 @@ public sealed class LspManager
 			{
 				Attach(path, key);
 				client.OpenTextDocument(path, text, launch.Value.LanguageId);
+				attached = true;
 			}
 		}
+
+		if (attached) ServersChanged?.Invoke();
 
 		if (startError is not null)
 		{
@@ -138,10 +154,42 @@ public sealed class LspManager
 			_clients.TryGetValue(attachment.Key, out client);
 		}
 
+		ServersChanged?.Invoke();
 		if (client is null) return;
 		client.ClearCompletions(attachment.Uri);
 		client.CloseTextDocument(path);
 	}
+
+	public LspServerInfo? GetServerFor(string path)
+	{
+		lock (_lock)
+		{
+			if (!_attachments.TryGetValue(path, out var attachment)) return null;
+			return _clients.TryGetValue(attachment.Key, out var client) ? Describe(attachment.Key, client) : null;
+		}
+	}
+
+	public bool HasServers
+	{
+		get { lock (_lock) return _clients.Count > 0; }
+	}
+
+	public IReadOnlyList<LspServerInfo> GetServers()
+	{
+		lock (_lock)
+		{
+			var servers = new List<LspServerInfo>(_clients.Count);
+			foreach (var (key, client) in _clients) servers.Add(Describe(key, client));
+			return servers;
+		}
+	}
+
+	private LspServerInfo Describe(LspServerKey key, LSPClient client) => new(
+		key,
+		_commandLines.TryGetValue(key, out var commandLine) ? commandLine : key.Server,
+		client.ProcessId,
+		client.Status,
+		_filesOf.TryGetValue(key, out var files) ? files.Count : 0);
 
 
 	public void MaybeRequestCompletions(string path, string typed, LSPTextPosition cursor)
@@ -169,7 +217,9 @@ public sealed class LspManager
 		var client = new LSPClient(key.RootDirectory, launch.Command, launch.Args);
 		client.DiagnosticsChanged += uri => DiagnosticsChanged?.Invoke(uri);
 		client.CompletionsChanged += uri => CompletionsChanged?.Invoke(uri);
+		client.StatusChanged += () => ServersChanged?.Invoke();
 		client.Exited += () => OnServerExited(key, client);
+		_commandLines[key] = PrintLspCommand(launch.Command, launch.Args);
 		return client;
 	}
 
@@ -195,13 +245,14 @@ public sealed class LspManager
 			}
 		}
 
-		_toasts.ShowWarningToast("LSP Disconnected" ,$"LSP {key.Server} at  {key.RootDirectory} has been disconnected");
+		_toasts.ShowWarningToast("LSP Disconnected", $"LSP {key.Server} at  {key.RootDirectory} has been disconnected");
 		// The files now report no diagnostics/completions; tell listeners to repaint.
 		foreach (var uri in orphaned)
 		{
 			DiagnosticsChanged?.Invoke(uri);
 			CompletionsChanged?.Invoke(uri);
 		}
+		ServersChanged?.Invoke();
 		// Crash restart + didOpen replay goes here later.
 	}
 

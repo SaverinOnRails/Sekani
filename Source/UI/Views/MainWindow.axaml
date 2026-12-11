@@ -48,6 +48,7 @@
         <controls:StatusBar
             Grid.Row="1"
             DocumentView="{Binding ActiveDocumentView}"
+            LspManager="{Binding LspManager}"
             Mode="{Binding Mode}"
             MotionCountBuffer="{Binding MotionCountBuffer}" />
     </Grid>
