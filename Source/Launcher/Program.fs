@@ -1,4 +1,4 @@
-﻿open System
+open System
 open SekaniUI
 open Sekani.EditorCore.Config
 

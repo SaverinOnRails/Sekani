@@ -20,7 +20,17 @@ internal sealed record LanguageConfig
 
 	[TomlPropertyName("grammar")]
 	public List<Grammar> Grammars { get; init; } = [];
+
+	[TomlPropertyName("language-server")]
+	public TomlTable ServerDefinitions { get; init; } = new();
 }
+
+internal readonly record struct LanguageServerLaunch(
+	string Name,
+	string Command,
+	IReadOnlyList<string> Args,
+	IReadOnlyList<string> Roots,
+	string LanguageId);
 
 internal sealed class Language
 {

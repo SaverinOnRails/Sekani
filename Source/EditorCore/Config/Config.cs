@@ -1,4 +1,5 @@
 using Tomlyn;
+using Tomlyn.Model;
 
 namespace Sekani.EditorCore.Config;
 
@@ -38,11 +39,35 @@ public sealed class ConfigManager
 		}
 	}
 
-	public SyntaxLookup GetSyntaxDataForLanguage(string file)
+	internal SyntaxLookup GetSyntaxDataForLanguage(string file)
 	{
 		var language = _languageConfig.Languages.FirstOrDefault(p => p.FileTypeMatches(file));
 		if (language is null) return new NoLanguage(); // No language configured for this file.
 		return LocateSyntaxData(language.Name);
+	}
+
+	internal LanguageServerLaunch? GetLanguageServerFor(string file)
+	{
+		var language = _languageConfig.Languages.FirstOrDefault(p => p.FileTypeMatches(file));
+		if (language is null || language.LanguageServers.Count == 0) return null;
+
+		var name = language.LanguageServers[0];
+		if (!_languageConfig.ServerDefinitions.TryGetValue(name, out var value) ||
+			value is not TomlTable server ||
+			!server.TryGetValue("command", out var commandValue) ||
+			commandValue is not string command ||
+			string.IsNullOrWhiteSpace(command))
+		{
+			Console.WriteLine($"[lsp] language '{language.Name}' uses '{name}' but [language-server].{name} has no command");
+			return null;
+		}
+
+		List<string> args = [];
+		if (server.TryGetValue("args", out var argsValue) && argsValue is TomlArray argsArray)
+			foreach (var arg in argsArray)
+				if (arg is string s) args.Add(s);
+
+		return new LanguageServerLaunch(name, command, args, language.Roots,language.Name);
 	}
 
 	private SyntaxLookup LocateSyntaxData(string language)

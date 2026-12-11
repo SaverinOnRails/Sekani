@@ -23,8 +23,11 @@ public sealed class LSPClient
 
 
 	public static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
-	// private readonly string[] _fileExtensions = ["rs"];
-	private readonly string[] _fileExtensions = ["cs"];
+
+	public bool Ready => _ready;
+	private volatile bool _ready;
+
+	public event Action? Exited;
 
 	//Dynamic Registrations
 	private readonly Lock _registrationsLock = new();
@@ -40,7 +43,7 @@ public sealed class LSPClient
 	//Completions
 	public event Action<Uri>? CompletionsChanged;
 	private readonly ConcurrentDictionary<Uri, LSPCompletionContext> _completions = [];
-	public LSPClient(string workspaceRoot, string serverProgram, string serverArguments = "")
+	public LSPClient(string workspaceRoot, string serverProgram, IReadOnlyList<string> serverArguments)
 	{
 		_workspaceRoot = workspaceRoot;
 		_process = new(serverProgram, serverArguments, workspaceRoot);
@@ -134,6 +137,7 @@ public sealed class LSPClient
 
 		//Wait a little for any dynamic registrations before handling initial queued work
 		await Task.WhenAny(_firstRegistration.Task, Task.Delay(TimeSpan.FromSeconds(2)));
+		_ready = true;
 		await foreach (var work in _notifications.Reader.ReadAllAsync())
 		{
 			try
@@ -151,6 +155,9 @@ public sealed class LSPClient
 	{
 		Console.WriteLine($"[lsp] disconnected: {e.Reason} {e.Description} {e.Exception}");
 		Active = false;
+		_ready = false;
+		_notifications.Writer.TryComplete();
+		Exited?.Invoke();
 	}
 
 	public void MaybeRequestCompletions(string path, string character, LSPTextPosition cursor)
@@ -177,13 +184,10 @@ public sealed class LSPClient
 				}
 			}
 		}
-		var extension = string.IsNullOrEmpty(path)
-			? string.Empty
-			: Path.GetExtension(path).TrimStart('.');
+		// The manager only routes files of languages this server is configured for.
 		bool isTriggerChar = _serverCapabilities?.CompletionProvider?.TriggerCharacters?.Contains(character) == true;
-		bool isSupportedFile = !string.IsNullOrEmpty(extension) &&
-			_fileExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
-		if (_serverCapabilities is not null && isSupportedFile && (isTriggerChar || isWordChar))
+		bool hasCompletionProvider = _serverCapabilities?.CompletionProvider is not null;
+		if (hasCompletionProvider && (isTriggerChar || isWordChar))
 		{
 			RequestCompletions(path, character, cursor, isWordChar ? CompletionTriggerKind.Invoked : CompletionTriggerKind.TriggerCharacter);
 		}
@@ -260,6 +264,7 @@ public sealed class LSPClient
 	{
 		lock (_registrationsLock)
 		{
+			//is this really necessary since we do a hard file/glob check before we even get here?
 			foreach (var registration in _textDocumentDidOpenDynamicRegistrations)
 			{
 				//TODO: Scheme Matching
@@ -275,13 +280,8 @@ public sealed class LSPClient
 				}
 			}
 		}
-		var syncOptions = _resolvedTextDocumentSyncOptions;
-		if (syncOptions?.OpenClose is not false &&
-			_fileExtensions.Contains(Path.GetExtension(path).TrimStart('.')))
-		{
-			return true;
-		}
-		return false;
+		// The manager only routes files of languages this server is configured for.
+		return _resolvedTextDocumentSyncOptions?.OpenClose is not false;
 	}
 
 	public bool CanChangeDocument(string path, out TextDocumentSyncKind syncKind)
@@ -306,8 +306,7 @@ public sealed class LSPClient
 		}
 		var syncOptions = _resolvedTextDocumentSyncOptions;
 		if (syncOptions?.Change is { } change &&
-			change != TextDocumentSyncKind.None &&
-			_fileExtensions.Contains(Path.GetExtension(path).TrimStart('.')))
+			change != TextDocumentSyncKind.None)
 		{
 			syncKind = change;
 			return true;
@@ -321,7 +320,7 @@ public sealed class LSPClient
 		Console.WriteLine(@params.Message);
 	}
 
-	public void OpenTextDocument(string path, string text)
+	public void OpenTextDocument(string path, string text, string languageId)
 	{
 		_notifications.Writer.TryWrite(async () =>
 		{
@@ -339,7 +338,7 @@ public sealed class LSPClient
 				TextDocument = new()
 				{
 					Uri = new Uri(path),
-					LanguageId = "csharp",
+					LanguageId = languageId,
 					Version = FileVersion[path],
 					Text = text,
 				}
@@ -350,26 +349,66 @@ public sealed class LSPClient
 
 	public void ChangeTextDocument(string path, TextDocumentContentChangedEvent change)
 	{
+		_notifications.Writer.TryWrite(() => SendChangeAsync(path, change));
+	}
+
+	public void ChangeTextDocument(string path, TextDocumentContentChangedEvent incremental, string fullText)
+	{
 		_notifications.Writer.TryWrite(async () =>
 		{
-			ThrowIfNotActive();
-			if (!FileVersion.ContainsKey(path))
-			{
-				Console.WriteLine("Trying to edit a document that has not been opened");
-				return;
-			}
-			FileVersion[path]++;
-			var param = new DidChangeTextDocumentParam()
-			{
-				TextDocument = new()
-				{
-					Uri = new Uri(path),
-					Version = FileVersion[path],
-				},
-				ContentChanges = [change]
-			};
-			await _connection.SendNotificationAsync(LSPMethod.DidChange, param);
+			if (!CanChangeDocument(path, out var syncKind)) return;
+			TextDocumentContentChangedEvent change = incremental;
+			if (syncKind == TextDocumentSyncKind.Full)
+				change = new TextDocumentContentChangeFullEvent { Text = fullText };
+			await SendChangeAsync(path, change);
 		});
+	}
+
+	private async Task SendChangeAsync(string path, TextDocumentContentChangedEvent change)
+	{
+		ThrowIfNotActive();
+		if (!FileVersion.ContainsKey(path))
+		{
+			Console.WriteLine("Trying to edit a document that has not been opened");
+			return;
+		}
+		FileVersion[path]++;
+		var param = new DidChangeTextDocumentParam()
+		{
+			TextDocument = new()
+			{
+				Uri = new Uri(path),
+				Version = FileVersion[path],
+			},
+			ContentChanges = [change]
+		};
+		await _connection.SendNotificationAsync(LSPMethod.DidChange, param);
+	}
+
+	public async Task ShutdownAsync(TimeSpan timeout)
+	{
+		_notifications.Writer.TryComplete();
+		try
+		{
+			await Task.WhenAny(_pump, Task.Delay(timeout));
+			if (Active)
+			{
+				using var cts = new CancellationTokenSource(timeout);
+				await _connection.SendRequestAsync(LSPMethod.Shutdown, cts.Token);
+				await _connection.SendNotificationAsync(LSPMethod.Exit);
+				await _process.WaitForExitAsync(timeout);
+			}
+		}
+		catch (Exception e)
+		{
+			Console.WriteLine($"[lsp] shutdown failed: {e.Message}");
+		}
+		finally
+		{
+			Active = false;
+			_ready = false;
+			_process.Dispose();
+		}
 	}
 
 	public void CloseTextDocument(string path)

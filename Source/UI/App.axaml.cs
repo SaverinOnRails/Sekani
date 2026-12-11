@@ -1,3 +1,4 @@
+using System;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -29,7 +30,9 @@ public partial class App : Application
         {
             var window = new MainWindow();
 
-            window.DataContext = new MainViewModel(window.Clipboard, InitialPath);
+            var viewModel = new MainViewModel(window.Clipboard, InitialPath);
+            window.DataContext = viewModel;
+            desktop.Exit += (_, _) => viewModel.LspManager.Shutdown(TimeSpan.FromSeconds(2));
 
             desktop.MainWindow = window;
         }

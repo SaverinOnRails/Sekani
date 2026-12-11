@@ -24,6 +24,7 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
         ProjectManager = new();
         ToastManager = new ToastManager(ShadToastManager);
         ConfigManager = new ConfigManager();
+        LspManager = new LspManager(ConfigManager, ToastManager);
         _commands = new(this);
 
         if (!string.IsNullOrWhiteSpace(initialPath))
@@ -82,5 +83,7 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
     public IToastManager ToastManager { get; }
 
     public ConfigManager ConfigManager { get; }
+
+    public LspManager LspManager { get; }
 }
 

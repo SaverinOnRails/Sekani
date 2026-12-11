@@ -29,6 +29,8 @@ public interface IEditorContext
 
     public IToastManager ToastManager { get; }
 
+    public LspManager LspManager { get; }
+
 
 }
 

@@ -34,7 +34,7 @@ public sealed class SekaniDocument : IDisposable
 	}
 	private LineCache? _lineCache;
 	private LineCache? _nonWrappingLineCache;
-	private static LSPClient _lspClient;
+	private readonly LspManager? _lsp;
 	private TreeSitterClient? _treeSitterClient;
 	private bool _disposed;
 
@@ -74,8 +74,8 @@ public sealed class SekaniDocument : IDisposable
 	{
 		get
 		{
-			if (_fileUri is null || _lspClient is null) return [];
-			return _lspClient.GetDiagnostics(_fileUri);
+			if (_filePath is null || _lsp is null) return [];
+			return _lsp.GetDiagnostics(_filePath);
 		}
 	}
 
@@ -83,8 +83,8 @@ public sealed class SekaniDocument : IDisposable
 	{
 		get
 		{
-			if (_fileUri is null || _lspClient is null) return null;
-			return _lspClient.GetCompletions(_fileUri);
+			if (_filePath is null || _lsp is null) return null;
+			return _lsp.GetCompletions(_filePath);
 		}
 	}
 
@@ -154,13 +154,6 @@ public sealed class SekaniDocument : IDisposable
 	}
 
 
-	//Hard code this for now
-	static SekaniDocument()
-	{
-		_lspClient = new("/home/noble/Projects/Sekani", "omnisharp", "-lsp");
-		// _lspClient = new("/home/noble/Projects/Neothesia", "rust-analyzer");
-	}
-
 	public void Dispose()
 	{
 		Dispose(disposing: true);
@@ -172,10 +165,10 @@ public sealed class SekaniDocument : IDisposable
 	{
 		if (_disposed) return;
 		_disposed = true;
-		if (_fileUri is not null)
+		if (_lsp is not null)
 		{
-			_lspClient.DiagnosticsChanged -= OnLspDiagnosticsChanged;
-			_lspClient.CompletionsChanged -= OnLspCompletionsChanged;
+			_lsp.DiagnosticsChanged -= OnLspDiagnosticsChanged;
+			_lsp.CompletionsChanged -= OnLspCompletionsChanged;
 		}
 
 		_treeSitterClient?.Dispose();
@@ -188,8 +181,9 @@ public sealed class SekaniDocument : IDisposable
 		}
 	}
 
-	public SekaniDocument(string filePath, ConfigManager configManager, Clipboard? clipboard, IToastManager toastManager)
+	public SekaniDocument(string filePath, ConfigManager configManager, Clipboard? clipboard, IToastManager toastManager, LspManager? lsp = null)
 	{
+		_lsp = lsp;
 		_filePath = filePath;
 		_fileUri = new Uri(filePath);
 		var buffer = File.ReadAllText(filePath);
@@ -213,8 +207,8 @@ public sealed class SekaniDocument : IDisposable
 					break;
 			}
 		}
-		_lspClient.OpenTextDocument(filePath, buffer);
 		SubscribeToEvents();
+		_lsp?.OpenDocument(filePath, buffer);
 	}
 
 	private void OnLspDiagnosticsChanged(Uri uri)
@@ -248,8 +242,11 @@ public sealed class SekaniDocument : IDisposable
 	private void SubscribeToEvents()
 	{
 		_pieceTable.BufferNetChangedEvent += BufferNetChanged;
-		_lspClient.DiagnosticsChanged += OnLspDiagnosticsChanged;
-		_lspClient.CompletionsChanged += OnLspCompletionsChanged;
+		if (_lsp is not null)
+		{
+			_lsp.DiagnosticsChanged += OnLspDiagnosticsChanged;
+			_lsp.CompletionsChanged += OnLspCompletionsChanged;
+		}
 	}
 
 	private void OnLspCompletionsChanged(Uri uri)
@@ -271,23 +268,12 @@ public sealed class SekaniDocument : IDisposable
 	//inform the Language Server of changed to the buffer in memory
 	private void EditLspDocument(BufferNetChangeData e)
 	{
-		if (_filePath is null) return;
-		if (!_lspClient.CanChangeDocument(_filePath, out TextDocumentSyncKind syncKind)) return;
-
-		switch (syncKind)
-		{
-			case TextDocumentSyncKind.Incremental:
-				EditLspDocumentIncremental(e);
-				break;
-			case TextDocumentSyncKind.Full:
-				EditLspDocumentFull();
-				break;
-		}
+		if (_filePath is null || _lsp is null) return;
+		_lsp.ChangeDocument(_filePath, CreateIncrementalLspChange(e), () => GetBufferText(0, BufferLength));
 	}
 
-	private void EditLspDocumentIncremental(BufferNetChangeData e)
+	private TextDocumentContentChangedEvent CreateIncrementalLspChange(BufferNetChangeData e)
 	{
-		if (_filePath is null) return;
 		var start = GetCoordinate(e.StartOffset);
 		var startPosition = new LSPTextPosition { Line = start.Line, Character = start.Col };
 
@@ -309,17 +295,7 @@ public sealed class SekaniDocument : IDisposable
 				Text = ""
 			};
 		}
-		_lspClient.ChangeTextDocument(_filePath, change);
-	}
-
-	private void EditLspDocumentFull()
-	{
-		if (_filePath is null) return;
-		TextDocumentContentChangedEvent change = new TextDocumentContentChangeFullEvent
-		{
-			Text = GetBufferText(0, BufferLength)
-		};
-		_lspClient.ChangeTextDocument(_filePath, change);
+		return change;
 	}
 
 	public string GetBufferText(int offset, int length)
@@ -404,7 +380,7 @@ public sealed class SekaniDocument : IDisposable
 			return;
 		}
 		ClearCompletions();
-		_lspClient.MaybeRequestCompletions(_filePath, text, new() { Line = cursor.Line, Character = cursor.Col });
+		_lsp?.MaybeRequestCompletions(_filePath, text, new() { Line = cursor.Line, Character = cursor.Col });
 	}
 
 	private bool CanReuseCompletions(string text, Coordinate cursor)
@@ -431,8 +407,8 @@ public sealed class SekaniDocument : IDisposable
 
 	public void ClearCompletions()
 	{
-		if (_fileUri is null || _lspClient is null) return;
-		_lspClient.ClearCompletions(_fileUri);
+		if (_filePath is null || _lsp is null) return;
+		_lsp.ClearCompletions(_filePath);
 	}
 
 	private sealed class CompletionRegion
@@ -1776,7 +1752,7 @@ public sealed class SekaniDocument : IDisposable
 		ClearCompletions();
 		if (_filePath is not null)
 		{
-			_lspClient.CloseTextDocument(_filePath);
+			_lsp?.CloseDocument(_filePath);
 		}
 	}
 
