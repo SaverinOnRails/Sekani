@@ -8,6 +8,7 @@ public class ToastManager : IToastManager
 {
 	private ShadUI.ToastManager _toastManager;
 	private double _delayS = 3.5;
+
 	public ToastManager(ShadUI.ToastManager toastManager)
 	{
 		_toastManager = toastManager;

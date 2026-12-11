@@ -284,10 +284,7 @@ public static class LspRootFinder
 		foreach (var marker in markers)
 			foreach (var dir in chain)
 				if (Exists(dir, marker))
-				{
-					Console.WriteLine($"{dir}/{marker}");
-				}
-		;
+					return dir;
 
 		return gitRoot ?? start;
 	}
