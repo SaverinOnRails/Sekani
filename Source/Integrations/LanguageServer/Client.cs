@@ -517,7 +517,10 @@ public sealed class LSPClient
 					{
 						DynamicRegistration = true,
 					},
-
+					Definition = new() {
+						DynamicRegistration = true,
+						LinkSupport = true
+					},
 					PublishDiagnostics = new()
 					{
 						RelatedInformation = true,

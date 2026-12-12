@@ -59,6 +59,7 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(MarkupContent))]
 [JsonSerializable(typeof(LSPCommand))]
 [JsonSerializable(typeof(ProgressToken))]
+[JsonSerializable(typeof(DefinitionClientCapabilities))]
 [JsonSerializable(typeof(CompletionTriggerKind))]
 [JsonSerializable(typeof(CompletionContext))]
 [JsonSerializable(typeof(CompletionParams))]
@@ -99,6 +100,20 @@ internal record WorkspaceClientCapabilities
 	public DidChangeConfigurationClientCapabilities? DidChangeConfiguration { get; set; }
 }
 
+internal record DefinitionClientCapabilities {
+	public bool? DynamicRegistration {get;set;}
+	public bool? LinkSupport {get;set;}
+}
+internal record DefinitionRegistrationOptions : IWorkDoneProgressOptions, ITextDocumentRegistrationOptions
+{
+    public bool? WorkDoneProgress {get;set; }
+    public DocumentFilter[]? DocumentSelector {get;set;}
+}
+
+internal interface TextDocumentRegsitrationOptions
+{
+}
+
 internal record DidChangeConfigurationClientCapabilities
 {
 	public bool? DynamicRegistration { get; set; }
@@ -125,6 +140,7 @@ internal record TextDocumentClientCapabilities
 	public TextDocumentSyncClientCapabilities? Synchronization { get; set; }
 	public PublishDiagnosticsClientCapabilities? PublishDiagnostics { get; set; }
 	public CompletionClientCapabilities? Completion { get; set; }
+	public DefinitionClientCapabilities? Definition {get;set;}
 }
 
 internal record PublishDiagnosticsClientCapabilities

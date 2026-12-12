@@ -2178,16 +2178,16 @@ internal sealed partial class EditorView : Control
 		switch (e.Text)
 		{
 			case "g":
-				Document.GoToLine(MotionCount);
+				Document.GoToLine(MotionCount, _extendSelection);
 				break;
 			case "e":
-				Document.GoToLine(Document.LineCount + 1);
+				Document.GoToLine(Document.LineCount + 1, _extendSelection);
 				break;
 			case "h":
-				Document.PlaceCursorAtLineStart();
+				Document.PlaceCursorAtLineStart(_extendSelection);
 				break;
 			case "l":
-				Document.PlaceCursorAtLineEnd(false);
+				Document.PlaceCursorAtLineEnd(_extendSelection);
 				break;
 			default:
 				return;

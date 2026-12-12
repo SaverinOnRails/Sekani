@@ -158,10 +158,14 @@ public sealed class SekaniDocument : IDisposable
 		Selections = Selections.WithPrimaryRange(new(_pieceTable.GetOffset(pos)));
 	}
 
-	public void GoToLine(int oneBasedLine)
+	public void GoToLine(int target, bool extendSelection)
 	{
-		var line = Math.Clamp(oneBasedLine - 1, 0, LineCount);
-		SetCursor(new Coordinate(0, line));
+		var line = Math.Clamp(target- 1, 0, LineCount);
+		if(extendSelection)
+			MoveHead(GetOffset(new Coordinate(0,line)), Selections.PrimaryIndex);
+		else
+			SetCursor(new Coordinate(0, line));
+		
 	}
 
 	public void PlaceCursorAtLineStart()
