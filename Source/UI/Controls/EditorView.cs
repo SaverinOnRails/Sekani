@@ -476,6 +476,7 @@ internal sealed partial class EditorView : Control
 		var layout = _lineCache.GetOrCreate(coord.Line);
 		if (layout is null) return false;
 		var visualCol = layout.GetVisualCoordinate(coord, _useWideCursor).VisualCol;
+		visualCol += PendingIndentColumns(Document.PrimaryCursorRange, visualCol);
 		double caretX =
 		  visualCol * _editorMetrics.CharAdvance;
 
@@ -839,6 +840,7 @@ internal sealed partial class EditorView : Control
 		}
 		if (e.Property == ModeProperty)
 		{
+			if (e.GetNewValue<Mode>() != Mode.Insert) Document?.ClearPendingIndent();
 			Document?.BeginTransaction();
 			ClearMotionCountBuffer();
 		}
@@ -1956,13 +1958,24 @@ internal sealed partial class EditorView : Control
 		var localVisualCoord = caretLineLayout.GetVisualCoordinate(coord, _useWideCursor);
 		visualLine += localVisualCoord.VisualLine;
 
-		var point = VisualToUI(new VisualCoordinate(localVisualCoord.VisualCol, visualLine));
+		var visualCol = localVisualCoord.VisualCol + PendingIndentColumns(cursor, localVisualCoord.VisualCol);
+		var point = VisualToUI(new VisualCoordinate(visualCol, visualLine));
 		point = point.WithY(point.Y - pixelOffset);
 		point = point.WithX(point.X - DocumentView.ScrollXOffset);
 
 		var advanceWidth = caretLineLayout.CellSize(localVisualCoord) * _editorMetrics.CharAdvance;
 		var rect = GetCaretRectGeometry(point, advanceWidth);
 		return rect;
+	}
+
+	private int PendingIndentColumns(Sekani.EditorCore.Range cursor, int startColumn)
+	{
+		if (Document.GetPendingIndent(cursor) is not { } indent) return 0;
+		int tabSize = Math.Max(1, _editorMetrics.TabSize);
+		int column = startColumn;
+		foreach (var c in indent)
+			column += c == '\t' ? tabSize - column % tabSize : 1;
+		return column - startColumn;
 	}
 
 	private Rect GetCaretRectGeometry(Point point, double advanceWidth)

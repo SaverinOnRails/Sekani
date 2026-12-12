@@ -45,10 +45,71 @@ public sealed class SekaniDocument : IDisposable
 		set
 		{
 			_selections = value;
+			if (_pendingIndent is { } pending && !IsPendingIndentValid(value, pending))
+				_pendingIndent = null;
 			SelectionsChanged?.Invoke(this, EventArgs.Empty);
 		}
 	}
 	public event EventHandler? SelectionsChanged;
+
+	private readonly record struct PendingIndent(int Offset, string Text);
+	private PendingIndent? _pendingIndent;
+
+	private static bool IsPendingIndentValid(SelectionSet selections, PendingIndent pending) =>
+		selections.Count == 1 && !selections[0].HasActiveSelection && selections[0].Head == pending.Offset;
+
+	public string? GetPendingIndent(Range cursor) =>
+		_pendingIndent is { } pending && Selections.Count == 1 && !cursor.HasActiveSelection && cursor.Head == pending.Offset
+			? pending.Text
+			: null;
+
+	public void ClearPendingIndent() => _pendingIndent = null;
+
+	private void CommitPendingIndent()
+	{
+		if (_pendingIndent is not { } pending) return;
+		_pendingIndent = null;
+		if (!IsPendingIndentValid(Selections, pending)) return;
+		var written = _pieceTable.Insert(pending.Text, pending.Offset);
+		Selections = new([new Range(pending.Offset + written)], 0);
+	}
+
+	private bool TryRemovePendingIndentUnit()
+	{
+		if (_pendingIndent is not { } pending || !IsPendingIndentValid(Selections, pending)) return false;
+
+		var text = pending.Text;
+		int remove;
+		if (text[^1] == '\t')
+		{
+			remove = 1;
+		}
+		else
+		{
+			int spaces = 0;
+			while (spaces < text.Length && text[text.Length - 1 - spaces] == ' ') spaces++;
+			int tabSize = Math.Max(1, _lineCache?.TabSize ?? 4);
+			remove = spaces % tabSize == 0 ? Math.Min(tabSize, spaces) : spaces % tabSize;
+			if (remove == 0) remove = 1;
+		}
+
+		var remaining = text[..^remove];
+		_pendingIndent = remaining.Length == 0 ? null : pending with { Text = remaining };
+		SelectionsChanged?.Invoke(this, EventArgs.Empty);
+		return true;
+	}
+
+	private bool IsAtLineEnd(int offset) =>
+		offset >= BufferLength || GetBufferText(offset, 1) is "\n" or "\r";
+
+	private void InsertLineWithPendingIndent(int insertAt, bool caretOnInsertedLine, string indent)
+	{
+		var written = _pieceTable.Insert(NEW_LINE, insertAt);
+		var caret = caretOnInsertedLine ? insertAt : insertAt + written;
+		Selections = new([new Range(caret)], 0);
+		_pendingIndent = indent.Length > 0 ? new PendingIndent(caret, indent) : null;
+		UpdatePreferredVisualColumn();
+	}
 
 	public bool IsModified { get; private set; }
 	public event EventHandler? ModifiedChanged;
@@ -259,6 +320,7 @@ public sealed class SekaniDocument : IDisposable
 
 	private void BufferNetChanged(object? sender, BufferNetChangeData e)
 	{
+		_pendingIndent = null;
 		SetModified(true);
 		EditTreeSitter(e);
 		//TODO: This does this per cursor when LSP specifies a way to do it per edit so it's kinda slow when we have many cursors
@@ -362,6 +424,7 @@ public sealed class SekaniDocument : IDisposable
 
 	public void TypeChars(string text)
 	{
+		CommitPendingIndent();
 		int delta = 0;
 		ForEachCursor((workingRanges, index) =>
 		{
@@ -833,6 +896,7 @@ public sealed class SekaniDocument : IDisposable
 
 	public void BackSpace(Coordinate pos)
 	{
+		if (TryRemovePendingIndentUnit()) return;
 		int delta = 0;
 		var spans = new (int Start, int Length)[Selections.Count];
 		for (int i = 0; i < Selections.Count; i++)
@@ -991,6 +1055,16 @@ public sealed class SekaniDocument : IDisposable
 	public void AddNewLineUnderSelection()
 	{
 		BeginTransaction();
+		if (Selections.Count == 1)
+		{
+			var line = GetCoordinate(Selections[0].To).Line;
+			var lineEnd = GetOffset(new Coordinate(0, line)) + _lineCache!.GetOrCreate(line)!.LastGraphemeOffset();
+			if (!IsDelimiterSandwich(lineEnd))
+			{
+				InsertLineWithPendingIndent(lineEnd, caretOnInsertedLine: false, ComputeIndentRelative(lineEnd, 0));
+				return;
+			}
+		}
 		var insertions = new (int Offset, NewLineIndent Plan)[Selections.Count];
 		for (int i = 0; i < Selections.Count; i++)
 		{
@@ -1187,6 +1261,13 @@ public sealed class SekaniDocument : IDisposable
 	public void AddNewLineAboveSelection()
 	{
 		BeginTransaction();
+		if (Selections.Count == 1)
+		{
+			var line = GetCoordinate(Selections[0].From).Line;
+			var lineStart = GetOffset(new Coordinate(0, line));
+			InsertLineWithPendingIndent(lineStart, caretOnInsertedLine: true, ComputeIndentRelative(lineStart, 0));
+			return;
+		}
 		var insertions = new (int Offset, string Indent)[Selections.Count];
 		for (int i = 0; i < Selections.Count; i++)
 		{
@@ -1809,6 +1890,20 @@ public sealed class SekaniDocument : IDisposable
 	public void EnterNewLine()
 	{
 		BeginTransaction();
+		if (Selections.Count == 1 && !Selections[0].HasActiveSelection)
+		{
+			var head = Selections[0].Head;
+			if (_pendingIndent is { } pending && pending.Offset == head)
+			{
+				InsertLineWithPendingIndent(head, caretOnInsertedLine: false, pending.Text);
+				return;
+			}
+			if (IsAtLineEnd(head) && !IsDelimiterSandwich(head))
+			{
+				InsertLineWithPendingIndent(head, caretOnInsertedLine: false, ComputeIndentRelative(head, 0));
+				return;
+			}
+		}
 		int delta = 0;
 		ForEachCursor((workingRanges, index) =>
 		{
