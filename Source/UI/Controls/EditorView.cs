@@ -1211,10 +1211,16 @@ internal sealed partial class EditorView : Control
 			DrawSelectionCore(context, cursor);
 		}
 	}
+	private static readonly IBrush SelectionBrush = new SolidColorBrush(Color.Parse("#FFA97B"), 0.25);
+	private const double SelectionCornerRadius = 6;
+	private readonly List<Rect> _selectionRows = [];
+	private readonly List<Point> _selectionOutline = [];
+
 	private void DrawSelectionCore(DrawingContext context, Sekani.EditorCore.Range range)
 	{
 		using
 		var clip = context.PushClip(EditorArea);
+		_selectionRows.Clear();
 		if (Mode == Mode.Insert && !range.HasActiveSelection) return;
 		var higher = Document.GetCoordinate(range.GetTextSpan(Document.GetPosAdvance).End);
 		var lower = Document.GetCoordinate(range.From);
@@ -1265,8 +1271,114 @@ internal sealed partial class EditorView : Control
 				}
 				var point = new Point(startAtPixels - DocumentView.ScrollXOffset, visualLineSum * _editorMetrics.LineHeight - DocumentView.ScrollYOffset);
 				var size = new Size(endAtPixels - startAtPixels, _editorMetrics.LineHeight);
-				context.FillRectangle(new SolidColorBrush(Color.Parse("#FFA97B"), 0.25), new Rect(point, size));
+				_selectionRows.Add(new Rect(point, size));
 				visualLineSum++;
+			}
+		}
+		FillSelectionRows(context, _selectionRows);
+	}
+
+	//Yeah i have no clue how this fancy math works
+	private void FillSelectionRows(DrawingContext context, List<Rect> rows)
+	{
+		if (rows.Count > 0 && rows[^1].Width <= 0) rows.RemoveAt(rows.Count - 1);
+		for (int i = 0; i < rows.Count; i++)
+		{
+			if (rows[i].Width <= 0)
+				rows[i] = rows[i].WithWidth(_editorMetrics.CharAdvance);
+		}
+
+		int groupStart = 0;
+		for (int i = 1; i <= rows.Count; i++)
+		{
+			bool continuesGroup = i < rows.Count &&
+				rows[i].Left < rows[i - 1].Right &&
+				rows[i - 1].Left < rows[i].Right;
+			if (continuesGroup) continue;
+			FillSelectionGroup(context, rows, groupStart, i - 1);
+			groupStart = i;
+		}
+	}
+
+	private void FillSelectionGroup(DrawingContext context, List<Rect> rows, int first, int last)
+	{
+		if (first > last) return;
+		var outline = _selectionOutline;
+		outline.Clear();
+
+		outline.Add(rows[first].TopLeft);
+		outline.Add(rows[first].TopRight);
+		for (int i = first; i < last; i++)
+		{
+			outline.Add(new Point(rows[i].Right, rows[i].Bottom));
+			outline.Add(new Point(rows[i + 1].Right, rows[i].Bottom));
+		}
+		outline.Add(rows[last].BottomRight);
+		outline.Add(rows[last].BottomLeft);
+		for (int i = last; i > first; i--)
+		{
+			outline.Add(new Point(rows[i].Left, rows[i].Top));
+			outline.Add(new Point(rows[i - 1].Left, rows[i].Top));
+		}
+		RemoveRedundantOutlinePoints(outline);
+		if (outline.Count < 3) return;
+
+		var geometry = new StreamGeometry();
+		using (var ctx = geometry.Open())
+		{
+			int n = outline.Count;
+			var (_, firstExit) = RoundedCorner(outline, 0);
+			ctx.BeginFigure(firstExit, isFilled: true);
+			for (int k = 1; k <= n; k++)
+			{
+				int index = k % n;
+				var (entry, exit) = RoundedCorner(outline, index);
+				ctx.LineTo(entry);
+				ctx.QuadraticBezierTo(outline[index], exit);
+			}
+			ctx.EndFigure(true);
+		}
+		context.DrawGeometry(SelectionBrush, null, geometry);
+	}
+
+	private static (Point Entry, Point Exit) RoundedCorner(List<Point> outline, int index)
+	{
+		int n = outline.Count;
+		var corner = outline[index];
+		var previous = outline[(index - 1 + n) % n];
+		var next = outline[(index + 1) % n];
+
+		var toPrevious = previous - corner;
+		var toNext = next - corner;
+		double previousLength = Math.Sqrt(toPrevious.X * toPrevious.X + toPrevious.Y * toPrevious.Y);
+		double nextLength = Math.Sqrt(toNext.X * toNext.X + toNext.Y * toNext.Y);
+		double radius = Math.Min(SelectionCornerRadius, Math.Min(previousLength, nextLength) / 2);
+
+		var entry = corner + toPrevious * (radius / previousLength);
+		var exit = corner + toNext * (radius / nextLength);
+		return (entry, exit);
+	}
+
+	private static void RemoveRedundantOutlinePoints(List<Point> outline)
+	{
+		bool removed = true;
+		while (removed && outline.Count >= 3)
+		{
+			removed = false;
+			for (int i = 0; i < outline.Count && outline.Count >= 3; i++)
+			{
+				var previous = outline[(i - 1 + outline.Count) % outline.Count];
+				var current = outline[i];
+				var next = outline[(i + 1) % outline.Count];
+				bool duplicate = current == previous;
+				bool collinear = (previous.X == current.X && current.X == next.X) ||
+					(previous.Y == current.Y && current.Y == next.Y);
+				if (duplicate || collinear)
+				{
+					outline.RemoveAt(i);
+					removed = true;
+					i--;
+				}
 			}
 		}
 	}
