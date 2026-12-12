@@ -402,7 +402,7 @@ internal sealed partial class StatusBar : Border
 		}
 		else if (manager?.HasServers == true)
 		{
-			_lspText.Text = "No LSP";
+			_lspText.Text = "None";
 			_lspText.Foreground = MutedText;
 			_lspDot.Foreground = MutedText;
 			_lspSegment.IsVisible = true;

@@ -343,12 +343,14 @@ public static class LspRootFinder
 			if (Exists(dir.FullName, ".git")) { gitRoot = dir.FullName; break; }
 			if (PathComparer.Equals(Path.TrimEndingDirectorySeparator(dir.FullName), home)) break;
 		}
-
+		
+		//Reverse the chain so ancestors closer to home or git root are looked at first
+		chain.Reverse();
 		foreach (var marker in markers)
-			foreach (var dir in chain)
+			foreach (var dir in chain) 
 				if (Exists(dir, marker))
 					return dir;
-
+			
 		return gitRoot ?? start;
 	}
 

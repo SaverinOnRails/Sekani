@@ -3,6 +3,7 @@
 [language-server]
 omnisharp = { command = "OmniSharp", args = [ "--languageserver" ] }
 fsharp-ls = { command = "fsautocomplete", config = { AutomaticWorkspaceInit = true } }
+rust-analyzer = { command="rust-analyzer" }
 clangd = { command = "clangd" }
 
 [[grammar]]
@@ -1170,7 +1171,7 @@ injection-regex = "rust|rs"
 file-types = ["rs"]
 roots = ["Cargo.toml"]
 comment-tokens = ["//", "///"]
-language-servers = []
+language-servers = ["rust-analyzer"]
 
 [[language]]
 name = "scala"
