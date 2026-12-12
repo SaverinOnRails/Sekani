@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -25,7 +26,7 @@ internal sealed partial class ModeHintsControl : Border
 		new Dictionary<Mode, (string, IReadOnlyList<Hint>)>
 		{
 			[Mode.Goto] = ("GOTO", [
-				new("g<n>", "First line or n"),
+				new("g", "_determined_dynamically_"), //Determined dynamically, hint defined here does not matter
 				new("e", "Last line"),
 				new("h", "Line start"),
 				new("l", "Line end"),
@@ -38,6 +39,13 @@ internal sealed partial class ModeHintsControl : Border
 
 	[GeneratedStyledProperty]
 	public partial Mode Mode { get; set; }
+
+	[GeneratedStyledProperty]
+	public partial string? MotionCountBuffer { get; set; }
+
+	[GeneratedStyledProperty]
+	public partial DocumentView? ActiveDocumentView{ get; set; }
+
 
 	private readonly TextBlock _title;
 	private readonly StackPanel _hintList;
@@ -67,8 +75,17 @@ internal sealed partial class ModeHintsControl : Border
 	protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs e)
 	{
 		base.OnPropertyChanged(e);
-		if (e.Property == ModeProperty)
+		if (e.Property == ModeProperty || e.Property == MotionCountBufferProperty || e.Property == ActiveDocumentViewProperty)
 			RefreshHints();
+	}
+
+	private string ClampBufferLineNumberFromMotionCount()
+	{
+		if (ActiveDocumentView is null) return "1";
+		var doc = ActiveDocumentView.Document;
+		var motionCount = int.TryParse(MotionCountBuffer, out var count) ? count : 1;
+		var clampedLine = Math.Clamp(motionCount, 1, doc.LineCount);
+		return $"{clampedLine}";
 	}
 
 	private void RefreshHints()
@@ -83,6 +100,10 @@ internal sealed partial class ModeHintsControl : Border
 		_title.Text = modeHints.Title;
 		foreach (var hint in modeHints.Hints)
 		{
+			var displayHint = Mode == Mode.Goto && hint.Key == "g"
+				? new Hint("g", $"Line {ClampBufferLineNumberFromMotionCount()}")
+				: hint;
+
 			var key = new Border
 			{
 				Background = KeyBackground,
@@ -93,7 +114,7 @@ internal sealed partial class ModeHintsControl : Border
 				MinWidth = 28,
 				Child = new TextBlock
 				{
-					Text = hint.Key,
+					Text = displayHint.Key,
 					Foreground = PrimaryText,
 					FontFamily = HintFont,
 					FontSize = FontSize,
@@ -102,7 +123,7 @@ internal sealed partial class ModeHintsControl : Border
 			};
 			var description = new TextBlock
 			{
-				Text = hint.Description,
+				Text = displayHint.Description,
 				Foreground = MutedText,
 				FontFamily = HintFont,
 				FontSize = FontSize,

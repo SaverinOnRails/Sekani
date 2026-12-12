@@ -2194,7 +2194,7 @@ internal sealed partial class EditorView : Control
 		}
 		EnterNormalMode();
 		HoldCaretAndRedraw();
-		EnsureCaretVisible();
+		EnsureCaretVisible(verticalScrollToCenterOfPage:true);
 	}
 
 	private async Task HandleNormalModeTextInput(TextInputEventArgs e)

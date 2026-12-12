@@ -43,7 +43,8 @@
             HorizontalAlignment="Right"
             VerticalAlignment="Bottom"
             Mode="{Binding Mode}"
-           />
+            ActiveDocumentView="{Binding ActiveDocumentView}"
+            MotionCountBuffer="{Binding MotionCountBuffer}" />
 
         <shadui:ToastHost Manager="{Binding ShadToastManager}" />
 
