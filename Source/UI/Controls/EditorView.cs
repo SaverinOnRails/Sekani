@@ -2712,20 +2712,20 @@ internal sealed partial class EditorView : Control
 	{
 		if (HasDocument && Document.IsCompletionPreviewActive) return;
 		var completion = _shownCompletion;
-		if (!HasDocument || completion?.QueryStart is not { } start)
+		if (!HasDocument || completion is null)
 		{
 			HideCompletionPopup();
 			return;
 		}
 
+		var startCoord = Document.GetCompletionQueryStart(completion);
 		var cursor = Document.PrimaryCursorPosition;
-		if (cursor.Line != start.Line || cursor.Col < start.Character)
+		if (cursor.Line != startCoord.Line || cursor.Col < startCoord.Col)
 		{
 			HideCompletionPopup();
 			return;
 		}
 
-		var startCoord = new Coordinate(start.Character, start.Line);
 		var startOffset = Document.GetOffset(startCoord);
 		var query = Document.GetBufferText(startOffset, Document.PrimaryCursorRange.Head - startOffset);
 		if (query.Any(char.IsWhiteSpace))

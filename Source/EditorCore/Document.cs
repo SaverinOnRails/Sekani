@@ -702,6 +702,14 @@ public sealed class SekaniDocument : IDisposable
 		return _pieceTable.Insert(text, start);
 	}
 
+	public Coordinate GetCompletionQueryStart(LSPCompletionContext context)
+	{
+		if (context.QueryStart is { } start)
+			return new Coordinate(start.Character, start.Line);
+		var requestOffset = Math.Min(GetOffset(context.RequestPosition.ToCoordinate()), BufferLength);
+		return GetCoordinate(WordStart(requestOffset));
+	}
+
 	//Perform guess work for completion word boundary
 	private int WordStart(int offset)
 	{

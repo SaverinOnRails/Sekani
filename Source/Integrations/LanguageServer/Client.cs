@@ -272,28 +272,41 @@ public sealed class LSPClient
 		var cts = new CancellationTokenSource();
 		Interlocked.Exchange(ref _completionCts, cts)?.Cancel();
 
-		_notifications.Writer.TryWrite(async () =>
+		_notifications.Writer.TryWrite(() =>
 		{
 			ThrowIfNotActive();
-			if (cts.IsCancellationRequested) return;
+			if (cts.IsCancellationRequested) return Task.CompletedTask;
 
-			var result = await _connection.SendRequestAsync<CompletionParams, CompletionResult>(
+			var request = _connection.SendRequestAsync<CompletionParams, CompletionResult>(
 				LSPMethod.Completion,
 				@params,
 				cts.Token);
+			_ = HandleCompletionResponseAsync(request, uri, cursor, cts);
+			return Task.CompletedTask;
+		});
+	}
+
+	private async Task HandleCompletionResponseAsync(Task<CompletionResult> request, Uri uri, LSPTextPosition cursor, CancellationTokenSource cts)
+	{
+		try
+		{
+			var result = await request;
+			if (cts.IsCancellationRequested || result is null) return;
 			LSPCompletionContext? context = result switch
 			{
 				CompletionItem[] items => new(items, GetCompletionQueryStart(null, items), cursor, true),
 				CompletionList list => new(list.Items, GetCompletionQueryStart(list.ItemDefaults, list.Items), cursor, !list.IsIncomplete),
 				_ => null,
 			};
-			if (cts.IsCancellationRequested || result is null) return;
-			if (context is not null)
-			{
-				_completions[uri] = context;
-				CompletionsChanged?.Invoke(uri);
-			}
-		});
+			if (context is null) return;
+			_completions[uri] = context;
+			CompletionsChanged?.Invoke(uri);
+		}
+		catch (OperationCanceledException) { }
+		catch (Exception ex)
+		{
+			Console.WriteLine($"[lsp] completion request failed: {ex.Message}");
+		}
 	}
 	static LSPTextPosition? StartOf(CompletionItemEditRange range) => range switch
 	{
