@@ -214,15 +214,27 @@ public sealed class LspManager
 	private LSPClient Start(LspServerKey key, LanguageServerLaunch launch)
 	{
 		Console.WriteLine($"[lsp] starting '{launch.Name}' at {key.RootDirectory}");
-		var client = new LSPClient(key.RootDirectory, launch.Command, launch.Args);
+		var client = new LSPClient(key.RootDirectory, launch.Command, launch.Args, launch.Config);
 		client.DiagnosticsChanged += uri => DiagnosticsChanged?.Invoke(uri);
 		client.CompletionsChanged += uri => CompletionsChanged?.Invoke(uri);
 		client.StatusChanged += () => ServersChanged?.Invoke();
+		// client.StatusChanged += () => OnLspStatusChanged(key, client);
 		client.Exited += () => OnServerExited(key, client);
 		_commandLines[key] = PrintLspCommand(launch.Command, launch.Args);
 		return client;
 	}
 
+	private void OnLspStatusChanged(LspServerKey key, LSPClient client)
+	{
+		Console.WriteLine("status changed");
+		if (!client.Active)
+		{
+			_toasts.ShowErrorToast("LSP InActive", $"LSP {key.Server} at {key.RootDirectory} is inactive. Please check its config");
+		}
+		else {
+			_toasts.ShowSuccessToast("LSP started", $"LSP {key.Server} at {key.RootDirectory} is running");
+		}
+	}
 	private void OnServerExited(LspServerKey key, LSPClient client)
 	{
 		Uri[] orphaned;

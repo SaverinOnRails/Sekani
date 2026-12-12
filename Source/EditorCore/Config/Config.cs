@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Tomlyn;
 using Tomlyn.Model;
 
@@ -67,7 +68,11 @@ public sealed class ConfigManager
 			foreach (var arg in argsArray)
 				if (arg is string s) args.Add(s);
 
-		return new LanguageServerLaunch(name, command, args, language.Roots,language.Name);
+		JsonElement? config = server.TryGetValue("config", out var configValue) && configValue is TomlTable configTable
+			? TomlJson.ToJsonElement(configTable)
+			: null;
+
+		return new LanguageServerLaunch(name, command, args, language.Roots, language.Name, config);
 	}
 
 	private SyntaxLookup LocateSyntaxData(string language)

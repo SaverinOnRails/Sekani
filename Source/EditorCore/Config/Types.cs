@@ -1,4 +1,5 @@
 using System.IO.Enumeration;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Sekani.Integrations.TreeSitter;
 using Tomlyn.Model;
@@ -30,7 +31,8 @@ internal readonly record struct LanguageServerLaunch(
 	string Command,
 	IReadOnlyList<string> Args,
 	IReadOnlyList<string> Roots,
-	string LanguageId);
+	string LanguageId,
+	JsonElement? Config);
 
 internal sealed class Language
 {

@@ -63,6 +63,11 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(CompletionContext))]
 [JsonSerializable(typeof(CompletionParams))]
 [JsonSerializable(typeof(CompletionResult))]
+[JsonSerializable(typeof(WorkspaceClientCapabilities))]
+[JsonSerializable(typeof(DidChangeConfigurationClientCapabilities))]
+[JsonSerializable(typeof(DidChangeConfigurationParams))]
+[JsonSerializable(typeof(ConfigurationParams))]
+[JsonSerializable(typeof(ConfigurationItem))]
 internal partial class LspJsonContext : JsonSerializerContext;
 
 internal record InitializeParams
@@ -70,7 +75,8 @@ internal record InitializeParams
 	public int ProcessId { get; set; }
 	public ClientInfo? ClientInfo { get; set; }
 	public string? Locale { get; set; }
-	// public T? InitializationOptions { get; set; }
+	public JsonElement? InitializationOptions { get; set; }
+	public Uri? RootUri {get;set;}
 	public ClientCapabilities? Capabilities { get; set; }
 	public WorkspaceFolder[]? WorkspaceFolders { get; set; }
 }
@@ -83,7 +89,35 @@ internal record ClientInfo
 
 internal record ClientCapabilities
 {
+	public WorkspaceClientCapabilities? Workspace { get; set; }
 	public TextDocumentClientCapabilities? TextDocument { get; set; }
+}
+
+internal record WorkspaceClientCapabilities
+{
+	public bool? Configuration { get; set; }
+	public DidChangeConfigurationClientCapabilities? DidChangeConfiguration { get; set; }
+}
+
+internal record DidChangeConfigurationClientCapabilities
+{
+	public bool? DynamicRegistration { get; set; }
+}
+
+internal record DidChangeConfigurationParams
+{
+	public required JsonElement Settings { get; set; }
+}
+
+internal record ConfigurationParams
+{
+	public required ConfigurationItem[] Items { get; set; }
+}
+
+internal record ConfigurationItem
+{
+	public string? ScopeUri { get; set; }
+	public string? Section { get; set; }
 }
 
 internal record TextDocumentClientCapabilities
@@ -142,6 +176,8 @@ internal static class LSPMethod
 	public const string Completion = "textDocument/completion";
 	public const string PublishDiagnostics = "textDocument/publishDiagnostics";
 	public const string RegisterCapability = "client/registerCapability";
+	public const string WorkspaceConfiguration = "workspace/configuration";
+	public const string DidChangeConfiguration = "workspace/didChangeConfiguration";
 	public const string UnregisterCapability = "client/unregisterCapability";
 }
 

@@ -7,4 +7,6 @@ public interface IToastManager
 	public void ShowErrorToast(string header, string message);
 
 	public void ShowWarningToast(string header, string message);
+
+	public void ShowSuccessToast(string header, string message);
 }

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text.Json;
 using System.Threading.Channels;
 using StreamJsonRpc;
@@ -61,9 +62,13 @@ public sealed class LSPClient
 	//Completions
 	public event Action<Uri>? CompletionsChanged;
 	private readonly ConcurrentDictionary<Uri, LSPCompletionContext> _completions = [];
-	public LSPClient(string workspaceRoot, string serverProgram, IReadOnlyList<string> serverArguments)
+	private readonly JsonElement? _config;
+
+	public LSPClient(string workspaceRoot, string serverProgram, IReadOnlyList<string> serverArguments, JsonElement? config = null)
 	{
 		_workspaceRoot = workspaceRoot;
+		_config = config;
+		Console.WriteLine($"LSP json config {_config}");
 		_process = new(serverProgram, serverArguments, workspaceRoot);
 		ProcessId = _process.Id;
 
@@ -73,11 +78,41 @@ public sealed class LSPClient
 		//Requests
 		_connection.OnNotification<RegistrationParams>(LSPMethod.RegisterCapability, OnRegisterCapability);
 		_connection.OnNotification<PublishDiagnosticsParams>(LSPMethod.PublishDiagnostics, OnPublishDiagnostics);
+		_connection.OnRequest<ConfigurationParams, JsonElement>(LSPMethod.WorkspaceConfiguration, OnWorkspaceConfiguration);
 		_connection.StartListening();
 		_connection.Disconnected += Disconnected;
 
 		_pump = PumpNotificationsAsync(InitAsync());
 
+	}
+
+	private JsonElement OnWorkspaceConfiguration(ConfigurationParams @params)
+	{
+		var buffer = new ArrayBufferWriter<byte>();
+		using (var writer = new Utf8JsonWriter(buffer))
+		{
+			writer.WriteStartArray();
+			foreach (var item in @params.Items)
+			{
+				if (FindConfigSection(_config, item.Section) is { } section) section.WriteTo(writer);
+				else writer.WriteNullValue();
+			}
+			writer.WriteEndArray();
+		}
+		using var document = JsonDocument.Parse(buffer.WrittenMemory);
+		return document.RootElement.Clone();
+	}
+
+	private static JsonElement? FindConfigSection(JsonElement? config, string? section)
+	{
+		if (config is not { } node) return null;
+		if (string.IsNullOrEmpty(section)) return node;
+		foreach (var part in section.Split('.'))
+		{
+			if (node.ValueKind != JsonValueKind.Object || !node.TryGetProperty(part, out node))
+				return null;
+		}
+		return node;
 	}
 
 	private void OnPublishDiagnostics(PublishDiagnosticsParams @params)
@@ -467,8 +502,14 @@ public sealed class LSPClient
 		{
 			ProcessId = Environment.ProcessId,
 			ClientInfo = new ClientInfo { Name = "Sekani" },
+			InitializationOptions = _config,
 			Capabilities = new ClientCapabilities()
 			{
+				Workspace = new()
+				{
+					Configuration = true,
+					DidChangeConfiguration = new() { DynamicRegistration = false },
+				},
 				TextDocument = new()
 				{
 					Synchronization = new()
@@ -515,6 +556,8 @@ public sealed class LSPClient
 					}
 				}
 			},
+			//This should be deprected but apparently some older servers won't work without it 
+			RootUri = new Uri(_workspaceRoot),
 			WorkspaceFolders = [new WorkspaceFolder { Uri = new Uri(_workspaceRoot), Name = Path.GetFileName(_workspaceRoot) }]
 		};
 
@@ -531,6 +574,8 @@ public sealed class LSPClient
 			}
 			ResolveTextDocumentSyncOption(result.Capabilities.TextDocumentSync);
 			await _connection.SendNotificationAsync(LSPMethod.Initialized, new InitializedNotificationParams());
+			if (_config is { } settings)
+				await _connection.SendNotificationAsync(LSPMethod.DidChangeConfiguration, new DidChangeConfigurationParams { Settings = settings });
 			Active = true;
 		}
 	}

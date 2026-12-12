@@ -43,16 +43,20 @@ internal sealed class LSPConnection : IDisposable
 		_jsonRpc.AddLocalRpcMethod(handler.Method, handler.Target,
 			new JsonRpcMethodAttribute(method) { UseSingleObjectParameterDeserialization = true });
 
-	public void OnRequest<TParams, TResult>(
-		string method,
-		Func<TParams, Task<TResult>> handler) =>
-		_jsonRpc.AddLocalRpcMethod(
-			handler.Method,
-			handler.Target,
-			new JsonRpcMethodAttribute(method)
-			{
-				UseSingleObjectParameterDeserialization = true
-			});
+	public void OnRequest<TParams, TResult>(string method, Func<TParams, TResult> handler) =>
+		_jsonRpc.AddLocalRpcMethod(handler.Method, handler.Target,
+			new JsonRpcMethodAttribute(method) { UseSingleObjectParameterDeserialization = true });
+
+	// public void OnRequest<TParams, TResult>(
+	// 	string method,
+	// 	Func<TParams, Task<TResult>> handler) =>
+	// 	_jsonRpc.AddLocalRpcMethod(
+	// 		handler.Method,
+	// 		handler.Target,
+	// 		new JsonRpcMethodAttribute(method)
+	// 		{
+	// 			UseSingleObjectParameterDeserialization = true
+	// 		});
 
 	public void StartListening()
 	{

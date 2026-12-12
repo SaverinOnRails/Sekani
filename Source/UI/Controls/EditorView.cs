@@ -2186,7 +2186,7 @@ internal sealed partial class EditorView : Control
 
 	private void NavigateSearchHit(int direction)
 	{
-		if (DocumentView.SearchHits.Count == 0) return;
+		if (DocumentView is null || DocumentView.SearchHits.Count == 0) return;
 
 		DocumentView.SearchHintActiveIndex =
 			(DocumentView.SearchHintActiveIndex + direction + DocumentView.SearchHits.Count)

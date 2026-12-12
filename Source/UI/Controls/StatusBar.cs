@@ -42,7 +42,7 @@ internal sealed partial class StatusBar : Border
 	private static readonly IBrush PopupBorder = new SolidColorBrush(Colors.White, 0.08);
 	private static readonly IBrush PopupSeparator = new SolidColorBrush(Colors.White, 0.06);
 	private static readonly IBrush PopupCurrentRow = new SolidColorBrush(Colors.White, 0.04);
-	private static readonly FontFamily BarFont = new("Jetbrains Mono");
+	private static readonly FontFamily BarFont = new("Cascadia Code");
 	private static readonly Dictionary<string, IBrush> ModeBrushes = [];
 
 	private readonly Border _modeSegment;

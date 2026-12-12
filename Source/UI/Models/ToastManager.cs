@@ -14,23 +14,35 @@ public class ToastManager : IToastManager
 		_toastManager = toastManager;
 	}
 
+	//Toasts can be invoked from any thread other than the UI thread
 	public void ShowErrorToast(string header, string message)
 	{
-		Dispatcher.UIThread.Post(()=> {
-			_toastManager.CreateToast("Error!").WithContent(message).WithDelay(_delayS).OnTopRight().ShowError();
+		Dispatcher.UIThread.Post(() =>
+		{
+			_toastManager.CreateToast(header).WithContent(message).WithDelay(_delayS).OnTopRight().ShowError();
 		});
 	}
 
 	public void ShowSimpleToast(string message)
 	{
-		Dispatcher.UIThread.Post(()=> {
+		Dispatcher.UIThread.Post(() =>
+		{
 			_toastManager.CreateToast(message).WithDelay(_delayS).OnTopRight().Show();
 		});
 	}
-	
+
+	public void ShowSuccessToast(string header, string message)
+	{
+		Dispatcher.UIThread.Post(() =>
+		{
+			_toastManager.CreateToast(header).WithContent(message).WithDelay(_delayS).OnTopRight().ShowSuccess();
+		});
+	}
+
 	public void ShowWarningToast(string header, string message)
 	{
-		Dispatcher.UIThread.Post(()=> {
+		Dispatcher.UIThread.Post(() =>
+		{
 			_toastManager.CreateToast(message).WithDelay(_delayS).OnTopRight().ShowWarning();
 		});
 	}
