@@ -36,6 +36,15 @@
             Mode="{Binding Mode, Mode=TwoWay}"
             MotionCountBuffer="{Binding MotionCountBuffer, Mode=TwoWay}" />
         <controls:EmptyEditorView IsVisible="{Binding ActiveDocumentView, Converter={x:Static ObjectConverters.IsNull}}" Mode="{Binding Mode, Mode=TwoWay}" />
+
+        <controls:ModeHintsControl
+            Grid.Row="0"
+            Margin="16"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            Mode="{Binding Mode}"
+           />
+
         <shadui:ToastHost Manager="{Binding ShadToastManager}" />
 
         <!--  Small Input Prompt  -->

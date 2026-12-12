@@ -813,6 +813,11 @@ internal sealed partial class EditorView : Control
 		Mode = Mode.Insert;
 	}
 
+	private void EnterGotoMode()
+	{
+		Mode = Mode.Goto;
+	}
+
 	protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
 	{
 		base.OnAttachedToVisualTree(e);
@@ -842,7 +847,10 @@ internal sealed partial class EditorView : Control
 		{
 			if (e.GetNewValue<Mode>() != Mode.Insert) Document?.ClearPendingIndent();
 			Document?.BeginTransaction();
-			ClearMotionCountBuffer();
+			if (e.GetNewValue<Mode>() != Mode.Goto)
+			{
+				ClearMotionCountBuffer();
+			}
 		}
 		if (e.Property == DocumentViewProperty)
 		{
@@ -928,7 +936,7 @@ internal sealed partial class EditorView : Control
 	}
 	private void SetEditorMetrics()
 	{
-		_editorFontFace = new Typeface("Cascadia Code" , FontStyle.Italic);
+		_editorFontFace = new Typeface("Cascadia Code", FontStyle.Italic);
 		_normalLineNumberFontFace = new Typeface(
 		_editorFontFace.FontFamily,
 		_editorFontFace.Style,
@@ -2134,6 +2142,10 @@ internal sealed partial class EditorView : Control
 		{
 			HandleSpaceModeTextInput(e);
 		}
+		else if (Mode == Mode.Goto)
+		{
+			HandleGotoModeTextInput(e);
+		}
 		else if (Mode == Mode.Insert)
 		{
 			HandleInsertModeTextInput(e);
@@ -2154,6 +2166,37 @@ internal sealed partial class EditorView : Control
 		}
 	}
 
+	private void HandleGotoModeTextInput(TextInputEventArgs e)
+	{
+		if (e.Text is null) return;
+		if (e.Text.Length == 1 && char.IsNumber(e.Text[0]))
+		{
+			UpdateMotionCountBuffer(e.Text[0]);
+			return;
+		}
+
+		switch (e.Text)
+		{
+			case "g":
+				Document.GoToLine(MotionCount);
+				break;
+			case "e":
+				Document.GoToLine(Document.LineCount + 1);
+				break;
+			case "h":
+				Document.PlaceCursorAtLineStart();
+				break;
+			case "l":
+				Document.PlaceCursorAtLineEnd(false);
+				break;
+			default:
+				return;
+		}
+		EnterNormalMode();
+		HoldCaretAndRedraw();
+		EnsureCaretVisible();
+	}
+
 	private async Task HandleNormalModeTextInput(TextInputEventArgs e)
 	{
 		if (e.Text is null) return;
@@ -2164,6 +2207,9 @@ internal sealed partial class EditorView : Control
 		}
 		switch (e.Text)
 		{
+			case "g":
+				EnterGotoMode();
+				break;
 			case "i":
 				Document.PlaceCursorBeforeSelection();
 				EnterInsertMode();
@@ -2303,7 +2349,8 @@ internal sealed partial class EditorView : Control
 		e.Handled = true;
 		HoldCaretAndRedraw();
 		EnsureCaretVisible();
-		ClearMotionCountBuffer();
+		if(Mode != Mode.Goto)
+			ClearMotionCountBuffer();
 	}
 
 

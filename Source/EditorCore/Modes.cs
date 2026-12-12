@@ -6,6 +6,7 @@ public enum Mode
 	Normal,
 	Insert,
 	Visual,
+	Goto,
 
 	//MINOR(UI) MODES
 	Space,

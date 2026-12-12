@@ -157,6 +157,18 @@ public sealed class SekaniDocument : IDisposable
 	{
 		Selections = Selections.WithPrimaryRange(new(_pieceTable.GetOffset(pos)));
 	}
+
+	public void GoToLine(int oneBasedLine)
+	{
+		var line = Math.Clamp(oneBasedLine - 1, 0, LineCount);
+		SetCursor(new Coordinate(0, line));
+	}
+
+	public void PlaceCursorAtLineStart()
+	{
+		var line = PrimaryCursorPosition.Line;
+		SetCursor(new Coordinate(0, line));
+	}
 	public void SetCursor(Range range)
 	{
 		Selections = Selections.WithPrimaryRange(range);

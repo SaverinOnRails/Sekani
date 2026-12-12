@@ -282,6 +282,7 @@ internal sealed partial class StatusBar : Border
 		{
 			Mode.Insert => ("INSERT", "#9ece6a"),
 			Mode.Visual => ("VISUAL", "#bb9af7"),
+			Mode.Goto => ("GOTO", "#e0af68"),
 			Mode.Space => ("SPACE", "#e0af68"),
 			_ => ("NORMAL", "#7aa2f7"),
 		};
