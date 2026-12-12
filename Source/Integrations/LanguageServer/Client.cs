@@ -68,7 +68,7 @@ public sealed class LSPClient
 	{
 		_workspaceRoot = workspaceRoot;
 		_config = config;
-		Console.WriteLine($"LSP json config {_config}");
+		//Console.WriteLine($"LSP json config {_config}");
 		_process = new(serverProgram, serverArguments, workspaceRoot);
 		ProcessId = _process.Id;
 
@@ -180,6 +180,7 @@ public sealed class LSPClient
 		}
 		catch (Exception e)
 		{
+			Active = false;
 			Console.WriteLine(e);
 		}
 		_initFinished = true;
