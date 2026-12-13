@@ -207,6 +207,11 @@ public sealed class LspManager
 			client.ClearCompletions(uri);
 	}
 
+	public Task<IReadOnlyList<LspLocation>> GotoDefinitionAsync(string path, LSPTextPosition position, CancellationToken ct = default) =>
+		TryGetClient(path, out var client, out _)
+			? client.GotoDefinitionAsync(path, position, ct)
+			: Task.FromResult<IReadOnlyList<LspLocation>>([]);
+
 	public IReadOnlyList<Diagnostic> GetDiagnostics(string path) =>
 		TryGetClient(path, out var client, out var uri) ? client.GetDiagnostics(uri) : [];
 

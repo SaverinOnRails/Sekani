@@ -24,6 +24,17 @@ public class DocumentManager
 		_documentViews.Add(view);
 		SetActive(view);
 	}
+	public bool TryOpenLocation(Uri uri, Coordinate position)
+	{
+		if (!uri.IsFile || !File.Exists(uri.LocalPath)) return false;
+		var path = uri.LocalPath;
+		OpenDocument(path);
+		if (_context.ActiveDocumentView is not { } view || view.Document.FilePath != path) return false;
+		view.Document.SetCursor(position);
+		view.RevealCaret = true;
+		return true;
+	}
+
 	public void CloseDocument(string path)
 	{
 		var view = _documentViews.FirstOrDefault(p => p.Document.FilePath == path);
@@ -73,6 +84,7 @@ public class DocumentView
 	public double TargetScrollYOffset { get; set; } = 0;
 	public int FirstVisibleLogicalLineForRestore { get; set; } = 0;
 	public int PreferredDragScrollVisualColumn { get; set; } = 0;
+	public bool RevealCaret { get; set; }
 
 
 	// Search state

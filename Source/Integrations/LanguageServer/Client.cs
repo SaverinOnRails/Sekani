@@ -53,6 +53,7 @@ public sealed class LSPClient
 	private List<Registration<TextDocumentRegistrationOptions>> _textDocumentDidOpenDynamicRegistrations = [];
 	private List<Registration<TextDocumentChangeRegistrationOptions>> _textDocumentDidChangeDynamicRegistrations = [];
 	private List<Registration<CompletionRegistrationOptions>> _completionDynamicRegistrations = [];
+	private List<Registration<DefinitionRegistrationOptions>> _definitionRegsitrationOptions = [];
 
 
 	//Push Diagnostics
@@ -160,6 +161,11 @@ public sealed class LSPClient
 				{
 					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.CompletionRegistrationOptions);
 					_completionDynamicRegistrations.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
+				}
+				else if (registration.Method == LSPMethod.Definition)
+				{
+					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.DefinitionRegistrationOptions);
+					_definitionRegsitrationOptions.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
 				}
 			}
 		}
@@ -308,6 +314,98 @@ public sealed class LSPClient
 			Console.WriteLine($"[lsp] completion request failed: {ex.Message}");
 		}
 	}
+	public Task<IReadOnlyList<LspLocation>> GotoDefinitionAsync(string path, LSPTextPosition position, CancellationToken ct = default)
+	{
+		if (!Active || !SupportsDefinition(path)) return Task.FromResult<IReadOnlyList<LspLocation>>([]);
+
+		var tcs = new TaskCompletionSource<IReadOnlyList<LspLocation>>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var @params = new DefinitionParams
+		{
+			TextDocument = new() { Uri = new Uri(path) },
+			Position = position,
+		};
+
+		var queued = _notifications.Writer.TryWrite(() =>
+		{
+			try
+			{
+				ThrowIfNotActive();
+				var request = _connection.SendRequestAsync<DefinitionParams, JsonElement>(LSPMethod.Definition, @params, ct);
+				_ = CompleteLocationRequestAsync(request, tcs);
+			}
+			catch
+			{
+				tcs.TrySetResult([]);
+				throw;
+			}
+			return Task.CompletedTask;
+		});
+		if (!queued) tcs.TrySetResult([]);
+		return tcs.Task;
+	}
+
+	private static async Task CompleteLocationRequestAsync(Task<JsonElement> request, TaskCompletionSource<IReadOnlyList<LspLocation>> tcs)
+	{
+		try
+		{
+			tcs.TrySetResult(ParseLocations(await request));
+		}
+		catch (Exception ex)
+		{
+			if (ex is not OperationCanceledException)
+				Console.WriteLine($"[lsp] location request failed: {ex.Message}");
+			tcs.TrySetResult([]);
+		}
+	}
+
+	private static IReadOnlyList<LspLocation> ParseLocations(JsonElement result)
+	{
+		if (result.ValueKind == JsonValueKind.Object)
+			return ParseLocation(result) is { } single ? [single] : [];
+		if (result.ValueKind != JsonValueKind.Array)
+			return [];
+
+		var locations = new List<LspLocation>();
+		foreach (var element in result.EnumerateArray())
+		{
+			if (ParseLocation(element) is { } location)
+				locations.Add(location);
+		}
+		return locations;
+	}
+
+	private static LspLocation? ParseLocation(JsonElement element)
+	{
+		if (element.ValueKind != JsonValueKind.Object) return null;
+		if (element.TryGetProperty("targetUri", out _))
+		{
+			var link = element.Deserialize(LspJsonContext.Default.LocationLink);
+			return link is null ? null : new LspLocation(link.TargetUri, link.TargetSelectionRange);
+		}
+		var location = element.Deserialize(LspJsonContext.Default.Location);
+		return location is null ? null : new LspLocation(location.Uri, location.Range);
+	}
+
+	private bool SupportsDefinition(string path)
+	{
+		lock (_registrationsLock)
+		{
+			foreach (var registration in _definitionRegsitrationOptions)
+			{
+				var filters = registration.RegisterOptions.DocumentSelector;
+				if (filters is null) return true;
+				foreach (var filter in filters)
+				{
+					if (filter.Pattern is not null && MatchesPattern(filter.Pattern, path))
+						return true;
+				}
+			}
+		}
+		var provider = _serverCapabilities?.DefinitionProvider;
+		if (provider is null) return false;
+		return provider.Value is not bool enabled || enabled;
+	}
+
 	static LSPTextPosition? StartOf(CompletionItemEditRange range) => range switch
 	{
 		LSPTextRange r => r.Start,
@@ -530,7 +628,8 @@ public sealed class LSPClient
 					{
 						DynamicRegistration = true,
 					},
-					Definition = new() {
+					Definition = new()
+					{
 						DynamicRegistration = true,
 						LinkSupport = true
 					},

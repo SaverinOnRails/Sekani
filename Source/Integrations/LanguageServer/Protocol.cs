@@ -13,6 +13,7 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(InitializeParams))]
 [JsonSerializable(typeof(InitializedNotificationParams))]
 [JsonSerializable(typeof(InitializeResult))]
+[JsonSerializable(typeof(DefinitionRegistrationOptions))]
 [JsonSerializable(typeof(DidOpenTextDocumentParams))]
 [JsonSerializable(typeof(DidCloseTextDocumentParams))]
 [JsonSerializable(typeof(DidChangeTextDocumentParam))]
@@ -24,6 +25,8 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(CodeDescription))]
 [JsonSerializable(typeof(DiagnosticRelatedInformation))]
 [JsonSerializable(typeof(Location))]
+[JsonSerializable(typeof(LocationLink))]
+[JsonSerializable(typeof(DefinitionParams))]
 [JsonSerializable(typeof(DiagnosticSeverity))]
 [JsonSerializable(typeof(DiagnosticTag))]
 [JsonSerializable(typeof(VersionedTextDocumentIdentifier))]
@@ -77,7 +80,7 @@ internal record InitializeParams
 	public ClientInfo? ClientInfo { get; set; }
 	public string? Locale { get; set; }
 	public JsonElement? InitializationOptions { get; set; }
-	public Uri? RootUri {get;set;}
+	public Uri? RootUri { get; set; }
 	public ClientCapabilities? Capabilities { get; set; }
 	public WorkspaceFolder[]? WorkspaceFolders { get; set; }
 }
@@ -100,14 +103,22 @@ internal record WorkspaceClientCapabilities
 	public DidChangeConfigurationClientCapabilities? DidChangeConfiguration { get; set; }
 }
 
-internal record DefinitionClientCapabilities {
-	public bool? DynamicRegistration {get;set;}
-	public bool? LinkSupport {get;set;}
+internal record DefinitionClientCapabilities
+{
+	public bool? DynamicRegistration { get; set; }
+	public bool? LinkSupport { get; set; }
+}
+internal record DefinitionParams : ITextDocumentPositionParams, IWorkDoneProgressParams, IPartialResultParams
+{
+	public required TextDocumentIdentifier TextDocument { get; set; }
+	public required LSPTextPosition Position { get; set; }
+	public ProgressToken? WorkDoneToken { get; set; }
+	public ProgressToken? PartialResultToken { get; set; }
 }
 internal record DefinitionRegistrationOptions : IWorkDoneProgressOptions, ITextDocumentRegistrationOptions
 {
-    public bool? WorkDoneProgress {get;set; }
-    public DocumentFilter[]? DocumentSelector {get;set;}
+	public bool? WorkDoneProgress { get; set; }
+	public DocumentFilter[]? DocumentSelector { get; set; }
 }
 
 internal interface TextDocumentRegsitrationOptions
@@ -140,7 +151,7 @@ internal record TextDocumentClientCapabilities
 	public TextDocumentSyncClientCapabilities? Synchronization { get; set; }
 	public PublishDiagnosticsClientCapabilities? PublishDiagnostics { get; set; }
 	public CompletionClientCapabilities? Completion { get; set; }
-	public DefinitionClientCapabilities? Definition {get;set;}
+	public DefinitionClientCapabilities? Definition { get; set; }
 }
 
 internal record PublishDiagnosticsClientCapabilities
@@ -190,6 +201,7 @@ internal static class LSPMethod
 	public const string DidClose = "textDocument/didClose";
 	public const string DidChange = "textDocument/didChange";
 	public const string Completion = "textDocument/completion";
+	public const string Definition = "textDocument/definition";
 	public const string PublishDiagnostics = "textDocument/publishDiagnostics";
 	public const string RegisterCapability = "client/registerCapability";
 	public const string WorkspaceConfiguration = "workspace/configuration";
@@ -223,12 +235,18 @@ internal union TextDocumentSync(TextDocumentSyncOptions, TextDocumentSyncKind);
 
 internal union CompletionResult(CompletionItem[], CompletionList);
 
+
 internal record ServerCapabilities
 {
 	public string? PositionEncoding { get; set; }
 	public TextDocumentSync? TextDocumentSync { get; set; }
 	public CompletionOptions? CompletionProvider { get; set; }
+	public MaybeBool<DefinitionOptions>? DefinitionProvider { get; set; }
 
+}
+internal record DefinitionOptions : IWorkDoneProgressOptions
+{
+	public bool? WorkDoneProgress { get; set; }
 }
 
 internal union MaybeBool<T>(bool, T);
@@ -329,6 +347,16 @@ public record Location
 	public required Uri Uri { get; set; }
 	public required LSPTextRange Range { get; set; }
 }
+
+internal record LocationLink
+{
+	public LSPTextRange? OriginSelectionRange { get; set; }
+	public required Uri TargetUri { get; set; }
+	public required LSPTextRange TargetRange { get; set; }
+	public required LSPTextRange TargetSelectionRange { get; set; }
+}
+
+public readonly record struct LspLocation(Uri Uri, LSPTextRange Range);
 
 public record LSPTextRange
 {

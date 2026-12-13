@@ -272,6 +272,7 @@ internal sealed partial class EditorView : Control
 				EnsureCaretVisible(verticalScrollToCenterOfPage: true);
 			}
 		}
+		RevealCaretIfRequested();
 		Focus();
 		Redraw();
 	}
@@ -899,6 +900,7 @@ internal sealed partial class EditorView : Control
 			}
 			_lineCache.VisualLineTreeUpdated += LineCacheVisualLineTreeUpdated;
 			CorrectScrollBarOffset();
+			RevealCaretIfRequested();
 			Focus();
 			Redraw();
 		}
@@ -2166,6 +2168,43 @@ internal sealed partial class EditorView : Control
 		}
 	}
 
+	private async Task GotoDefinitionAsync()
+	{
+		var document = Document;
+		var path = document.FilePath;
+		if (string.IsNullOrEmpty(path)) return;
+		var origin = document.PrimaryCursorRange;
+		var cursor = document.PrimaryCursorPosition;
+
+		var locations = await _editorContext.LspManager.GotoDefinitionAsync(path, new() { Line = cursor.Line, Character = cursor.Col });
+		if (!HasDocument || !ReferenceEquals(Document, document) || document.PrimaryCursorRange.Head != origin.Head || document.PrimaryCursorRange.Anchor != origin.Anchor) return;
+
+		switch (locations.Count)
+		{
+			case 0:
+				_editorContext.ToastManager.ShowSimpleToast("No definition found");
+				break;
+			case 1:
+				var location = locations[0];
+				if (_editorContext.DocumentManager.TryOpenLocation(location.Uri, location.Range.Start.ToCoordinate()))
+					RevealCaretIfRequested();
+				else
+					_editorContext.ToastManager.ShowWarningToast("Cannot open location", location.Uri.ToString());
+				break;
+			default:
+				_editorContext.BigInputPromptContext = new LocationPickerContext(locations, _editorContext);
+				break;
+		}
+	}
+
+	private void RevealCaretIfRequested()
+	{
+		if (DocumentView is not { RevealCaret: true } view) return;
+		view.RevealCaret = false;
+		Dispatcher.UIThread.Post(() => EnsureCaretVisible(verticalScrollToCenterOfPage: true), DispatcherPriority.Loaded);
+		HoldCaretAndRedraw();
+	}
+
 	private void HandleGotoModeTextInput(TextInputEventArgs e)
 	{
 		if (e.Text is null) return;
@@ -2188,6 +2227,9 @@ internal sealed partial class EditorView : Control
 				break;
 			case "l":
 				Document.PlaceCursorAtLineEnd(_extendSelection);
+				break;
+			case "d":
+				_ = GotoDefinitionAsync();
 				break;
 			default:
 				return;

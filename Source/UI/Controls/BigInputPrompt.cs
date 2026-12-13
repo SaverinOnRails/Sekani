@@ -47,14 +47,14 @@ public class BigInputPrompt : FocusablePromptControl
 
 		_fileList = new ListBox
 		{
-			ItemsSource = _listContext?.Items,
+			ItemsSource = _listContext?.Entries,
 			Margin = new Thickness(15, 0, 15, 15),
 			Background = Brushes.Transparent,
 			VerticalAlignment = VerticalAlignment.Stretch,
 			Focusable = false,
-			ItemTemplate = new FuncDataTemplate<string>((name, _) => new TextBlock
+			ItemTemplate = new FuncDataTemplate<BigInputPromptEntry>((entry, _) => new TextBlock
 			{
-				Text = name,
+				Text = entry.Label,
 				Padding = new Thickness(8, 6),
 				VerticalAlignment = VerticalAlignment.Center,
 				TextTrimming = TextTrimming.LeadingCharacterEllipsis,
@@ -68,7 +68,7 @@ public class BigInputPrompt : FocusablePromptControl
 				new Setter(FocusableProperty, false),
 			}
 		});
-		if (_listContext?.Items.Count > 0)
+		if (_listContext?.Entries.Count > 0)
 			_fileList.SelectedIndex = 0;
 
 		Grid.SetRow(_fileList, 1);
@@ -107,10 +107,10 @@ public class BigInputPrompt : FocusablePromptControl
 
 	private void CommitSelection()
 	{
-		if (_fileList?.SelectedItem is string selected)
+		if (_fileList?.SelectedItem is BigInputPromptEntry selected && _listContext is { } listContext)
 		{
-			_listContext?.Selected = selected;
-			_listContext?.Commit();
+			listContext.SelectedIndex = selected.Index;
+			listContext.Commit();
 		}
 		CloseControl(this);
 	}
@@ -145,18 +145,18 @@ public class BigInputPrompt : FocusablePromptControl
 	{
 		var fileList = _fileList;
 		var listContext = _listContext;
-		if (fileList is null || listContext?.Items is null)
+		if (fileList is null || listContext is null)
 			return;
 
 		var requestVersion = ++_filterRequestVersion;
-		var items = listContext.Items;
+		var entries = listContext.Entries;
 		if (string.IsNullOrWhiteSpace(query))
 		{
-			fileList.ItemsSource = items;
+			fileList.ItemsSource = entries;
 			return;
 		}
-		var filtered = items
-			.Where(file => file.Contains(query, StringComparison.OrdinalIgnoreCase))
+		var filtered = entries
+			.Where(entry => entry.Label.Contains(query, StringComparison.OrdinalIgnoreCase))
 			.ToList();
 		if (requestVersion != _filterRequestVersion ||
 			!ReferenceEquals(_fileList, fileList) ||

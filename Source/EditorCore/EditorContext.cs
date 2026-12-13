@@ -1,5 +1,6 @@
 namespace Sekani.EditorCore;
 using Sekani.EditorCore.Config;
+using Sekani.Integrations.LanguageServer;
 
 public interface IEditorContext
 {
@@ -42,40 +43,76 @@ public interface ISmallInputPromptContext : IInputPromptContext;
 
 public interface IBigInputPromptContext : IInputPromptContext;
 
+public readonly record struct BigInputPromptEntry(int Index, string Label);
+
 public abstract class BigInputPromptListContext : IBigInputPromptContext
 {
-    public IReadOnlyList<string> Items { get; }
-    public string Selected { get; set; } = "";
+    public abstract IReadOnlyList<BigInputPromptEntry> Entries { get; }
+    public int SelectedIndex { get; set; } = -1;
     protected readonly IEditorContext _editorContext;
 
-    protected BigInputPromptListContext(IReadOnlyList<string> items, IEditorContext context)
+    protected BigInputPromptListContext(IEditorContext context)
     {
-        Items = items;
         _editorContext = context;
     }
 
     public abstract void Commit();
 }
 
-public class BigInputPrompBufferPickerContext : BigInputPromptListContext
+public abstract class BigInputPromptListContext<T> : BigInputPromptListContext
+{
+    public IReadOnlyList<T> Items { get; }
+    public override IReadOnlyList<BigInputPromptEntry> Entries { get; }
+
+    protected BigInputPromptListContext(IReadOnlyList<T> items, Func<T, string> label, IEditorContext context)
+        : base(context)
+    {
+        Items = items;
+        Entries = [.. items.Select((item, index) => new BigInputPromptEntry(index, label(item)))];
+    }
+
+    public T? Selected => SelectedIndex >= 0 && SelectedIndex < Items.Count ? Items[SelectedIndex] : default;
+}
+
+public class BigInputPrompBufferPickerContext : BigInputPromptListContext<string>
 {
     public BigInputPrompBufferPickerContext(IReadOnlyList<string> openDocuments, IEditorContext context)
-        : base(openDocuments, context) { }
+        : base(openDocuments, path => path, context) { }
 
     public override void Commit()
     {
-        _editorContext.DocumentManager.OpenDocument(Selected);
+        if (Selected is { } path) _editorContext.DocumentManager.OpenDocument(path);
     }
 }
 
-public class CommandPaletteContext : BigInputPromptListContext
+public class CommandPaletteContext : BigInputPromptListContext<string>
 {
     public CommandPaletteContext(IReadOnlyList<string> commands, IEditorContext context)
-        : base(commands, context) { }
+        : base(commands, command => command, context) { }
 
     public override void Commit()
     {
-        _editorContext.HandleCommand(Selected);
+        if (Selected is { } command) _editorContext.HandleCommand(command);
+    }
+}
+
+public class LocationPickerContext : BigInputPromptListContext<LspLocation>
+{
+    public LocationPickerContext(IReadOnlyList<LspLocation> locations, IEditorContext context)
+        : base(locations, Describe, context) { }
+
+    private static string Describe(LspLocation location)
+    {
+        var start = location.Range.Start;
+        return $"{location.Uri.LocalPath}:{start.Line + 1}:{start.Character + 1}";
+    }
+
+    public override void Commit()
+    {
+        if (SelectedIndex < 0 || SelectedIndex >= Items.Count) return;
+        var location = Items[SelectedIndex];
+        if (!_editorContext.DocumentManager.TryOpenLocation(location.Uri, location.Range.Start.ToCoordinate()))
+            _editorContext.ToastManager.ShowWarningToast("Cannot open location", location.Uri.ToString());
     }
 }
 
