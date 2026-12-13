@@ -1,4 +1,5 @@
 using System.Runtime;
+using Sekani.Integrations.LanguageServer;
 
 namespace Sekani.EditorCore;
 
@@ -24,13 +25,16 @@ public class DocumentManager
 		_documentViews.Add(view);
 		SetActive(view);
 	}
-	public bool TryOpenLocation(Uri uri, Coordinate position)
+	public bool TryOpenLocation(Uri uri, LSPTextRange range)
 	{
 		if (!uri.IsFile || !File.Exists(uri.LocalPath)) return false;
 		var path = uri.LocalPath;
 		OpenDocument(path);
 		if (_context.ActiveDocumentView is not { } view || view.Document.FilePath != path) return false;
-		view.Document.SetCursor(position);
+		var document = view.Document;
+		var start = document.GetOffset(range.Start.ToCoordinate());
+		var end = document.PrevGraphemeBoundary(document.GetOffset(range.End.ToCoordinate()));
+		view.Document.SetAnchorAndHead(start, end);
 		view.RevealCaret = true;
 		return true;
 	}

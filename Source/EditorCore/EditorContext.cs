@@ -111,7 +111,7 @@ public class LocationPickerContext : BigInputPromptListContext<LspLocation>
     {
         if (SelectedIndex < 0 || SelectedIndex >= Items.Count) return;
         var location = Items[SelectedIndex];
-        if (!_editorContext.DocumentManager.TryOpenLocation(location.Uri, location.Range.Start.ToCoordinate()))
+        if (!_editorContext.DocumentManager.TryOpenLocation(location.Uri, location.Range))
             _editorContext.ToastManager.ShowWarningToast("Cannot open location", location.Uri.ToString());
     }
 }

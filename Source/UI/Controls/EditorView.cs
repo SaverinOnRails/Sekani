@@ -2186,7 +2186,7 @@ internal sealed partial class EditorView : Control
 				break;
 			case 1:
 				var location = locations[0];
-				if (_editorContext.DocumentManager.TryOpenLocation(location.Uri, location.Range.Start.ToCoordinate()))
+				if (_editorContext.DocumentManager.TryOpenLocation(location.Uri, location.Range))
 					RevealCaretIfRequested();
 				else
 					_editorContext.ToastManager.ShowWarningToast("Cannot open location", location.Uri.ToString());

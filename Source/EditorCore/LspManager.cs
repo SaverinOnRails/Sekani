@@ -41,6 +41,7 @@ public sealed class LspManager
 		_toasts = toasts;
 	}
 
+	//TODO: Ignore this for files not in any of the project roots, so we dont spawn LSPs for std gotos and so on.
 	public void OpenDocument(string path, string text)
 	{
 		var launch = _config.GetLanguageServerFor(path);

@@ -330,7 +330,7 @@ public sealed class LSPClient
 			try
 			{
 				ThrowIfNotActive();
-				var request = _connection.SendRequestAsync<DefinitionParams, JsonElement>(LSPMethod.Definition, @params, ct);
+				var request = _connection.SendRequestAsync<DefinitionParams, DefinitionResult>(LSPMethod.Definition, @params, ct);
 				_ = CompleteLocationRequestAsync(request, tcs);
 			}
 			catch
@@ -344,7 +344,7 @@ public sealed class LSPClient
 		return tcs.Task;
 	}
 
-	private static async Task CompleteLocationRequestAsync(Task<JsonElement> request, TaskCompletionSource<IReadOnlyList<LspLocation>> tcs)
+	private static async Task CompleteLocationRequestAsync(Task<DefinitionResult> request, TaskCompletionSource<IReadOnlyList<LspLocation>> tcs)
 	{
 		try
 		{
@@ -358,32 +358,15 @@ public sealed class LSPClient
 		}
 	}
 
-	private static IReadOnlyList<LspLocation> ParseLocations(JsonElement result)
+	private static IReadOnlyList<LspLocation> ParseLocations(DefinitionResult result)
 	{
-		if (result.ValueKind == JsonValueKind.Object)
-			return ParseLocation(result) is { } single ? [single] : [];
-		if (result.ValueKind != JsonValueKind.Array)
-			return [];
-
-		var locations = new List<LspLocation>();
-		foreach (var element in result.EnumerateArray())
+		return result switch
 		{
-			if (ParseLocation(element) is { } location)
-				locations.Add(location);
-		}
-		return locations;
-	}
-
-	private static LspLocation? ParseLocation(JsonElement element)
-	{
-		if (element.ValueKind != JsonValueKind.Object) return null;
-		if (element.TryGetProperty("targetUri", out _))
-		{
-			var link = element.Deserialize(LspJsonContext.Default.LocationLink);
-			return link is null ? null : new LspLocation(link.TargetUri, link.TargetSelectionRange);
-		}
-		var location = element.Deserialize(LspJsonContext.Default.Location);
-		return location is null ? null : new LspLocation(location.Uri, location.Range);
+			Location location => [new LspLocation(location.Uri, location.Range)],
+			Location[] locations => locations.Select(l => new LspLocation(l.Uri, l.Range)).ToList(),
+			LocationLink[] locationLinks => locationLinks.Select(l => new LspLocation(l.TargetUri, l.TargetRange)).ToList(),
+			_ => []
+		};
 	}
 
 	private bool SupportsDefinition(string path)

@@ -1008,7 +1008,6 @@ public sealed class SekaniDocument : IDisposable
 		return next;
 	}
 
-	//TODO: currently i believe the assumption that we can just decrease the offset by one would land nicely at the edge of the previous linebreak, i have to remember that this will break with windows style CRLF
 	public int PrevGraphemeBoundary(int offset)
 	{
 		var pos = GetCoordinate(offset);

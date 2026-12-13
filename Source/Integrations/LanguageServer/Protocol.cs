@@ -11,11 +11,13 @@ namespace Sekani.Integrations.LanguageServer;
 	Converters = [typeof(LspUriConverter)])]
 [JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(InitializeParams))]
+[JsonSerializable(typeof(DefinitionResult))]
 [JsonSerializable(typeof(InitializedNotificationParams))]
 [JsonSerializable(typeof(InitializeResult))]
 [JsonSerializable(typeof(DefinitionRegistrationOptions))]
 [JsonSerializable(typeof(DidOpenTextDocumentParams))]
 [JsonSerializable(typeof(DidCloseTextDocumentParams))]
+[JsonSerializable(typeof(DefinitionParams))]
 [JsonSerializable(typeof(DidChangeTextDocumentParam))]
 [JsonSerializable(typeof(PublishDiagnosticsParams))]
 [JsonSerializable(typeof(TextDocumentItem))]
@@ -26,7 +28,6 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(DiagnosticRelatedInformation))]
 [JsonSerializable(typeof(Location))]
 [JsonSerializable(typeof(LocationLink))]
-[JsonSerializable(typeof(DefinitionParams))]
 [JsonSerializable(typeof(DiagnosticSeverity))]
 [JsonSerializable(typeof(DiagnosticTag))]
 [JsonSerializable(typeof(VersionedTextDocumentIdentifier))]
@@ -235,6 +236,8 @@ internal union TextDocumentSync(TextDocumentSyncOptions, TextDocumentSyncKind);
 
 internal union CompletionResult(CompletionItem[], CompletionList);
 
+[JsonUnion(TypeClassifier = typeof(DefinitionResultClassifier))]
+internal union DefinitionResult(Location, Location[], LocationLink[]);
 
 internal record ServerCapabilities
 {
