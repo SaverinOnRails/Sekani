@@ -2550,6 +2550,7 @@ internal sealed partial class EditorView : Control
 			BorderThickness = new Thickness(0, 1, 0, 0),
 			Padding = new Thickness(12, 8, 12, 8),
 			IsVisible = false,
+			MaxWidth = 300,
 			Child = new StackPanel { Children = { _completionDetailText, _completionDocumentationText } },
 		};
 

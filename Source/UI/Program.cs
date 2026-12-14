@@ -18,6 +18,11 @@ public static class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .With(new X11PlatformOptions
+            {
+                //Fixes deformed completion popups on xwayland
+                OverlayPopups = true
+            })
 #if DEBUG
             .WithDeveloperTools()
 #endif
