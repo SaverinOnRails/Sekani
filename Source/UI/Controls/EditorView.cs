@@ -54,12 +54,13 @@ internal sealed partial class EditorView : Control
 	private static readonly IBrush CompletionValueBrush = Brush.Parse("#5c8ac4");
 	private static readonly IBrush CompletionTypeBrush = Brush.Parse("#c4a82e");
 	private static readonly IBrush CompletionConstantBrush = Brush.Parse("#d14358");
+	private static readonly FontFamily BundledNerdFont = new("avares://SekaniUI/Assets/Fonts#JetBrainsMono Nerd Font");
 
 	private double LineNumberSectDisplayWidth =>
 	  _baseLineNumberWidth +
 	  Math.Max(0, Math.Max(Document.LineCount.ToString().Length - 1, 7)) * _editorMetrics.CharAdvance;
 
-	private bool _drawLineNumbers = true;
+	private bool _drawLineNumbers = false;
 
 	private bool _smoothScroll = true;
 	private bool _useRelativeLineNumber = false;
@@ -1455,7 +1456,7 @@ internal sealed partial class EditorView : Control
 
 	private void DrawMainRectangle(DrawingContext context)
 	{
-		context.DrawRectangle(new SolidColorBrush(Color.Parse("#121212"), 0.9), new Pen(Brushes.Black, 1), Bounds);
+		context.DrawRectangle(new SolidColorBrush(Color.Parse("#121212"), 0.85), new Pen(Brushes.Black, 1), Bounds);
 	}
 
 	protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -2562,8 +2563,8 @@ internal sealed partial class EditorView : Control
 			{
 				Background = TooltipBackground,
 				BorderBrush = TooltipBorder,
-				BorderThickness = new Thickness(1),
-				CornerRadius = new CornerRadius(4),
+				BorderThickness = new Thickness(2),
+				CornerRadius = new CornerRadius(6),
 				ClipToBounds = true,
 				MaxWidth = 560,
 				IsHitTestVisible = false,
@@ -2615,11 +2616,12 @@ internal sealed partial class EditorView : Control
 
 		var kind = new TextBlock
 		{
-			Text = CompletionKindTag(item.Kind),
+			Text = CompletionKindIcon(item.Kind),
 			Foreground = CompletionKindBrush(item.Kind),
-			FontFamily = _editorFontFace.FontFamily,
-			FontSize = 12,
-			Width = 40,
+			FontFamily = BundledNerdFont,
+			FontSize = _fontSize,
+			Width = 28,
+			TextAlignment = TextAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center,
 		};
 		var label = new TextBlock
@@ -2631,7 +2633,7 @@ internal sealed partial class EditorView : Control
 			TextTrimming = TextTrimming.CharacterEllipsis,
 			VerticalAlignment = VerticalAlignment.Center,
 		};
-		var row = new DockPanel { LastChildFill = true };
+		var row = new DockPanel { LastChildFill = true  };
 		DockPanel.SetDock(kind, Dock.Left);
 		row.Children.Add(kind);
 
@@ -2697,27 +2699,34 @@ internal sealed partial class EditorView : Control
 		_completionDetails.IsVisible = hasDetail || hasDocumentation;
 	}
 
-	private static string CompletionKindTag(CompletionItemKind? kind) => kind switch
+	private static string CompletionKindIcon(CompletionItemKind? kind) => kind switch
 	{
-		CompletionItemKind.Method => "mth",
-		CompletionItemKind.Function => "fn",
-		CompletionItemKind.Constructor => "ctor",
-		CompletionItemKind.Field => "fld",
-		CompletionItemKind.Variable => "var",
-		CompletionItemKind.Class => "cls",
-		CompletionItemKind.Interface => "ifc",
-		CompletionItemKind.Module => "mod",
-		CompletionItemKind.Property => "prop",
-		CompletionItemKind.Enum => "enum",
-		CompletionItemKind.EnumMember => "mbr",
-		CompletionItemKind.Keyword => "kw",
-		CompletionItemKind.Snippet => "snip",
-		CompletionItemKind.Constant => "const",
-		CompletionItemKind.Struct => "st",
-		CompletionItemKind.Event => "evt",
-		CompletionItemKind.Operator => "op",
-		CompletionItemKind.TypeParameter => "T",
-		_ => "",
+		CompletionItemKind.Text => "\uEA93",
+		CompletionItemKind.Method => "\uEA8C",
+		CompletionItemKind.Function => "\uEA8C",
+		CompletionItemKind.Constructor => "\uEA8C",
+		CompletionItemKind.Field => "\uEB5F",
+		CompletionItemKind.Variable => "\uEA88",
+		CompletionItemKind.Class => "\uEB5B",
+		CompletionItemKind.Interface => "\uEB61",
+		CompletionItemKind.Module => "\uEA8B",
+		CompletionItemKind.Property => "\uEB65",
+		CompletionItemKind.Unit => "\uEA96",
+		CompletionItemKind.Value => "\uEA95",
+		CompletionItemKind.Enum => "\uEA95",
+		CompletionItemKind.Keyword => "\uEB62",
+		CompletionItemKind.Snippet => "\uEB66",
+		CompletionItemKind.Color => "\uEB5C",
+		CompletionItemKind.File => "\uEB60",
+		CompletionItemKind.Reference => "\uEB36",
+		CompletionItemKind.Folder => "\uEA83",
+		CompletionItemKind.EnumMember => "\uEB5E",
+		CompletionItemKind.Constant => "\uEB5D",
+		CompletionItemKind.Struct => "\uEA91",
+		CompletionItemKind.Event => "\uEA86",
+		CompletionItemKind.Operator => "\uEB64",
+		CompletionItemKind.TypeParameter => "\uEA92",
+		_ => "\uEA93",
 	};
 
 	private Rect? GetCharRect(Coordinate coord)
