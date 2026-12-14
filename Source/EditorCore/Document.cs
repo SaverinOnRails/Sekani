@@ -1628,21 +1628,52 @@ public sealed class SekaniDocument : IDisposable
 
 	public Task YankSelectionAsync() => YankSelection();
 
-	public async Task PasteAfterCursor()
+	public Task PasteAfterSelection(int count = 1) => Paste(after: true, count);
+
+	public Task PasteBeforeSelection(int count = 1) => Paste(after: false, count);
+
+	private async Task Paste(bool after, int count)
 	{
 		if (_clipboard is null) return;
 		var text = await _clipboard.Paste();
-		if (text is null) return;
+		if (string.IsNullOrEmpty(text)) return;
+		text = PieceTable.NormalizeLineEndings(text);
+		if (count > 1) text = string.Concat(Enumerable.Repeat(text, count));
+		bool linewise = text.EndsWith('\n');
+
+		var insertions = new (int Offset, string Text)[Selections.Count];
+		for (int i = 0; i < Selections.Count; i++)
+			insertions[i] = GetPasteInsertion(Selections[i], text, linewise, after);
+
 		BeginTransaction();
 		int delta = 0;
 		ForEachCursor((workingRanges, index) =>
 		{
-			TypeCharsCore(workingRanges, index, text, ref delta);
+			var (offset, insert) = insertions[index];
+			var insertPos = offset + delta;
+			_pieceTable.Insert(insert, insertPos);
+			var lastCharLength = insert.Length > 1 && char.IsSurrogatePair(insert[^2], insert[^1]) ? 2 : 1;
+			workingRanges[index] = new(insertPos, insertPos + insert.Length - lastCharLength);
+			delta += insert.Length;
 		});
 		CommitTransaction();
+		UpdatePreferredVisualColumn();
 	}
 
-	public Task PasteAfterCursorAsync() => PasteAfterCursor();
+	private (int Offset, string Text) GetPasteInsertion(Range range, string text, bool linewise, bool after)
+	{
+		var span = range.GetTextSpan(GetPosAdvance);
+		var start = Math.Min(span.Start, BufferLength);
+		var end = Math.Min(span.End, BufferLength);
+		if (!linewise) return (after ? end : start, text);
+
+		if (!after) return (GetOffset(new Coordinate(0, GetCoordinate(start).Line)), text);
+
+		var line = GetCoordinate(Math.Max(start, end - 1)).Line;
+		if (line + 1 < LineCount) return (GetOffset(new Coordinate(0, line + 1)), text);
+		if (GetOffset(new Coordinate(0, line)) == BufferLength) return (BufferLength, text);
+		return (BufferLength, "\n" + text[..^1]);
+	}
 
 	public async Task<List<SearchHit>> FindInSelection(string text, SelectionSet originalSelectionSet)
 	{

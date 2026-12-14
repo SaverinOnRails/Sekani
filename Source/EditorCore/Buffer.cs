@@ -208,7 +208,7 @@ internal class PieceTable
 	}
 
 	//Normalize => \r\n -> \n
-	private string NormalizeLineEndings(string text)
+	public static string NormalizeLineEndings(string text)
 	{
 		if (string.IsNullOrEmpty(text) || !text.Contains('\r'))
 		{

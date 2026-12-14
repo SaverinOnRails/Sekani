@@ -407,10 +407,10 @@ public sealed class SekaniDocumentTests
 		fixture.ClipboardText = "XY";
 		document.SetCursor(1, 0);
 
-		await document.PasteAfterCursor();
+		await document.PasteAfterSelection();
 
-		Assert.AreEqual("aXYbc", fixture.ReadText());
-		Assert.AreEqual(new Range(3), document.PrimaryCursorRange);
+		Assert.AreEqual("abXYc", fixture.ReadText());
+		Assert.AreEqual(new Range(2,3), document.PrimaryCursorRange);
 	}
 
 	[TestMethod]
@@ -421,7 +421,7 @@ public sealed class SekaniDocumentTests
 		fixture.ClipboardText = null;
 		document.SetCursor(1, 0);
 
-		await document.PasteAfterCursor();
+		await document.PasteAfterSelection();
 
 		Assert.AreEqual("abc", fixture.ReadText());
 		Assert.AreEqual(new Range(1), document.PrimaryCursorRange);
@@ -463,10 +463,10 @@ public sealed class SekaniDocumentTests
 		doc.TypeChars("hello world");
 		doc.SetCursor(6, 0);
 
-		await doc.PasteAfterCursor();
+		await doc.PasteAfterSelection();
 
-		Assert.AreEqual("hello awesome world", doc.Print());
-		Assert.AreEqual(new Range(14), doc.PrimaryCursorRange);
+		Assert.AreEqual("hello wawesome orld", doc.Print());
+		Assert.AreEqual(new Range(7,14), doc.PrimaryCursorRange);
 	}
 
 	[TestMethod]
@@ -788,10 +788,10 @@ public sealed class SekaniDocumentTests
 		fixture.SetSelections(new Range(1), new Range(5));
 		fixture.ClipboardText = "XY";
 
-		await document.PasteAfterCursor();
+		await document.PasteAfterSelection();
 
-		AssertSelections(document, new Range(3), new Range(9));
-		Assert.AreEqual("aXYbc\naXYbc", fixture.ReadText());
+		AssertSelections(document, new Range(2,3), new Range(8,9));
+		Assert.AreEqual("abXYc\nabXYc", fixture.ReadText());
 	}
 
 	[TestMethod]
@@ -887,5 +887,258 @@ public sealed class SekaniDocumentTests
 		Assert.AreEqual(lineCount, document.Selections.Count);
 		for (var line = 0; line < lineCount; line++)
 			Assert.AreEqual(new Range(line * 2), document.Selections[line]);
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_InsertsAfterCursorAndSelectsPastedText()
+	{
+		var fixture = CreateDocument("abc");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(1));
+		fixture.ClipboardText = "XY";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("abXYc", fixture.ReadText());
+		AssertSelections(document, new Range(2, 3));
+	}
+
+	[TestMethod]
+	public async Task PasteBeforeSelection_InsertsBeforeCursorAndSelectsPastedText()
+	{
+		var fixture = CreateDocument("abc");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(1));
+		fixture.ClipboardText = "XY";
+
+		await document.PasteBeforeSelection();
+
+		Assert.AreEqual("aXYbc", fixture.ReadText());
+		AssertSelections(document, new Range(1, 2));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_InsertsAfterLastSelectedCharacter()
+	{
+		var fixture = CreateDocument("abcd");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(0, 1));
+		fixture.ClipboardText = "X";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("abXcd", fixture.ReadText());
+		AssertSelections(document, new Range(2, 2));
+	}
+
+	[TestMethod]
+	public async Task PasteBeforeSelection_InsertsBeforeFirstSelectedCharacterOfBackwardSelection()
+	{
+		var fixture = CreateDocument("abcd");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(2, 1));
+		fixture.ClipboardText = "X";
+
+		await document.PasteBeforeSelection();
+
+		Assert.AreEqual("aXbcd", fixture.ReadText());
+		AssertSelections(document, new Range(1, 1));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_RepeatsTextByCount()
+	{
+		var fixture = CreateDocument("ab");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(0));
+		fixture.ClipboardText = "X";
+
+		await document.PasteAfterSelection(3);
+
+		Assert.AreEqual("aXXXb", fixture.ReadText());
+		AssertSelections(document, new Range(1, 3));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_LinewiseTextGoesBelowSelectionLine()
+	{
+		var fixture = CreateDocument("one\ntwo\nthree");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(1));
+		fixture.ClipboardText = "new\n";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("one\nnew\ntwo\nthree", fixture.ReadText());
+		AssertSelections(document, new Range(4, 7));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_LinewiseTextGoesBelowLastLineOfMultiLineSelection()
+	{
+		var fixture = CreateDocument("one\ntwo\nthree");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(1, 5));
+		fixture.ClipboardText = "new\n";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("one\ntwo\nnew\nthree", fixture.ReadText());
+		AssertSelections(document, new Range(8, 11));
+	}
+
+	[TestMethod]
+	public async Task PasteBeforeSelection_LinewiseTextGoesAboveSelectionLine()
+	{
+		var fixture = CreateDocument("one\ntwo\nthree");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(6));
+		fixture.ClipboardText = "new\n";
+
+		await document.PasteBeforeSelection();
+
+		Assert.AreEqual("one\nnew\ntwo\nthree", fixture.ReadText());
+		AssertSelections(document, new Range(4, 7));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_LinewiseOnLastLineWithoutTrailingNewlineAppendsNewLine()
+	{
+		var fixture = CreateDocument("one\ntwo");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(5));
+		fixture.ClipboardText = "new\n";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("one\ntwo\nnew", fixture.ReadText());
+		AssertSelections(document, new Range(7, 10));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_LinewiseOnEmptyLastLineInsertsAtEnd()
+	{
+		var fixture = CreateDocument("one\n");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(4));
+		fixture.ClipboardText = "new\n";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("one\nnew\n", fixture.ReadText());
+		AssertSelections(document, new Range(4, 7));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_NormalizesCrLfAndTreatsItAsLinewise()
+	{
+		var fixture = CreateDocument("one\ntwo");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(1));
+		fixture.ClipboardText = "a\r\nb\r\n";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("one\na\nb\ntwo", fixture.ReadText());
+		AssertSelections(document, new Range(4, 7));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_NormalizesLoneCarriageReturnAndTreatsItAsLinewise()
+	{
+		var fixture = CreateDocument("one\ntwo");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(1));
+		fixture.ClipboardText = "new\r";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("one\nnew\ntwo", fixture.ReadText());
+		AssertSelections(document, new Range(4, 7));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_PastesAfterEveryCursor()
+	{
+		var fixture = CreateDocument("ab\ncd");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(0), new Range(3));
+		fixture.ClipboardText = "X";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("aXb\ncXd", fixture.ReadText());
+		AssertSelections(document, new Range(1, 1), new Range(5, 5));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_LinewiseWithCursorsOnSameLineInsertsAtSameLine()
+	{
+		var fixture = CreateDocument("ab\ncd");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(0), new Range(1));
+		fixture.ClipboardText = "X\n";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("ab\nX\nX\ncd", fixture.ReadText());
+		AssertSelections(document, new Range(3, 4), new Range(5, 6));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_IsUndoneInOneStep()
+	{
+		var fixture = CreateDocument("ab\ncd");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(0), new Range(3));
+		fixture.ClipboardText = "X";
+
+		await document.PasteAfterSelection();
+		document.Undo(1);
+
+		Assert.AreEqual("ab\ncd", fixture.ReadText());
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_SelectionHeadStartsOnTrailingSurrogatePair()
+	{
+		var fixture = CreateDocument("x");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(0));
+		fixture.ClipboardText = "a\U0001F600";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("xa\U0001F600", fixture.ReadText());
+		AssertSelections(document, new Range(1, 2));
+	}
+
+	[TestMethod]
+	public async Task PasteAfterSelection_DoesNotAutoPair()
+	{
+		var fixture = CreateDocument("ab");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(0));
+		fixture.ClipboardText = "(";
+
+		await document.PasteAfterSelection();
+
+		Assert.AreEqual("a(b", fixture.ReadText());
+	}
+
+	[TestMethod]
+	public async Task Paste_WithEmptyOrMissingClipboardLeavesDocumentUnchanged()
+	{
+		var fixture = CreateDocument("ab");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(1));
+
+		fixture.ClipboardText = null;
+		await document.PasteAfterSelection();
+		fixture.ClipboardText = "";
+		await document.PasteBeforeSelection();
+
+		Assert.AreEqual("ab", fixture.ReadText());
+		AssertSelections(document, new Range(1));
 	}
 }

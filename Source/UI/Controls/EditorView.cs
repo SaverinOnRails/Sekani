@@ -2375,10 +2375,14 @@ internal sealed partial class EditorView : Control
 				ClearMotionCountBuffer();
 				return;
 			case "p":
+			case "P":
 				e.Handled = true;
 				try
 				{
-					await Document.PasteAfterCursor();
+					if (e.Text == "p")
+						await Document.PasteAfterSelection(MotionCount);
+					else
+						await Document.PasteBeforeSelection(MotionCount);
 				}
 				catch (Exception ex)
 				{
