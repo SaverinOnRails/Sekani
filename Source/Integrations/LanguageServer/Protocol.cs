@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using Microsoft.Win32;
 
 namespace Sekani.Integrations.LanguageServer;
 
@@ -18,6 +17,11 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(DidOpenTextDocumentParams))]
 [JsonSerializable(typeof(DidCloseTextDocumentParams))]
 [JsonSerializable(typeof(DefinitionParams))]
+[JsonSerializable(typeof(ReferenceParams))]
+[JsonSerializable(typeof(ReferenceContext))]
+[JsonSerializable(typeof(ReferenceRegistrationOptions))]
+[JsonSerializable(typeof(ReferenceClientCapabilities))]
+[JsonSerializable(typeof(Location[]))]
 [JsonSerializable(typeof(DidChangeTextDocumentParam))]
 [JsonSerializable(typeof(PublishDiagnosticsParams))]
 [JsonSerializable(typeof(TextDocumentItem))]
@@ -122,6 +126,36 @@ internal record DefinitionRegistrationOptions : IWorkDoneProgressOptions, ITextD
 	public DocumentFilter[]? DocumentSelector { get; set; }
 }
 
+internal record ReferenceClientCapabilities
+{
+	public bool? DynamicRegistration { get; set; }
+}
+
+internal record ReferenceContext
+{
+	public required bool IncludeDeclaration { get; set; }
+}
+
+internal record ReferenceParams : ITextDocumentPositionParams, IWorkDoneProgressParams, IPartialResultParams
+{
+	public required TextDocumentIdentifier TextDocument { get; set; }
+	public required LSPTextPosition Position { get; set; }
+	public required ReferenceContext Context { get; set; }
+	public ProgressToken? WorkDoneToken { get; set; }
+	public ProgressToken? PartialResultToken { get; set; }
+}
+
+internal record ReferenceOptions : IWorkDoneProgressOptions
+{
+	public bool? WorkDoneProgress { get; set; }
+}
+
+internal record ReferenceRegistrationOptions : IWorkDoneProgressOptions, ITextDocumentRegistrationOptions
+{
+	public bool? WorkDoneProgress { get; set; }
+	public DocumentFilter[]? DocumentSelector { get; set; }
+}
+
 internal interface TextDocumentRegsitrationOptions
 {
 }
@@ -153,6 +187,7 @@ internal record TextDocumentClientCapabilities
 	public PublishDiagnosticsClientCapabilities? PublishDiagnostics { get; set; }
 	public CompletionClientCapabilities? Completion { get; set; }
 	public DefinitionClientCapabilities? Definition { get; set; }
+	public ReferenceClientCapabilities? References { get; set; }
 }
 
 internal record PublishDiagnosticsClientCapabilities
@@ -203,6 +238,7 @@ internal static class LSPMethod
 	public const string DidChange = "textDocument/didChange";
 	public const string Completion = "textDocument/completion";
 	public const string Definition = "textDocument/definition";
+	public const string References = "textDocument/references";
 	public const string PublishDiagnostics = "textDocument/publishDiagnostics";
 	public const string RegisterCapability = "client/registerCapability";
 	public const string WorkspaceConfiguration = "workspace/configuration";
@@ -245,6 +281,7 @@ internal record ServerCapabilities
 	public TextDocumentSync? TextDocumentSync { get; set; }
 	public CompletionOptions? CompletionProvider { get; set; }
 	public MaybeBool<DefinitionOptions>? DefinitionProvider { get; set; }
+	public MaybeBool<ReferenceOptions>? ReferencesProvider { get; set; }
 
 }
 internal record DefinitionOptions : IWorkDoneProgressOptions

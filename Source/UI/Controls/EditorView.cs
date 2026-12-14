@@ -2198,6 +2198,23 @@ internal sealed partial class EditorView : Control
 		}
 	}
 
+	private async Task FindReferencesAsync()
+	{
+		var document = Document;
+		var path = document.FilePath;
+		if (string.IsNullOrEmpty(path)) return;
+		var origin = document.PrimaryCursorRange;
+		var cursor = document.PrimaryCursorPosition;
+
+		var locations = await _editorContext.LspManager.FindReferencesAsync(path, new() { Line = cursor.Line, Character = cursor.Col });
+		if (!HasDocument || !ReferenceEquals(Document, document) || document.PrimaryCursorRange.Head != origin.Head || document.PrimaryCursorRange.Anchor != origin.Anchor) return;
+
+		if (locations.Count == 0)
+			_editorContext.ToastManager.ShowSimpleToast("No references found");
+		else
+			_editorContext.BigInputPromptContext = new LocationPickerContext(locations, _editorContext);
+	}
+
 	private void RevealCaretIfRequested()
 	{
 		if (DocumentView is not { RevealCaret: true } view) return;
@@ -2231,6 +2248,9 @@ internal sealed partial class EditorView : Control
 				break;
 			case "d":
 				_ = GotoDefinitionAsync();
+				break;
+			case "r":
+				_ = FindReferencesAsync();
 				break;
 			default:
 				return;

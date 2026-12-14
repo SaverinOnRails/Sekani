@@ -30,7 +30,8 @@ internal sealed partial class ModeHintsControl : Border
 				new("e", "Last line"),
 				new("h", "Line start"),
 				new("l", "Line end"),
-				new("d" , "Definition under cursor")
+				new("d" , "Definition under cursor"),
+				new("r" , "References under cursor")
 			]),
 			[Mode.Space] = ("SPACE", [
 				new("b", "Open buffers"),

@@ -54,6 +54,7 @@ public sealed class LSPClient
 	private List<Registration<TextDocumentChangeRegistrationOptions>> _textDocumentDidChangeDynamicRegistrations = [];
 	private List<Registration<CompletionRegistrationOptions>> _completionDynamicRegistrations = [];
 	private List<Registration<DefinitionRegistrationOptions>> _definitionRegsitrationOptions = [];
+	private List<Registration<ReferenceRegistrationOptions>> _referenceRegistrationOptions = [];
 
 
 	//Push Diagnostics
@@ -166,6 +167,11 @@ public sealed class LSPClient
 				{
 					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.DefinitionRegistrationOptions);
 					_definitionRegsitrationOptions.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
+				}
+				else if (registration.Method == LSPMethod.References)
+				{
+					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.ReferenceRegistrationOptions);
+					_referenceRegistrationOptions.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
 				}
 			}
 		}
@@ -331,7 +337,7 @@ public sealed class LSPClient
 			{
 				ThrowIfNotActive();
 				var request = _connection.SendRequestAsync<DefinitionParams, DefinitionResult>(LSPMethod.Definition, @params, ct);
-				_ = CompleteLocationRequestAsync(request, tcs);
+				_ = CompleteLocationRequestAsync(request, ParseLocations, tcs);
 			}
 			catch
 			{
@@ -344,11 +350,42 @@ public sealed class LSPClient
 		return tcs.Task;
 	}
 
-	private static async Task CompleteLocationRequestAsync(Task<DefinitionResult> request, TaskCompletionSource<IReadOnlyList<LspLocation>> tcs)
+	public Task<IReadOnlyList<LspLocation>> FindReferencesAsync(string path, LSPTextPosition position, bool includeDeclaration, CancellationToken ct = default)
+	{
+		if (!Active || !SupportsReferences(path)) return Task.FromResult<IReadOnlyList<LspLocation>>([]);
+
+		var tcs = new TaskCompletionSource<IReadOnlyList<LspLocation>>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var @params = new ReferenceParams
+		{
+			TextDocument = new() { Uri = new Uri(path) },
+			Position = position,
+			Context = new() { IncludeDeclaration = includeDeclaration },
+		};
+
+		var queued = _notifications.Writer.TryWrite(() =>
+		{
+			try
+			{
+				ThrowIfNotActive();
+				var request = _connection.SendRequestAsync<ReferenceParams, Location[]?>(LSPMethod.References, @params, ct);
+				_ = CompleteLocationRequestAsync(request, ParseLocations, tcs);
+			}
+			catch
+			{
+				tcs.TrySetResult([]);
+				throw;
+			}
+			return Task.CompletedTask;
+		});
+		if (!queued) tcs.TrySetResult([]);
+		return tcs.Task;
+	}
+
+	private static async Task CompleteLocationRequestAsync<TResult>(Task<TResult> request, Func<TResult, IReadOnlyList<LspLocation>> parse, TaskCompletionSource<IReadOnlyList<LspLocation>> tcs)
 	{
 		try
 		{
-			tcs.TrySetResult(ParseLocations(await request));
+			tcs.TrySetResult(parse(await request));
 		}
 		catch (Exception ex)
 		{
@@ -357,6 +394,9 @@ public sealed class LSPClient
 			tcs.TrySetResult([]);
 		}
 	}
+
+	private static IReadOnlyList<LspLocation> ParseLocations(Location[]? locations) =>
+		locations is null ? [] : locations.Select(l => new LspLocation(l.Uri, l.Range)).ToList();
 
 	private static IReadOnlyList<LspLocation> ParseLocations(DefinitionResult result)
 	{
@@ -371,9 +411,26 @@ public sealed class LSPClient
 
 	private bool SupportsDefinition(string path)
 	{
+		if (MatchesRegistration(_definitionRegsitrationOptions, path)) return true;
+		var provider = _serverCapabilities?.DefinitionProvider;
+		if (provider is null) return false;
+		return provider.Value is not bool enabled || enabled;
+	}
+
+	private bool SupportsReferences(string path)
+	{
+		if (MatchesRegistration(_referenceRegistrationOptions, path)) return true;
+		var provider = _serverCapabilities?.ReferencesProvider;
+		if (provider is null) return false;
+		return provider.Value is not bool enabled || enabled;
+	}
+
+	private bool MatchesRegistration<TOptions>(List<Registration<TOptions>> registrations, string path)
+		where TOptions : ITextDocumentRegistrationOptions
+	{
 		lock (_registrationsLock)
 		{
-			foreach (var registration in _definitionRegsitrationOptions)
+			foreach (var registration in registrations)
 			{
 				var filters = registration.RegisterOptions.DocumentSelector;
 				if (filters is null) return true;
@@ -384,9 +441,7 @@ public sealed class LSPClient
 				}
 			}
 		}
-		var provider = _serverCapabilities?.DefinitionProvider;
-		if (provider is null) return false;
-		return provider.Value is not bool enabled || enabled;
+		return false;
 	}
 
 	static LSPTextPosition? StartOf(CompletionItemEditRange range) => range switch
@@ -615,6 +670,10 @@ public sealed class LSPClient
 					{
 						DynamicRegistration = true,
 						LinkSupport = true
+					},
+					References = new()
+					{
+						DynamicRegistration = true,
 					},
 					PublishDiagnostics = new()
 					{
