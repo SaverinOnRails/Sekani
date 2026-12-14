@@ -1,4 +1,4 @@
-run:
-    dotnet run --project Source/Launcher/Launcher.fsproj -- ~/Projects/Sekani
+run path:
+    dotnet run --project Source/Launcher/Launcher.fsproj -- {{path}}
 test:
     dotnet test

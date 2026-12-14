@@ -37,7 +37,7 @@ internal sealed partial class EditorView : Control
 	const float _baseLineNumberWidth = 20;
 	private readonly DispatcherTimer _tooltipTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
 	private List<Diagnostic> _hoveredDiagnostics = [];
-	private static readonly IBrush TooltipBackground = new SolidColorBrush(Color.Parse("#131922"), 0.9);
+	private static readonly IBrush TooltipBackground = new SolidColorBrush(Color.Parse("#131922"), 0.95);
 	private static readonly IBrush TooltipBorder = new SolidColorBrush(Colors.White, 0.08);
 	private static readonly IBrush TooltipSeparator = new SolidColorBrush(Colors.White, 0.06);
 	private static readonly IBrush TooltipText = Brush.Parse("#F3E6D5");
@@ -2237,7 +2237,7 @@ internal sealed partial class EditorView : Control
 		}
 		EnterNormalMode();
 		HoldCaretAndRedraw();
-		EnsureCaretVisible(verticalScrollToCenterOfPage:true);
+		EnsureCaretVisible(verticalScrollToCenterOfPage: true);
 	}
 
 	private async Task HandleNormalModeTextInput(TextInputEventArgs e)
@@ -2392,7 +2392,7 @@ internal sealed partial class EditorView : Control
 		e.Handled = true;
 		HoldCaretAndRedraw();
 		EnsureCaretVisible();
-		if(Mode != Mode.Goto)
+		if (Mode != Mode.Goto)
 			ClearMotionCountBuffer();
 	}
 
@@ -2522,11 +2522,12 @@ internal sealed partial class EditorView : Control
 			BorderThickness = new Thickness(0),
 			SelectedIndex = -1,
 			Padding = new Thickness(0, 4),
-			MinWidth = 320,
+			MaxWidth = 560,
 			MaxHeight = _maxVisibleCompletionRows * (_editorMetrics.LineHeight + 6) + 8,
 			ItemContainerTheme = CreateCompletionItemTheme(),
 			ItemTemplate = new FuncDataTemplate<CompletionItem>((item, _) => CreateCompletionRow(item)),
 		};
+		ScrollViewer.SetHorizontalScrollBarVisibility(_completionList, ScrollBarVisibility.Disabled);
 		_completionList.SelectionChanged += (_, _) => UpdateCompletionDetails();
 
 		_completionDetailText = new TextBlock
@@ -2558,6 +2559,10 @@ internal sealed partial class EditorView : Control
 			Placement = PlacementMode.AnchorAndGravity,
 			PlacementAnchor = PopupAnchor.BottomLeft,
 			PlacementGravity = PopupGravity.BottomRight,
+			PlacementConstraintAdjustment = PopupPositionerConstraintAdjustment.FlipX
+				| PopupPositionerConstraintAdjustment.FlipY
+				| PopupPositionerConstraintAdjustment.SlideX
+				| PopupPositionerConstraintAdjustment.SlideY,
 			IsLightDismissEnabled = false,
 			Child = new Border
 			{
@@ -2566,9 +2571,9 @@ internal sealed partial class EditorView : Control
 				BorderThickness = new Thickness(2),
 				CornerRadius = new CornerRadius(6),
 				ClipToBounds = true,
-				MaxWidth = 560,
+				// MaxWidth = 560,
 				IsHitTestVisible = false,
-				Child = new StackPanel { Children = { _completionList, _completionDetails } },
+				Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { _completionList, _completionDetails } },
 			},
 		};
 		LogicalChildren.Add(_completionPopup);
@@ -2633,7 +2638,7 @@ internal sealed partial class EditorView : Control
 			TextTrimming = TextTrimming.CharacterEllipsis,
 			VerticalAlignment = VerticalAlignment.Center,
 		};
-		var row = new DockPanel { LastChildFill = true  };
+		var row = new DockPanel { LastChildFill = true };
 		DockPanel.SetDock(kind, Dock.Left);
 		row.Children.Add(kind);
 
