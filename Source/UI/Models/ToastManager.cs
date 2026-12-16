@@ -4,7 +4,7 @@ using ShadUI;
 
 namespace SekaniUI.Models;
 
-public class ToastManager : IToastManager
+public sealed class ToastManager : IToastManager
 {
 	private ShadUI.ToastManager _toastManager;
 	private double _delayS = 3.5;

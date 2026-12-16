@@ -1,0 +1,95 @@
+using System.Collections.Frozen;
+using System.Globalization;
+using Tomlyn.Model;
+
+namespace Sekani.EditorCore.Config;
+
+internal static class ThemeResolver
+{
+	public static Theme Resolve(string name, ThemeConfig config)
+	{
+		var palette = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var (key, value) in config.Palette)
+		{
+			if (value is string hex && TryNormalizeHex(hex, out var normalized))
+				palette[key] = normalized;
+			else
+				Console.WriteLine($"[theme] {name}: palette.{key} is not a valid hex colour");
+		}
+
+		var syntax = new Dictionary<string, SyntaxStyle>(StringComparer.Ordinal);
+		foreach (var (capture, value) in config.Syntax)
+		{
+			if (TryResolveStyle(value, palette, out var style))
+				syntax[capture] = style;
+			else
+				Console.WriteLine($"[theme] {name}: could not resolve syntax.\"{capture}\"");
+		}
+
+		return new Theme(name, syntax.ToFrozenDictionary(StringComparer.Ordinal));
+	}
+
+	private static bool TryResolveStyle(object value, Dictionary<string, string> palette, out SyntaxStyle style)
+	{
+		style = default;
+
+		if (value is string colour)
+		{
+			if (!TryResolveColour(colour, palette, out var fg))
+				return false;
+			style = new SyntaxStyle(fg, TextModifiers.None);
+			return true;
+		}
+
+		if (value is not TomlTable table)
+			return false;
+
+		string? foreground = null;
+		if (table.TryGetValue("fg", out var rawFg) &&
+			(rawFg is not string fgName || !TryResolveColour(fgName, palette, out foreground)))
+			return false;
+
+		var modifiers = TextModifiers.None;
+		if (table.TryGetValue("modifiers", out var rawModifiers) && rawModifiers is TomlArray array)
+			foreach (var item in array)
+				if (item is string modifier)
+					modifiers |= ParseModifier(modifier);
+
+		style = new SyntaxStyle(foreground, modifiers);
+		return true;
+	}
+
+	private static bool TryResolveColour(string value, Dictionary<string, string> palette, out string? colour)
+	{
+		if (value.StartsWith('#'))
+		{
+			var ok = TryNormalizeHex(value, out var hex);
+			colour = ok ? hex : null;
+			return ok;
+		}
+
+		var found = palette.TryGetValue(value, out var resolved);
+		colour = resolved;
+		return found;
+	}
+
+	private static bool TryNormalizeHex(string value, out string hex)
+	{
+		hex = value.ToUpperInvariant();
+		return value.Length is 7 or 9 &&
+			value[0] == '#' &&
+			uint.TryParse(value.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _);
+	}
+
+	private static TextModifiers ParseModifier(string modifier) => modifier switch
+	{
+		"bold" => TextModifiers.Bold,
+		"dim" => TextModifiers.Dim,
+		"italic" => TextModifiers.Italic,
+		"underlined" => TextModifiers.Underlined,
+		"reversed" => TextModifiers.Reversed,
+		"hidden" => TextModifiers.Hidden,
+		"crossed_out" => TextModifiers.CrossedOut,
+		_ => TextModifiers.None,
+	};
+}

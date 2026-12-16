@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.IO.Enumeration;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -34,7 +35,58 @@ internal sealed record EditorConfig
 
 internal sealed record ThemeConfig
 {
-	public TomlTable Syntax { get; set; } = new();
+	public TomlTable Syntax { get; init; } = new();
+
+	public TomlTable Palette { get; init; } = new();
+}
+
+[Flags]
+public enum TextModifiers : ushort
+{
+	None = 0,
+	Bold = 1 << 0,
+	Dim = 1 << 1,
+	Italic = 1 << 2,
+	Underlined = 1 << 3,
+	Reversed = 1 << 4,
+	Hidden = 1 << 5,
+	CrossedOut = 1 << 6,
+}
+
+public readonly record struct SyntaxStyle(string? Foreground, TextModifiers Modifiers)
+{
+	public bool Has(TextModifiers modifier) => (Modifiers & modifier) == modifier;
+}
+
+public sealed class Theme
+{
+	private readonly FrozenDictionary<string, SyntaxStyle>.AlternateLookup<ReadOnlySpan<char>> _lookup;
+
+	public string Name { get; }
+
+	public FrozenDictionary<string, SyntaxStyle> Syntax { get; }
+
+	internal Theme(string name, FrozenDictionary<string, SyntaxStyle> syntax)
+	{
+		Name = name;
+		Syntax = syntax;
+		_lookup = syntax.GetAlternateLookup<ReadOnlySpan<char>>();
+	}
+
+	public bool TryGetSyntaxStyle(ReadOnlySpan<char> capture, out SyntaxStyle style)
+	{
+		while (true)
+		{
+			if (_lookup.TryGetValue(capture, out style))
+				return true;
+
+			var dot = capture.LastIndexOf('.');
+			if (dot < 0)
+				return false;
+
+			capture = capture[..dot];
+		}
+	}
 }
 
 internal readonly record struct LanguageServerLaunch(
@@ -106,6 +158,7 @@ internal sealed class GrammarSource
 [TomlSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.KebabCaseLower)]
 [TomlSerializable(typeof(LanguageConfig))]
 [TomlSerializable(typeof(EditorConfig))]
+[TomlSerializable(typeof(ThemeConfig))]
 internal partial class SekaniTomlContext : TomlSerializerContext
 {
 }

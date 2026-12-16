@@ -118,8 +118,42 @@ public sealed class ConfigManager
 		return _grammarInstaller.InstallAsync(grammar, ct);
 	}
 
-	public void GetTheme()
+	private const string ThemeResourcePrefix = "Sekani.EditorCore.Assets.Themes.";
+
+	public Theme? GetTheme()
 	{
-		Console.WriteLine(_editorConfig.Theme);
+		var name = _editorConfig.Theme.Trim();
+		if (name.EndsWith(".toml", StringComparison.OrdinalIgnoreCase))
+			name = name[..^5];
+
+		if (string.IsNullOrWhiteSpace(name))
+			return null;
+
+		var assembly = typeof(ConfigManager).Assembly;
+		var targetResource = $"{ThemeResourcePrefix}{name}.toml";
+
+		//TODO look in a standard theme collection including user config themes
+		var resourceName = assembly.GetManifestResourceNames()
+			.FirstOrDefault(r => string.Equals(r, targetResource, StringComparison.OrdinalIgnoreCase));
+
+		if (resourceName is null)
+			return null;
+
+		using var stream = assembly.GetManifestResourceStream(resourceName);
+		if (stream is null)
+			return null;
+
+		using var reader = new StreamReader(stream);
+		var toml = reader.ReadToEnd();
+		try
+		{
+			var config = TomlSerializer.Deserialize(toml, SekaniTomlContext.Default.ThemeConfig);
+			return config is null ? null : ThemeResolver.Resolve(name, config);
+		}
+		catch
+		{
+			//TODO: report parse errors to user
+			return null;
+		}
 	}
 }

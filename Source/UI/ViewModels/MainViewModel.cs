@@ -20,13 +20,17 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
     public MainViewModel(IClipboard? clipboard, string? initialPath = null)
     {
         CreateClipboard(clipboard);
+
+        //Managers 
         DocumentManager = new(Clipboard!, this);
         ProjectManager = new();
         ToastManager = new ToastManager(ShadToastManager);
         ConfigManager = new ConfigManager();
         LspManager = new LspManager(ConfigManager, ToastManager);
+        ThemeManager = new ThemeManager();
         _commands = new(this);
 
+        //Initial file / project state
         if (!string.IsNullOrWhiteSpace(initialPath))
         {
             var fullPath = Path.GetFullPath(initialPath);
@@ -40,8 +44,13 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
             }
         }
 
-        //Testing stuff
-        ConfigManager.GetTheme();
+        //Load theme
+        var theme = ConfigManager.GetTheme();
+        if (theme is not null)
+        {
+            ThemeManager.LoadTheme(theme);
+        }
+        Console.WriteLine(ConfigManager.GetTheme()?.Syntax.Count);
     }
 
     private void CreateClipboard(IClipboard? clipboard)
@@ -88,5 +97,7 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
     public ConfigManager ConfigManager { get; }
 
     public LspManager LspManager { get; }
+
+    public IThemeManager ThemeManager { get; }
 }
 
