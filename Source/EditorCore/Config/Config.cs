@@ -7,19 +7,45 @@ namespace Sekani.EditorCore.Config;
 public sealed class ConfigManager
 {
 	private readonly SekaniPaths _paths = new(
-		Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sekani"));
+		Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sekani"),
+		Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "sekani")
+	);
 	private readonly GrammarInstaller _grammarInstaller;
 	private LanguageConfig _languageConfig = null!;
+	private EditorConfig _editorConfig = null!;
 
 	public ConfigManager()
 	{
 		_grammarInstaller = new(_paths);
 		EnsureLanguageConfig();
+		CreateEditorConfig();
+	}
+
+	private void CreateEditorConfig()
+	{
+		var configFile = Path.Join(_paths.UserApplicationData, "config.toml");
+		if (File.Exists(configFile))
+		{
+			try
+			{
+
+				_editorConfig = TomlSerializer.Deserialize(File.ReadAllText(configFile), SekaniTomlContext.Default.EditorConfig)!;
+			}
+			catch
+			{
+				//TODO: Report parse erros to users
+				throw;
+			}
+		}
+		else
+		{
+			_editorConfig = new();
+		}
 	}
 
 	private void EnsureLanguageConfig()
 	{
-		Directory.CreateDirectory(_paths.Root);
+		Directory.CreateDirectory(_paths.LocalApplicationData);
 
 		var targetFile = _paths.LanguagesConfig;
 		if (!File.Exists(targetFile))
@@ -31,7 +57,7 @@ public sealed class ConfigManager
 		}
 		try
 		{
-			_languageConfig = TomlSerializer.Deserialize(File.ReadAllText(targetFile), LanguagesTomlContext.Default.LanguageConfig)!;
+			_languageConfig = TomlSerializer.Deserialize(File.ReadAllText(targetFile), SekaniTomlContext.Default.LanguageConfig)!;
 		}
 		catch
 		{
@@ -90,5 +116,10 @@ public sealed class ConfigManager
 			return Task.FromResult<GrammarInstallResult>(
 				new GrammarError($"No [[grammar]] named '{language}' in languages.toml."));
 		return _grammarInstaller.InstallAsync(grammar, ct);
+	}
+
+	public void GetTheme()
+	{
+		Console.WriteLine(_editorConfig.Theme);
 	}
 }

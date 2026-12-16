@@ -15,7 +15,7 @@ internal sealed class GrammarInstaller(SekaniPaths paths)
 
 		try
 		{
-			var sourceDir = paths.SourceDir(grammar.Name);
+			var sourceDir = paths.TreeSitterSourceDir(grammar.Name);
 			await FetchAsync(grammar.Source, sourceDir, ct);
 
 			var grammarRoot = string.IsNullOrEmpty(grammar.Source.Subpath)
@@ -23,7 +23,7 @@ internal sealed class GrammarInstaller(SekaniPaths paths)
 				: Path.Join(sourceDir, grammar.Source.Subpath);
 
 			await CompileAsync(grammar.Name, grammarRoot, ct);
-			InstallQueries(grammar.Name, Path.Join(paths.SourceDir(grammar.Name),"queries"));
+			InstallQueries(grammar.Name, Path.Join(paths.TreeSitterSourceDir(grammar.Name),"queries"));
 			return paths.SyntaxDataFor(grammar.Name);
 		}
 		catch (OperationCanceledException) { throw; }
@@ -71,7 +71,7 @@ internal sealed class GrammarInstaller(SekaniPaths paths)
 			throw new FileNotFoundException(
 				"src/parser.c not found (this repo may not commit generated sources).", parser);
 
-		var buildDir = paths.BuildDir(language);
+		var buildDir = paths.TreeSitterBuildDir(language);
 		Directory.CreateDirectory(buildDir);
 
 		var objects = new List<string> { await CompileObjectAsync("cc", parser, src, buildDir, [], ct) };
@@ -121,7 +121,7 @@ internal sealed class GrammarInstaller(SekaniPaths paths)
 		if (!File.Exists(Path.Join(from, "highlights.scm")))
 			throw new FileNotFoundException($"No highlights.scm found in {from}.");
 
-		var dest = paths.QueriesDir(language);
+		var dest = paths.TreeSitterQueriesDir(language);
 		Directory.CreateDirectory(dest);
 		foreach (var file in Directory.EnumerateFiles(from, "*.scm"))
 			File.Copy(file, Path.Join(dest, Path.GetFileName(file)), overwrite: true);

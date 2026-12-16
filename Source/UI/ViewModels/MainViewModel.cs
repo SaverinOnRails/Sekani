@@ -39,6 +39,9 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
                 DocumentManager.OpenDocument(fullPath);
             }
         }
+
+        //Testing stuff
+        ConfigManager.GetTheme();
     }
 
     private void CreateClipboard(IClipboard? clipboard)

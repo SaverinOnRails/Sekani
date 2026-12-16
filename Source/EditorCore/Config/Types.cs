@@ -26,6 +26,17 @@ internal sealed record LanguageConfig
 	public TomlTable ServerDefinitions { get; init; } = new();
 }
 
+internal sealed record EditorConfig
+{
+	//Will have default value
+	public string Theme { get; set; } = "default";
+}
+
+internal sealed record ThemeConfig
+{
+	public TomlTable Syntax { get; set; } = new();
+}
+
 internal readonly record struct LanguageServerLaunch(
 	string Name,
 	string Command,
@@ -94,6 +105,7 @@ internal sealed class GrammarSource
 
 [TomlSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.KebabCaseLower)]
 [TomlSerializable(typeof(LanguageConfig))]
-internal partial class LanguagesTomlContext : TomlSerializerContext
+[TomlSerializable(typeof(EditorConfig))]
+internal partial class SekaniTomlContext : TomlSerializerContext
 {
 }
