@@ -12,15 +12,28 @@ public static class UiResources
 		public static readonly UiResource Text = new("Sekani.Window.Text", "text", UiStyleLayer.Foreground);
 	}
 
+	public static class Editor
+	{
+		public static readonly UiResource LineNumber = new("Sekani.Editor.LineNumber", "linenr", UiStyleLayer.Foreground);
+		public static readonly UiResource LineNumberSelected = new("Sekani.Editor.LineNumber.Selected", "linenr.selected", UiStyleLayer.Foreground);
+		public static readonly UiResource Selection = new("Sekani.Editor.Selection", "selection", UiStyleLayer.Background);
+		public static readonly UiResource SelectionPrimary = new("Sekani.Editor.Selection.Primary", "selection.primary", UiStyleLayer.Background);
+		public static readonly UiResource CursorLinePrimary = new("Sekani.Editor.CursorLine.Primary", "cursorline.primary", UiStyleLayer.Background);
+		public static readonly UiResource CursorLineSecondary = new("Sekani.Editor.CursorLine.Secondary", "cursorline.secondary", UiStyleLayer.Background);
+	}
+
 	public static class StatusLine
 	{
 		public static readonly UiResource Background = new("Sekani.StatusLine.Background", "statusline", UiStyleLayer.Background);
 		public static readonly UiResource Foreground = new("Sekani.StatusLine.Foreground", "statusline", UiStyleLayer.Foreground);
+		public static readonly UiResource InactiveForeground = new("Sekani.StatusLine.Inactive.Foreground", "statusline.inactive", UiStyleLayer.Foreground);
 		public static readonly UiResource NormalBackground = new("Sekani.StatusLine.Normal.Background", "statusline.normal", UiStyleLayer.Background);
 		public static readonly UiResource NormalForeground = new("Sekani.StatusLine.Normal.Foreground", "statusline.normal", UiStyleLayer.Foreground);
 		public static readonly UiResource InsertBackground = new("Sekani.StatusLine.Insert.Background", "statusline.insert", UiStyleLayer.Background);
 		public static readonly UiResource InsertForeground = new("Sekani.StatusLine.Insert.Foreground", "statusline.insert", UiStyleLayer.Foreground);
 		public static readonly UiResource SelectBackground = new("Sekani.StatusLine.Select.Background", "statusline.select", UiStyleLayer.Background);
+
+		//Will leave this in config even though i wont deal with implementing this correctly for a while
 		public static readonly UiResource SelectForeground = new("Sekani.StatusLine.Select.Foreground", "statusline.select", UiStyleLayer.Foreground);
 	}
 
@@ -33,7 +46,10 @@ public static class UiResources
 	public static readonly UiResource[] All =
 	[
 		Window.Background, Window.Text,
-		StatusLine.Background, StatusLine.Foreground,
+		Editor.LineNumber, Editor.LineNumberSelected,
+		Editor.Selection, Editor.SelectionPrimary,
+		Editor.CursorLinePrimary, Editor.CursorLineSecondary,
+		StatusLine.Background, StatusLine.Foreground, StatusLine.InactiveForeground,
 		StatusLine.NormalBackground, StatusLine.NormalForeground,
 		StatusLine.InsertBackground, StatusLine.InsertForeground,
 		StatusLine.SelectBackground, StatusLine.SelectForeground,

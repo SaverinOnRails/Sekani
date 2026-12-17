@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Sekani.EditorCore;
 using Sekani.Integrations.LanguageServer;
+using SekaniUI.Models;
 
 namespace SekaniUI.Controls;
 
@@ -25,11 +26,7 @@ internal sealed partial class StatusBar : Border
 	[GeneratedStyledProperty]
 	public partial LspManager? LspManager { get; set; }
 
-	private static readonly IBrush BarBackground = Brush.Parse("#121212");
 	private static readonly IBrush SegmentBackground = Brush.Parse("#1a212c");
-	private static readonly IBrush PrimaryText = Brush.Parse("#F3E6D5");
-	private static readonly IBrush MutedText = new SolidColorBrush(Color.Parse("#F3E6D5"), 0.55);
-	private static readonly IBrush ModeText = Brush.Parse("#0c1017");
 	private static readonly IBrush ModifiedBrush = Brush.Parse("#e0af68");
 	private static readonly IBrush ErrorBrush = Brushes.Red;
 	private static readonly IBrush WarningBrush = Brushes.Yellow;
@@ -43,7 +40,15 @@ internal sealed partial class StatusBar : Border
 	private static readonly IBrush PopupSeparator = new SolidColorBrush(Colors.White, 0.06);
 	private static readonly IBrush PopupCurrentRow = new SolidColorBrush(Colors.White, 0.04);
 	private static readonly FontFamily BarFont = new("Cascadia Code");
-	private static readonly Dictionary<string, IBrush> ModeBrushes = [];
+	private static readonly IBrush PrimaryText = new SolidColorBrush(Color.Parse("#F3E6D5"));
+	private static readonly IBrush MutedText = new SolidColorBrush(Color.Parse("#F3E6D5"), 0.55);
+
+	private IBrush _normalBackground = null!;
+	private IBrush _normalForeground = null!;
+	private IBrush _insertBackground = null!;
+	private IBrush _insertForeground = null!;
+	private IBrush _selectBackground = null!;
+	private IBrush _selectForeground = null!;
 
 	private readonly Border _modeSegment;
 	private readonly TextBlock _modeText;
@@ -77,11 +82,11 @@ internal sealed partial class StatusBar : Border
 	public StatusBar()
 	{
 		Height = 26;
-		Background = BarBackground;
+		this.BindThemeBrush(BackgroundProperty, UiResources.StatusLine.Background);
 		BorderBrush = new SolidColorBrush(Colors.White, 0.06);
 		BorderThickness = new Thickness(0, 1, 0, 0);
 
-		_modeText = CreateText(ModeText);
+		_modeText = CreateText(null);
 		_modeSegment = CreateSegment(_modeText);
 		_modeSegment.Padding = new Thickness(12, 0);
 
@@ -135,7 +140,7 @@ internal sealed partial class StatusBar : Border
 		ToolTip.SetVerticalOffset(_lspSegment, -4);
 		ToolTip.AddToolTipOpeningHandler(_lspSegment, (_, _) => RebuildLspToolTip());
 
-		_positionText = CreateText(ModeText);
+		_positionText = CreateText(null);
 		_positionSegment = CreateSegment(_positionText);
 		_positionSegment.Padding = new Thickness(12, 0);
 
@@ -158,10 +163,22 @@ internal sealed partial class StatusBar : Border
 		grid.Children.Add(right);
 		Child = grid;
 
+		foreach (var text in new[] { _fileNameText, _cursorsText, _fileTypeText })
+			text.BindThemeBrush(TextBlock.ForegroundProperty, UiResources.StatusLine.Foreground);
+		foreach (var text in new[] { _fileDirectoryText, _readOnlyText, _formatText })
+			text.BindThemeBrush(TextBlock.ForegroundProperty, UiResources.StatusLine.InactiveForeground);
+
+		this.OnThemeBrush(UiResources.StatusLine.NormalBackground, brush => { _normalBackground = brush; QueueRefresh(); });
+		this.OnThemeBrush(UiResources.StatusLine.NormalForeground, brush => { _normalForeground = brush; QueueRefresh(); });
+		this.OnThemeBrush(UiResources.StatusLine.InsertBackground, brush => { _insertBackground = brush; QueueRefresh(); });
+		this.OnThemeBrush(UiResources.StatusLine.InsertForeground, brush => { _insertForeground = brush; QueueRefresh(); });
+		this.OnThemeBrush(UiResources.StatusLine.SelectBackground, brush => { _selectBackground = brush; QueueRefresh(); });
+		this.OnThemeBrush(UiResources.StatusLine.SelectForeground, brush => { _selectForeground = brush; QueueRefresh(); });
+
 		Refresh();
 	}
 
-	private static TextBlock CreateText(IBrush foreground, string? text = null) => new()
+	private static TextBlock CreateText(IBrush? foreground, string? text = null) => new()
 	{
 		Foreground = foreground,
 		FontFamily = BarFont,
@@ -278,18 +295,19 @@ internal sealed partial class StatusBar : Border
 
 	private void RefreshMode()
 	{
-		var (label, color) = Mode switch
+		var (label, background, foreground) = Mode switch
 		{
-			Mode.Insert => ("INSERT", "#9ece6a"),
-			Mode.Visual => ("VISUAL", "#bb9af7"),
-			Mode.Goto => ("GOTO", "#e0af68"),
-			Mode.Space => ("SPACE", "#e0af68"),
-			_ => ("NORMAL", "#7aa2f7"),
+			Mode.Insert => ("INSERT", _insertBackground, _insertForeground),
+			Mode.Visual => ("VISUAL", _selectBackground, _selectForeground),
+			Mode.Goto => ("GOTO", _normalBackground, _normalForeground),
+			Mode.Space => ("SPACE", _normalBackground, _normalForeground),
+			_ => ("NORMAL", _normalBackground, _normalForeground),
 		};
-		var brush = ModeBrushes.TryGetValue(color, out var cached) ? cached : ModeBrushes[color] = Brush.Parse(color);
 		_modeText.Text = label;
-		_modeSegment.Background = brush;
-		_positionSegment.Background = brush;
+		_modeText.Foreground = foreground;
+		_positionText.Foreground = foreground;
+		_modeSegment.Background = background;
+		_positionSegment.Background = background;
 
 		_motionText.Text = MotionCountBuffer;
 		_motionSegment.IsVisible = !string.IsNullOrEmpty(MotionCountBuffer);

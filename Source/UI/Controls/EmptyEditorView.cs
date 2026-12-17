@@ -17,14 +17,21 @@ internal sealed partial class EmptyEditorView : ContentControl
 	public partial Mode Mode { get; set; }
 
 	private IEditorContext? _editorContext;
+	private Button? _openFolderButton;
 
 	public EmptyEditorView()
 	{
-		this.OnThemeBrush(UiResources.Window.Background, brush => Background = brush);
 		Focusable = true;
 		HorizontalAlignment = HorizontalAlignment.Stretch;
 		VerticalAlignment = VerticalAlignment.Stretch;
 		Content = MainContainer();
+		this.OnThemeBrush(UiResources.Window.Background, brush => Background = brush);
+		this.OnThemeBrush(UiResources.Window.Text, brush =>
+		{
+			Foreground = brush;
+			if (_openFolderButton is not null)
+				_openFolderButton.Foreground = brush;
+		});
 
 	}
 
@@ -47,7 +54,7 @@ internal sealed partial class EmptyEditorView : ContentControl
 			HorizontalAlignment = HorizontalAlignment.Center,
 			Margin = new Thickness(0, 0, 0, 30)
 		});
-		var openFolderButton = new Button
+		var openFolderButton = _openFolderButton = new Button
 		{
 			Content = "Open folder",
 			HorizontalAlignment = HorizontalAlignment.Center,
@@ -81,7 +88,7 @@ internal sealed partial class EmptyEditorView : ContentControl
 		_editorContext.ProjectManager.OpenProject(folders[0].Path.LocalPath);
 	}
 
-	private static Control Hint(string keys, string description)
+	private Control Hint(string keys, string description)
 	{
 		var grid = new Grid { ColumnDefinitions = new("140,220") };
 

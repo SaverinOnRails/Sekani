@@ -32,6 +32,10 @@ internal sealed partial class EditorView : Control
 	private IEditorContext _editorContext;
 	private ThemeManager? _themeManager;
 	private IBrush _mainBackgroundBrush = null!;
+	private IBrush _selectionBrush = null!;
+	private IBrush _primarySelectionBrush = null!;
+	private IBrush _primaryCursorLineBrush = null!;
+	private IBrush _secondaryCursorLineBrush = null!;
 	private Typeface _normalLineNumberFontFace = Typeface.Default;
 	private Typeface _focusedLineNumberTypeFace = Typeface.Default;
 	private readonly double _fontSize = 16.0F;
@@ -100,9 +104,9 @@ internal sealed partial class EditorView : Control
 	private bool _pointerPressedOnVerticalScrollbar;
 	private bool _shouldDrawCaretFocusBubble = false;
 	private IBrush _mainTextBrush = null!;
-	private readonly IBrush _lineNumberBrush = new SolidColorBrush(Colors.White, 0.4);
+	private IBrush _lineNumberBrush = null!;
 	private readonly IBrush _lineNumberGutterBrush = new SolidColorBrush(Colors.White, 0.1);
-	private readonly IBrush _focusedLineNumberBrush = new SolidColorBrush(Colors.White, 0.8);
+	private IBrush _focusedLineNumberBrush = null!;
 	private int _caretFocusBubbleRadius = 0;
 	private double _caretFocusBubbleProgress = 0;
 	private bool _pointerPressedOnCoordinate = false;
@@ -175,6 +179,12 @@ internal sealed partial class EditorView : Control
 				: brush;
 		});
 		this.OnThemeBrush(UiResources.Window.Text, brush => _mainTextBrush = brush);
+		this.OnThemeBrush(UiResources.Editor.LineNumber, brush => _lineNumberBrush = brush);
+		this.OnThemeBrush(UiResources.Editor.LineNumberSelected, brush => _focusedLineNumberBrush = brush);
+		this.OnThemeBrush(UiResources.Editor.Selection, brush => _selectionBrush = brush);
+		this.OnThemeBrush(UiResources.Editor.SelectionPrimary, brush => _primarySelectionBrush = brush);
+		this.OnThemeBrush(UiResources.Editor.CursorLinePrimary, brush => _primaryCursorLineBrush = brush);
+		this.OnThemeBrush(UiResources.Editor.CursorLineSecondary, brush => _secondaryCursorLineBrush = brush);
 	}
 
 	private void TimeTooltip()
@@ -945,10 +955,11 @@ internal sealed partial class EditorView : Control
 		var visualLineTreeVersion = _visualLineTreeVersion;
 		var visibleTextBounds = ComputeVisibleText();
 		DrawMainRectangle(context);
+		DrawCursorLines(context);
+		DrawSelection(context);
 		DrawText(context, visibleTextBounds);
 		DrawLineNumbers(context, visibleTextBounds);
 		DrawDiagnosticGutter(context, visibleTextBounds);
-		DrawSelection(context);
 		DrawCursor(context);
 		DrawCaretFocusBubble(context);
 		DrawHorizontalScrollbar(context);
@@ -1169,18 +1180,41 @@ internal sealed partial class EditorView : Control
 	}
 	private void DrawSelection(DrawingContext context)
 	{
+		var primary = Document.Selections.PrimaryIndex;
 		for (int i = 0; i < Document.Selections.Count; i++)
 		{
 			var cursor = Document.Selections[i];
-			DrawSelectionCore(context, cursor);
+			DrawSelectionCore(context, cursor, i == primary ? _primarySelectionBrush : _selectionBrush);
 		}
 	}
-	private static readonly IBrush SelectionBrush = new SolidColorBrush(Color.Parse("#FFA97B"), 0.25);
+
+	private void DrawCursorLines(DrawingContext context)
+	{
+		var primary = Document.Selections.PrimaryIndex;
+		for (int i = 0; i < Document.Selections.Count; i++)
+			if (i != primary)
+				DrawCursorLine(context, Document.Selections[i], _secondaryCursorLineBrush);
+		DrawCursorLine(context, Document.Selections[primary], _primaryCursorLineBrush);
+	}
+
+	private void DrawCursorLine(DrawingContext context, Sekani.EditorCore.Range range, IBrush brush)
+	{
+		var coord = Document.GetCoordinate(range.Head);
+		var layout = _lineCache.GetOrCreate(coord.Line);
+		if (layout is null) return;
+
+		var visual = layout.GetVisualCoordinate(coord);
+		var visualLine = _lineCache.VisualLinesPrefixSum(coord.Line) + visual.VisualLine;
+		var y = visualLine * _editorMetrics.LineHeight - DocumentView!.ScrollYOffset;
+		if (y + _editorMetrics.LineHeight < EditorArea.Top || y > EditorArea.Bottom) return;
+		context.FillRectangle(brush, new Rect(0, y, Bounds.Width, _editorMetrics.LineHeight));
+	}
+
 	private const double SelectionCornerRadius = 6;
 	private readonly List<Rect> _selectionRows = [];
 	private readonly List<Point> _selectionOutline = [];
 
-	private void DrawSelectionCore(DrawingContext context, Sekani.EditorCore.Range range)
+	private void DrawSelectionCore(DrawingContext context, Sekani.EditorCore.Range range, IBrush brush)
 	{
 		using
 		var clip = context.PushClip(EditorArea);
@@ -1239,11 +1273,11 @@ internal sealed partial class EditorView : Control
 				visualLineSum++;
 			}
 		}
-		FillSelectionRows(context, _selectionRows);
+		FillSelectionRows(context, _selectionRows, brush);
 	}
 
 	//Yeah i have no clue how this fancy math works
-	private void FillSelectionRows(DrawingContext context, List<Rect> rows)
+	private void FillSelectionRows(DrawingContext context, List<Rect> rows, IBrush brush)
 	{
 		if (rows.Count > 0 && rows[^1].Width <= 0) rows.RemoveAt(rows.Count - 1);
 		for (int i = 0; i < rows.Count; i++)
@@ -1259,12 +1293,12 @@ internal sealed partial class EditorView : Control
 				rows[i].Left < rows[i - 1].Right &&
 				rows[i - 1].Left < rows[i].Right;
 			if (continuesGroup) continue;
-			FillSelectionGroup(context, rows, groupStart, i - 1);
+			FillSelectionGroup(context, rows, groupStart, i - 1, brush);
 			groupStart = i;
 		}
 	}
 
-	private void FillSelectionGroup(DrawingContext context, List<Rect> rows, int first, int last)
+	private void FillSelectionGroup(DrawingContext context, List<Rect> rows, int first, int last, IBrush brush)
 	{
 		if (first > last) return;
 		var outline = _selectionOutline;
@@ -1302,7 +1336,7 @@ internal sealed partial class EditorView : Control
 			}
 			ctx.EndFigure(true);
 		}
-		context.DrawGeometry(SelectionBrush, null, geometry);
+		context.DrawGeometry(brush, null, geometry);
 	}
 
 	private static (Point Entry, Point Exit) RoundedCorner(List<Point> outline, int index)
@@ -1849,9 +1883,6 @@ internal sealed partial class EditorView : Control
 		int currentVisualLine = 0;
 		int logicalLineToBeginCount = visibleTextBounds.firstLogicalLine;
 		var lastLogicalLine = visibleTextBounds.lastPossibleLogicalLine + 5;
-		var caretPos = Document.PrimaryCursorPosition;
-		var relativeCaretVisualLine = _lineCache.GetOrCreate(caretPos.Line)?.GetVisualCoordinate(caretPos).VisualLine;
-		Rect? hintRectangle = null;
 		var unnecessaryTags = Document.Diagnostics.Where(p => p.Tags.Contains(DiagnosticTag.Unnecessary));
 		using (var clip = context.PushClip(EditorArea))
 		{
@@ -2000,17 +2031,8 @@ internal sealed partial class EditorView : Control
 					//true check whether we should draw this line
 					if (y + _editorMetrics.LineHeight < EditorArea.Top) continue; //is bottom in viewport?
 					if (y > EditorArea.Bottom) break;
-					if (i == caretPos.Line && j == relativeCaretVisualLine)
-					{
-						hintRectangle = new Rect(new Point(0, y), new Size(Bounds.Width, _editorMetrics.LineHeight));
-					}
 				}
 			}
-		}
-		if (hintRectangle is not null)
-		{
-			//draw a hint rectangle
-			context.FillRectangle(new SolidColorBrush(Colors.Gray, 0.1), hintRectangle.Value);
 		}
 	}
 

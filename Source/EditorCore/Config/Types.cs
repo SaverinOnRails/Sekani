@@ -30,7 +30,7 @@ internal sealed record LanguageConfig
 internal sealed record EditorConfig
 {
 	//Will have default value
-	public string Theme { get; set; } = "default";
+	public string Theme { get; set; } = "Aquarium";
 }
 
 internal sealed record ThemeConfig
