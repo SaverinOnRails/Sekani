@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Sekani.EditorCore;
+using SekaniUI.Models;
 
 namespace SekaniUI.Controls;
 
@@ -19,11 +20,12 @@ internal sealed partial class EmptyEditorView : ContentControl
 
 	public EmptyEditorView()
 	{
+		this.OnThemeBrush(UiResources.Window.Background, brush => Background = brush);
 		Focusable = true;
 		HorizontalAlignment = HorizontalAlignment.Stretch;
 		VerticalAlignment = VerticalAlignment.Stretch;
-		Background = Brush.Parse("#121212");
 		Content = MainContainer();
+
 	}
 
 	private Control MainContainer()

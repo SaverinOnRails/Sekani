@@ -1,0 +1,137 @@
+# Ayu Dark theme (ported from NvChad base46 "ayu_dark")
+# Original theme: https://github.com/ayu-theme/ayu-vim (dark), modified by NvChad
+[syntax]
+"attribute" = "blue_light"
+"comment" = { fg = "comment", modifiers = ["italic"] }
+"constant" = "yellow_light"
+"constant.numeric" = "yellow_light"
+"constant.builtin" = "yellow_light"
+"constant.character.escape" = "amber"
+"constructor" = "blue_light"
+"function" = "orange"
+"function.builtin" = "coral"
+"function.macro" = "fg"
+"keyword" = "amber"
+"keyword.control" = "amber"
+"keyword.control.import" = "coral"
+"keyword.control.repeat" = "blue_light"
+"keyword.control.exception" = "fg"
+"keyword.directive" = "blue_light"
+"keyword.function" = "amber"
+"keyword.storage" = "blue_light"
+"label" = "blue_light"
+"namespace" = "fg"
+"operator" = "fg"
+"punctuation" = "lilac"
+"punctuation.delimiter" = "lilac"
+"punctuation.bracket" = "lilac"
+"special" = "amber"
+"string" = "green"
+"string.regexp" = "amber"
+"string.special" = "amber"
+"tag" = "blue_light"
+"type" = "blue_light"
+"type.builtin" = "blue_light"
+"type.enum.variant" = "yellow_light"
+"variable" = "fg"
+"variable.builtin" = "yellow_light"
+"variable.parameter" = "lilac"
+"variable.other.member" = "fg"
+
+# Markup
+"markup.heading" = { fg = "coral", modifiers = ["bold"] }
+"markup.list" = "fg"
+"markup.bold" = { modifiers = ["bold"] }
+"markup.italic" = { modifiers = ["italic"] }
+"markup.strikethrough" = { modifiers = ["crossed_out"] }
+"markup.link.url" = { fg = "yellow_light", modifiers = ["underlined"] }
+"markup.link.text" = "fg"
+"markup.link.label" = "amber"
+"markup.quote" = { bg = "black2" }
+"markup.raw" = "yellow_light"
+
+# Diff
+"diff.plus" = "green"
+"diff.minus" = "red"
+"diff.delta" = "light_grey"
+
+# UI
+[ui]
+"background" = { bg = "bg" }
+"text" = "fg"
+"text.focus" = { fg = "fg", bg = "bg_selection" }
+"cursor" = { fg = "bg", bg = "fg" }
+"cursor.primary" = { fg = "bg", bg = "fg" }
+"cursor.match" = { fg = "white", bg = "grey", modifiers = ["bold"] }
+"selection" = { bg = "bg_selection" }
+"selection.primary" = { bg = "bg_selection" }
+"cursorline.primary" = { bg = "black2" }
+"cursorline.secondary" = { bg = "black2" }
+"cursorcolumn.primary" = { bg = "black2" }
+"linenr" = { fg = "grey" }
+"linenr.selected" = { fg = "white" }
+"gutter" = { bg = "bg" }
+"virtual.ruler" = { bg = "black2" }
+"virtual.whitespace" = { fg = "one_bg3" }
+"virtual.indent-guide" = { fg = "one_bg2" }
+"virtual.inlay-hint" = { fg = "light_grey", modifiers = ["italic"] }
+"virtual.jump-label" = { fg = "red", modifiers = ["bold"] }
+"statusline" = { fg = "white", bg = "statusline_bg" }
+"statusline.inactive" = { fg = "light_grey", bg = "statusline_bg" }
+"statusline.normal" = { fg = "bg", bg = "nord_blue", modifiers = ["bold"] }
+"statusline.insert" = { fg = "bg", bg = "dark_purple", modifiers = ["bold"] }
+"statusline.select" = { fg = "bg", bg = "cyan", modifiers = ["bold"] }
+"bufferline" = { fg = "light_grey", bg = "statusline_bg" }
+"bufferline.active" = { fg = "white", bg = "bg", modifiers = ["bold"] }
+"bufferline.background" = { bg = "statusline_bg" }
+"popup" = { fg = "fg", bg = "darker_black" }
+"popup.info" = { fg = "fg", bg = "darker_black" }
+"window" = { fg = "line" }
+"help" = { fg = "fg", bg = "darker_black" }
+"menu" = { fg = "fg", bg = "one_bg" }
+"menu.selected" = { fg = "bg", bg = "pmenu_bg" }
+"menu.scroll" = { fg = "grey", bg = "one_bg" }
+"highlight" = { bg = "one_bg2" }
+"picker.header" = { fg = "blue", modifiers = ["bold"] }
+
+# Diagnostics
+"diagnostic.hint" = { underline = { style = "curl", color = "purple" } }
+"diagnostic.info" = { underline = { style = "curl", color = "green" } }
+"diagnostic.warning" = { underline = { style = "curl", color = "yellow" } }
+"diagnostic.error" = { underline = { style = "curl", color = "red" } }
+"diagnostic.unnecessary" = { modifiers = ["dim"] }
+"hint" = "purple"
+"info" = "green"
+"warning" = "yellow"
+"error" = "red"
+
+[palette]
+bg = "#0B0E14"
+darker_black = "#05080e"
+black2 = "#14171d"
+one_bg = "#1c1f25"
+one_bg2 = "#24272d"
+one_bg3 = "#2b2e34"
+grey = "#33363c"
+light_grey = "#54575d"
+line = "#24272d"
+statusline_bg = "#12151b"
+bg_selection = "#24272d"
+comment = "#3d4046"
+fg = "#c9c7be"
+white = "#ced4df"
+red = "#F07178"
+coral = "#F07174"
+green = "#AAD84C"
+blue = "#36A3D9"
+nord_blue = "#43b0e6"
+blue_light = "#56c3f9"
+yellow = "#E7C547"
+yellow_light = "#FFEE99"
+purple = "#c79bf4"
+dark_purple = "#A37ACC"
+lilac = "#CBA6F7"
+orange = "#ffa455"
+amber = "#FFB454"
+cyan = "#95E6CB"
+pmenu_bg = "#ff9445"

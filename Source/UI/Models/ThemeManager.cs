@@ -1,6 +1,7 @@
 using System;
-using System.Collections.Frozen;
 using System.Collections.Generic;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Sekani.EditorCore;
@@ -21,6 +22,8 @@ public sealed class ThemeManager : IThemeManager
 	private readonly Dictionary<(string Hex, bool Dim), IBrush> _syntaxBrushes = new();
 	private readonly Dictionary<string, SyntaxPaint?> _syntaxPaints = new(StringComparer.Ordinal);
 
+	private ResourceDictionary? _uiResources;
+
 	public Theme? ActiveTheme { get; private set; }
 
 	//We'll use this eventually
@@ -31,15 +34,26 @@ public sealed class ThemeManager : IThemeManager
 		ActiveTheme = theme;
 		_syntaxBrushes.Clear();
 		_syntaxPaints.Clear();
-		LoadUIThemeResources(ActiveTheme.Ui);
-
+		LoadUiThemeResources(theme);
 		ThemeChanged?.Invoke();
-
 	}
 
-	private void LoadUIThemeResources(FrozenDictionary<string, UiStyle> ui)
+	private void LoadUiThemeResources(Theme theme)
 	{
-		
+		var resources = new ResourceDictionary();
+		foreach (var resource in UiResources.All)
+		{
+			if (theme.Ui.TryGetValue(resource.ThemeKey, out var style) && style.Resolve(resource.Layer) is { } hex)
+				resources[resource.Key] = new ImmutableSolidColorBrush(Color.Parse(hex));
+			else
+				Console.WriteLine($"[theme] {theme.Name}: missing ui.\"{resource.ThemeKey}\" ({resource.Layer})");
+		}
+
+		var merged = Application.Current!.Resources.MergedDictionaries;
+		if (_uiResources is not null)
+			merged.Remove(_uiResources);
+		merged.Add(resources);
+		_uiResources = resources;
 	}
 
 	public bool TryGetSyntaxPaint(string capture, out SyntaxPaint paint)

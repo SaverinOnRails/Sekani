@@ -16,6 +16,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Sekani.EditorCore;
@@ -30,6 +31,7 @@ internal sealed partial class EditorView : Control
 	private Typeface _editorFontFace = Typeface.Default;
 	private IEditorContext _editorContext;
 	private ThemeManager? _themeManager;
+	private IBrush _mainBackgroundBrush = null!;
 	private Typeface _normalLineNumberFontFace = Typeface.Default;
 	private Typeface _focusedLineNumberTypeFace = Typeface.Default;
 	private readonly double _fontSize = 16.0F;
@@ -97,7 +99,7 @@ internal sealed partial class EditorView : Control
 	private bool _pointerPressedOnHorizontalScrollbar = false;
 	private bool _pointerPressedOnVerticalScrollbar;
 	private bool _shouldDrawCaretFocusBubble = false;
-	private readonly IBrush _mainTextBrush = Brush.Parse("#F3E6D5");
+	private IBrush _mainTextBrush = null!;
 	private readonly IBrush _lineNumberBrush = new SolidColorBrush(Colors.White, 0.4);
 	private readonly IBrush _lineNumberGutterBrush = new SolidColorBrush(Colors.White, 0.1);
 	private readonly IBrush _focusedLineNumberBrush = new SolidColorBrush(Colors.White, 0.8);
@@ -166,6 +168,13 @@ internal sealed partial class EditorView : Control
 		TimeCaret();
 		TimeTooltip();
 		InitCompletionPopup();
+		this.OnThemeBrush(UiResources.Window.Background, brush =>
+		{
+			_mainBackgroundBrush = brush is ISolidColorBrush solid
+				? new ImmutableSolidColorBrush(solid.Color, solid.Opacity * 0.85)
+				: brush;
+		});
+		this.OnThemeBrush(UiResources.Window.Text, brush => _mainTextBrush = brush);
 	}
 
 	private void TimeTooltip()
@@ -1400,7 +1409,7 @@ internal sealed partial class EditorView : Control
 
 	private void DrawMainRectangle(DrawingContext context)
 	{
-		context.DrawRectangle(new SolidColorBrush(Color.Parse("#121212"), 0.85), new Pen(Brushes.Black, 1), Bounds);
+		context.DrawRectangle(_mainBackgroundBrush, new Pen(Brushes.Black, 1), Bounds);
 	}
 
 	protected override void OnPointerPressed(PointerPressedEventArgs e)
