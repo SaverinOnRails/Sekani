@@ -74,6 +74,13 @@ public sealed class LineCache
 	}
 	private void UpdateDocumentWidth(int width) => Width = Math.Max(Width, width);
 
+	public void ClearRenderCaches()
+	{
+		foreach (var reference in _layoutCache)
+			if (reference is not null && reference.TryGetTarget(out var layout))
+				Array.Clear(layout.VisualLineRenderCache);
+	}
+
 
 	public LineLayout? GetOrCreate(int index)
 	{

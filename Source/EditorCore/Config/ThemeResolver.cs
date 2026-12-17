@@ -14,28 +14,38 @@ internal static class ThemeResolver
 			if (value is string hex && TryNormalizeHex(hex, out var normalized))
 				palette[key] = normalized;
 			else
-				Console.WriteLine($"[theme] {name}: palette.{key} is not a valid hex colour");
+				Console.WriteLine($"[theme] {name}: palette.{key} is not a valid hex color");
 		}
 
+		//Resolve syntax
 		var syntax = new Dictionary<string, SyntaxStyle>(StringComparer.Ordinal);
 		foreach (var (capture, value) in config.Syntax)
 		{
-			if (TryResolveStyle(value, palette, out var style))
+			if (TryResolveSyntaxStyle(value, palette, out var style))
 				syntax[capture] = style;
 			else
 				Console.WriteLine($"[theme] {name}: could not resolve syntax.\"{capture}\"");
 		}
 
-		return new Theme(name, syntax.ToFrozenDictionary(StringComparer.Ordinal));
+		//Resolve ui
+		var ui = new Dictionary<string, UiStyle>(StringComparer.Ordinal);
+		foreach (var (key, value) in config.Ui)
+		{
+			if (TryResolveUiStyle(value, palette, out var style))
+				ui[key] = style;
+			else
+				Console.WriteLine($"[theme] {name}: could not resolve ui.\"{key}\"");
+		}
+		return new Theme(name, syntax.ToFrozenDictionary(StringComparer.Ordinal), ui.ToFrozenDictionary(StringComparer.Ordinal));
 	}
 
-	private static bool TryResolveStyle(object value, Dictionary<string, string> palette, out SyntaxStyle style)
+	private static bool TryResolveSyntaxStyle(object value, Dictionary<string, string> palette, out SyntaxStyle style)
 	{
 		style = default;
 
-		if (value is string colour)
+		if (value is string color)
 		{
-			if (!TryResolveColour(colour, palette, out var fg))
+			if (!TryResolvecolor(color, palette, out var fg))
 				return false;
 			style = new SyntaxStyle(fg, TextModifiers.None);
 			return true;
@@ -46,7 +56,7 @@ internal static class ThemeResolver
 
 		string? foreground = null;
 		if (table.TryGetValue("fg", out var rawFg) &&
-			(rawFg is not string fgName || !TryResolveColour(fgName, palette, out foreground)))
+			(rawFg is not string fgName || !TryResolvecolor(fgName, palette, out foreground)))
 			return false;
 
 		var modifiers = TextModifiers.None;
@@ -59,17 +69,44 @@ internal static class ThemeResolver
 		return true;
 	}
 
-	private static bool TryResolveColour(string value, Dictionary<string, string> palette, out string? colour)
+	private static bool TryResolveUiStyle(object value, Dictionary<string, string> palette, out UiStyle style)
+	{
+		style = default;
+		if (value is string color)
+		{
+			if (!TryResolvecolor(color, palette, out var fallback))
+				return false;
+			style = new UiStyle(fallback);
+			return true;
+		}
+		if (value is not TomlTable table)
+			return false;
+
+		string? foreground = null;
+		if (table.TryGetValue("fg", out var rawFg) &&
+			(rawFg is not string fgName || !TryResolvecolor(fgName, palette, out foreground)))
+			return false;
+
+		string? background = null;
+		if (table.TryGetValue("bg", out var rawBg) &&
+			(rawBg is not string bgName || !TryResolvecolor(bgName, palette, out background)))
+			return false;
+
+		style = new UiStyle(foreground, background);
+		return true;
+	}
+
+	private static bool TryResolvecolor(string value, Dictionary<string, string> palette, out string? color)
 	{
 		if (value.StartsWith('#'))
 		{
 			var ok = TryNormalizeHex(value, out var hex);
-			colour = ok ? hex : null;
+			color = ok ? hex : null;
 			return ok;
 		}
 
 		var found = palette.TryGetValue(value, out var resolved);
-		colour = resolved;
+		color = resolved;
 		return found;
 	}
 

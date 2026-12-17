@@ -52,43 +52,43 @@
 "diff.delta" = "yellow"
 
 # UI
-[UI]
-"ui.background" = { bg = "bg" }
-"ui.text" = "fg"
-"ui.text.focus" = { fg = "fg", bg = "bg_selection" }
-"ui.cursor" = { fg = "bg", bg = "fg" }
-"ui.cursor.primary" = { fg = "bg", bg = "fg" }
-"ui.cursor.match" = { fg = "pink", bg = "bg_selection", modifiers = ["bold"] }
-"ui.selection" = { bg = "bg_selection" }
-"ui.selection.primary" = { bg = "bg_selection" }
-"ui.cursorline.primary" = { bg = "bg_cursorline" }
-"ui.cursorline.secondary" = { bg = "bg_cursorline" }
-"ui.cursorcolumn.primary" = { bg = "bg_cursorline" }
-"ui.linenr" = { fg = "grey_fg" }
-"ui.linenr.selected" = { fg = "fg_dim" }
-"ui.gutter" = { bg = "bg" }
-"ui.virtual.ruler" = { bg = "line" }
-"ui.virtual.whitespace" = { fg = "one_bg3" }
-"ui.virtual.indent-guide" = { fg = "one_bg2" }
-"ui.virtual.inlay-hint" = { fg = "grey_fg2", modifiers = ["italic"] }
-"ui.virtual.jump-label" = { fg = "red", modifiers = ["bold"] }
-"ui.statusline" = { fg = "fg_dim", bg = "statusline_bg" }
-"ui.statusline.inactive" = { fg = "grey_fg2", bg = "statusline_bg" }
-"ui.statusline.normal" = { fg = "bg", bg = "blue_dark", modifiers = ["bold"] }
-"ui.statusline.insert" = { fg = "bg", bg = "green", modifiers = ["bold"] }
-"ui.statusline.select" = { fg = "bg", bg = "purple", modifiers = ["bold"] }
-"ui.bufferline" = { fg = "grey_fg2", bg = "statusline_bg" }
-"ui.bufferline.active" = { fg = "fg", bg = "bg", modifiers = ["bold"] }
-"ui.bufferline.background" = { bg = "statusline_bg" }
-"ui.popup" = { fg = "fg", bg = "black2" }
-"ui.popup.info" = { fg = "fg", bg = "black2" }
-"ui.window" = { fg = "one_bg3" }
-"ui.help" = { fg = "fg", bg = "black2" }
-"ui.menu" = { fg = "fg", bg = "black2" }
-"ui.menu.selected" = { fg = "bg", bg = "red" }
-"ui.menu.scroll" = { fg = "grey", bg = "one_bg" }
-"ui.highlight" = { bg = "one_bg2" }
-"ui.picker.header" = { fg = "blue_dark", modifiers = ["bold"] }
+[ui]
+"background" = { bg = "bg" }
+"text" = "fg"
+"text.focus" = { fg = "fg", bg = "bg_selection" }
+"cursor" = { fg = "bg", bg = "fg" }
+"cursor.primary" = { fg = "bg", bg = "fg" }
+"cursor.match" = { fg = "pink", bg = "bg_selection", modifiers = ["bold"] }
+"selection" = { bg = "bg_selection" }
+"selection.primary" = { bg = "bg_selection" }
+"cursorline.primary" = { bg = "bg_cursorline" }
+"cursorline.secondary" = { bg = "bg_cursorline" }
+"cursorcolumn.primary" = { bg = "bg_cursorline" }
+"linenr" = { fg = "grey_fg" }
+"linenr.selected" = { fg = "fg_dim" }
+"gutter" = { bg = "bg" }
+"virtual.ruler" = { bg = "line" }
+"virtual.whitespace" = { fg = "one_bg3" }
+"virtual.indent-guide" = { fg = "one_bg2" }
+"virtual.inlay-hint" = { fg = "grey_fg2", modifiers = ["italic"] }
+"virtual.jump-label" = { fg = "red", modifiers = ["bold"] }
+"statusline" = { fg = "fg_dim", bg = "statusline_bg" }
+"statusline.inactive" = { fg = "grey_fg2", bg = "statusline_bg" }
+"statusline.normal" = { fg = "bg", bg = "blue_dark", modifiers = ["bold"] }
+"statusline.insert" = { fg = "bg", bg = "green", modifiers = ["bold"] }
+"statusline.select" = { fg = "bg", bg = "purple", modifiers = ["bold"] }
+"bufferline" = { fg = "grey_fg2", bg = "statusline_bg" }
+"bufferline.active" = { fg = "fg", bg = "bg", modifiers = ["bold"] }
+"bufferline.background" = { bg = "statusline_bg" }
+"popup" = { fg = "fg", bg = "black2" }
+"popup.info" = { fg = "fg", bg = "black2" }
+"window" = { fg = "one_bg3" }
+"help" = { fg = "fg", bg = "black2" }
+"menu" = { fg = "fg", bg = "black2" }
+"menu.selected" = { fg = "bg", bg = "red" }
+"menu.scroll" = { fg = "grey", bg = "one_bg" }
+"highlight" = { bg = "one_bg2" }
+"picker.header" = { fg = "blue_dark", modifiers = ["bold"] }
 
 # Diagnostics
 "diagnostic.hint" = { underline = { style = "curl", color = "cyan" } }

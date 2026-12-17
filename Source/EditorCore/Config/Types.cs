@@ -37,6 +37,8 @@ internal sealed record ThemeConfig
 {
 	public TomlTable Syntax { get; init; } = new();
 
+	public TomlTable Ui { get; init; } = new();
+
 	public TomlTable Palette { get; init; } = new();
 }
 
@@ -53,23 +55,60 @@ public enum TextModifiers : ushort
 	CrossedOut = 1 << 6,
 }
 
+//Tree Sitter syntax style, foreground hex color and text modifiers
 public readonly record struct SyntaxStyle(string? Foreground, TextModifiers Modifiers)
 {
 	public bool Has(TextModifiers modifier) => (Modifiers & modifier) == modifier;
 }
 
+public enum UiStyleLayer
+{
+	Foreground,
+	Background,
+}
+
+public readonly record struct UiStyle
+{
+	private readonly string? _fallback;
+	private readonly string? _background;
+	private readonly string? _foreground;
+
+	public UiStyle(string? foreground, string? background)
+	{
+		_foreground = foreground;
+		_background = background;
+	}
+
+	public UiStyle(string? fallback)
+	{
+		_fallback = fallback;
+	}
+
+	//Resolve a ui style given the layer, return the fallback if the table did not contain a table but a single value.
+	public string? Resolve(UiStyleLayer layer) => layer switch
+	{
+		UiStyleLayer.Foreground => _foreground ?? _fallback,
+		UiStyleLayer.Background => _background ?? _fallback,
+		_ => _fallback
+	};
+}
+
+
 public sealed class Theme
 {
+	//Map of capture -> SyntaxStyle
 	private readonly FrozenDictionary<string, SyntaxStyle>.AlternateLookup<ReadOnlySpan<char>> _lookup;
 
 	public string Name { get; }
 
 	public FrozenDictionary<string, SyntaxStyle> Syntax { get; }
+	public FrozenDictionary<string, UiStyle> Ui { get; }
 
-	internal Theme(string name, FrozenDictionary<string, SyntaxStyle> syntax)
+	internal Theme(string name, FrozenDictionary<string, SyntaxStyle> syntax, FrozenDictionary<string, UiStyle> ui)
 	{
 		Name = name;
 		Syntax = syntax;
+		Ui = ui;
 		_lookup = syntax.GetAlternateLookup<ReadOnlySpan<char>>();
 	}
 

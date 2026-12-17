@@ -20,6 +20,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Sekani.EditorCore;
 using Sekani.Integrations.LanguageServer;
+using SekaniUI.Models;
 
 namespace SekaniUI.Controls;
 
@@ -28,6 +29,7 @@ internal sealed partial class EditorView : Control
 	public EditorMetrics _editorMetrics;
 	private Typeface _editorFontFace = Typeface.Default;
 	private IEditorContext _editorContext;
+	private ThemeManager? _themeManager;
 	private Typeface _normalLineNumberFontFace = Typeface.Default;
 	private Typeface _focusedLineNumberTypeFace = Typeface.Default;
 	private readonly double _fontSize = 16.0F;
@@ -60,7 +62,7 @@ internal sealed partial class EditorView : Control
 	  _baseLineNumberWidth +
 	  Math.Max(0, Math.Max(Document.LineCount.ToString().Length - 1, 7)) * _editorMetrics.CharAdvance;
 
-	private bool _drawLineNumbers = false;
+	private bool _drawLineNumbers = true;
 
 	private bool _smoothScroll = true;
 	private bool _useRelativeLineNumber = false;
@@ -253,8 +255,17 @@ internal sealed partial class EditorView : Control
 	protected override void OnDataContextChanged(EventArgs e)
 	{
 		base.OnDataContextChanged(e);
+		_themeManager?.ThemeChanged -= OnThemeChanged;
 		_editorContext = (IEditorContext)DataContext!;
 		_editorContext?.PanelClosed += EditorInputPanelClosed;
+		_themeManager = _editorContext?.ThemeManager as ThemeManager;
+		_themeManager?.ThemeChanged += OnThemeChanged;
+	}
+
+	private void OnThemeChanged()
+	{
+		_lineCache?.ClearRenderCaches();
+		Redraw();
 	}
 
 	private void EditorInputPanelClosed(object? sender, EventArgs e)
@@ -307,74 +318,7 @@ internal sealed partial class EditorView : Control
 		// Document.SetCaret(0);
 	}
 
-	private Dictionary<string, IBrush> _highlightBrushes = new()
-	{
-		["attribute"] = Brush.Parse("#a7a7a7"),                     // g_4
-		["comment"] = Brush.Parse("#737373"),                       // g_6
-		["constant"] = Brush.Parse("#C4693D"),                      // orange_blaze
-		["constant.builtin"] = Brush.Parse("#4A8B8B"),              // blue
-		["constructor"] = Brush.Parse("#e5e5e5"),                   // g_1
-		["embedded"] = Brush.Parse("#b4b4b4"),                      // text
-		["function"] = Brush.Parse("#b4b4b4"),                      // g_3
-		["function.builtin"] = Brush.Parse("#b4b4b4"),              // g_3
-		["keyword"] = Brush.Parse("#B14242"),                       // red_ember
-		["module"] = Brush.Parse("#D87C4A"),                        // orange_glow
-		["number"] = Brush.Parse("#4A8B8B"),                        // blue
-		["operator"] = Brush.Parse("#D87C4A"),                      // orange_glow
-		["property"] = Brush.Parse("#d5d5d5"),                      // g_2
-		["property.builtin"] = Brush.Parse("#4A8B8B"),              // blue
-		["punctuation"] = Brush.Parse("#d5d5d5"),                   // g_2
-		["punctuation.bracket"] = Brush.Parse("#737373"),           // g_6
-		["punctuation.delimiter"] = Brush.Parse("#E49A44"),         // orange_smolder
-		["punctuation.special"] = Brush.Parse("#E5A72A"),           // orange_golden
-		["string"] = Brush.Parse("#DF6464"),                        // red_glowing
-		["string.special"] = Brush.Parse("#D87C4A"),                // orange_glow (regex, symbols, paths)
-		["tag"] = Brush.Parse("#D87C4A"),                           // orange_glow
-		["type"] = Brush.Parse("#4A8B8B"),                          // blue
-		["type.builtin"] = Brush.Parse("#4A8B8B"),                  // blue
-		["variable"] = Brush.Parse("#b4b4b4"),                      // g_3
-		["variable.builtin"] = Brush.Parse("#4A8B8B"),              // blue
-		["variable.parameter"] = Brush.Parse("#d5d5d5"),            // g_2
-
-		["escape"] = Brush.Parse("#d5d5d5"),                        // g_2
-		["string.escape"] = Brush.Parse("#d5d5d5"),                 // g_2
-		["boolean"] = Brush.Parse("#4A8B8B"),                       // blue
-		["label"] = Brush.Parse("#B14242"),                         // red_ember
-		["function.macro"] = Brush.Parse("#B14242"),                // red_ember
-		["comment.documentation"] = Brush.Parse("#949494"),         // g_5
-
-		["markup.heading"] = Brush.Parse("#DF6464"),                // red_glowing
-		["markup.list"] = Brush.Parse("#D87C4A"),                   // orange_glow
-		["markup.bold"] = Brush.Parse("#b4b4b4"),                   // text
-		["markup.italic"] = Brush.Parse("#b4b4b4"),                 // text
-		["markup.link.url"] = Brush.Parse("#DF6464"),               // red_glowing
-		["markup.link.text"] = Brush.Parse("#B14242"),              // red_ember
-		["markup.link.label"] = Brush.Parse("#B14242"),             // red_ember
-		["markup.raw"] = Brush.Parse("#d5d5d5"),                    // g_2
-		["markup.quote"] = Brush.Parse("#b4b4b4"),                  // text
-
-		["diff.plus"] = Brush.Parse("#737373"),                     // g_6
-		["diff.minus"] = Brush.Parse("#B14242"),                    // red_ember
-		["diff.delta"] = Brush.Parse("#89492a")                     // brown
-	};
 	private bool _didMoveScrollBar;
-
-	private IBrush? TryGetHighlight(string capture)
-	{
-		var lookup = _highlightBrushes.GetAlternateLookup<ReadOnlySpan<char>>();
-		ReadOnlySpan<char> current = capture;
-		while (!current.IsEmpty)
-		{
-			if (lookup.TryGetValue(current, out var brush))
-				return brush;
-
-			int lastDot = current.LastIndexOf('.');
-			if (lastDot < 0)
-				break;
-			current = current[..lastDot];
-		}
-		return null;
-	}
 
 	private void TimeCaret()
 	{
@@ -1963,8 +1907,7 @@ internal sealed partial class EditorView : Control
 							var highlights = Document.GetHighlights(logicalOffset, logicalEnd);
 							foreach (var span in highlights)
 							{
-								var hightlightBrush = TryGetHighlight(span.Capture);
-								if (hightlightBrush is not null)
+								if (_themeManager is not null && _themeManager.TryGetSyntaxPaint(span.Capture, out var paint))
 								{
 									var logicalToVisualOffsetArena = lineLayout.LogicalOffsetToVisualOffsetArena;
 									var map = CollectionsMarshal.AsSpan((List<int>)logicalToVisualOffsetArena).Slice(visualLine.ArenaStartIndex, visualLine.ArenaLength);
@@ -1972,7 +1915,11 @@ internal sealed partial class EditorView : Control
 									int e = map[Math.Clamp(span.End - logicalOffset, 0, map.Length - 1)];
 									var vtext = text[s..e];
 									if (e <= s) continue;
-									ft.SetForegroundBrush(hightlightBrush, s, e - s);
+									var length = e - s;
+									if (paint.Foreground is not null) ft.SetForegroundBrush(paint.Foreground, s, length);
+									if (paint.Weight != FontWeight.Normal) ft.SetFontWeight(paint.Weight, s, length);
+									if (paint.Style != FontStyle.Normal) ft.SetFontStyle(paint.Style, s, length);
+									if (paint.Decorations is not null) ft.SetTextDecorations(paint.Decorations, s, length);
 								}
 							}
 						}
@@ -1990,8 +1937,9 @@ internal sealed partial class EditorView : Control
 							var highlights = Document.GetHighlights(lineLogicalStart, lineLogicalEnd);
 							foreach (var span in highlights)
 							{
-								var highlightBrush = TryGetHighlight(span.Capture);
-								if (highlightBrush is not null)
+								if (_themeManager is not null &&
+									_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) &&
+									paint.Foreground is { } highlightBrush)
 								{
 									int spanRelStart = Math.Max(0, span.Start - lineLogicalStart);
 									int spanRelEnd = Math.Min(visualLine.LogicalLength, span.End - lineLogicalStart);
