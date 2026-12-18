@@ -18,12 +18,16 @@ internal sealed class GrammarInstaller(SekaniPaths paths)
 			var sourceDir = paths.TreeSitterSourceDir(grammar.Name);
 			await FetchAsync(grammar.Source, sourceDir, ct);
 
-			var grammarRoot = string.IsNullOrEmpty(grammar.Source.Subpath)
-				? sourceDir
-				: Path.Join(sourceDir, grammar.Source.Subpath);
+			var entry = TreeSitterManifest.TryLoad(sourceDir)?.Find(grammar.Name);
+			var grammarRoot = entry is null ? sourceDir : Path.Join(sourceDir, entry.Path);
 
 			await CompileAsync(grammar.Name, grammarRoot, ct);
-			InstallQueries(grammar.Name, Path.Join(paths.TreeSitterSourceDir(grammar.Name),"queries"));
+
+			if (entry?.Highlights is not null)
+				InstallQueriesFromManifest(grammar.Name, sourceDir, entry);
+			else
+				InstallQueries(grammar.Name, Path.Join(grammarRoot, "queries"));
+
 			return paths.SyntaxDataFor(grammar.Name);
 		}
 		catch (OperationCanceledException) { throw; }
@@ -125,6 +129,31 @@ internal sealed class GrammarInstaller(SekaniPaths paths)
 		Directory.CreateDirectory(dest);
 		foreach (var file in Directory.EnumerateFiles(from, "*.scm"))
 			File.Copy(file, Path.Join(dest, Path.GetFileName(file)), overwrite: true);
+	}
+
+	// Manifest query paths are relative to the repo root, and a list means the files are concatenated in order.
+	private void InstallQueriesFromManifest(string language, string repoRoot, TreeSitterManifestGrammar entry)
+	{
+		var dest = paths.TreeSitterQueriesDir(language);
+		Directory.CreateDirectory(dest);
+
+		foreach (var (kind, files) in entry.Queries())
+		{
+			var parts = new List<string>();
+			foreach (var relative in files)
+			{
+				var full = Path.Join(repoRoot, relative);
+				if (File.Exists(full))
+					parts.Add(File.ReadAllText(full));
+				// else
+				// 	Console.WriteLine($"[grammar] {language}: {kind} query '{relative}' not found, skipping");
+			}
+
+			if (parts.Count > 0)
+				File.WriteAllText(Path.Join(dest, $"{kind}.scm"), string.Join('\n', parts));
+			else if (kind == "highlights")
+				throw new FileNotFoundException($"None of the highlights queries listed in tree-sitter.json exist for '{language}'.");
+		}
 	}
 
 	// ---- process helper ------------------------------------------------------

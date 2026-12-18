@@ -190,8 +190,6 @@ internal sealed class GrammarSource
 	public string Git { get; init; } = "";
 
 	public string Rev { get; init; } = "";
-
-	public string? Subpath { get; init; }
 }
 
 [TomlSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.KebabCaseLower)]

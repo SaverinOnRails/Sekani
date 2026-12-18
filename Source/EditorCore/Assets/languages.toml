@@ -45,6 +45,10 @@ name = "c-sharp"
 source = { git = "https://github.com/tree-sitter/tree-sitter-c-sharp", rev = "cac6d5fb595f5811a076336682d5d595ac1c9e85" }
 
 [[grammar]]
+name = "csv"
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-csv", rev = "f6bf6e35eb0b95fbadea4bb39cb9709507fcb181", subpath = "csv" }
+
+[[grammar]]
 name = "c3"
 source = { git = "https://github.com/c3lang/tree-sitter-c3", rev = "6a8d31ba70a79ddf5bb5b2a18eebe742e0fc0a98" }
 
@@ -110,7 +114,7 @@ source = { git = "https://github.com/stadelmanma/tree-sitter-fortran", rev = "2b
 
 [[grammar]]
 name = "fsharp"
-source = { git = "https://github.com/ionide/tree-sitter-fsharp", rev = "1c2d9351d1f731c08cfdc4ed41e63126ae56e462", subpath = "fsharp" }
+source = { git = "https://github.com/ionide/tree-sitter-fsharp", rev = "1c2d9351d1f731c08cfdc4ed41e63126ae56e462" }
 
 [[grammar]]
 name = "gdscript"
@@ -423,7 +427,7 @@ source = { git = "https://github.com/santhoshtr/tree-sitter-wikitext", rev = "a9
 
 [[grammar]]
 name = "xml"
-source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-xml", rev = "5000ae8f22d11fbe93939b05c1e37cf21117162d" , subpath = "xml"}
+source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-xml", rev = "5000ae8f22d11fbe93939b05c1e37cf21117162d" }
 
 [[grammar]]
 name = "yaml"
@@ -577,6 +581,14 @@ name = "css"
 scope = "source.css"
 injection-regex = "css"
 file-types = ["css"]
+roots = []
+comment-tokens = []
+language-servers = []
+
+[[language]]
+name = "csv"
+scope = "source.csv"
+file-types = ["csv"]
 roots = []
 comment-tokens = []
 language-servers = []
