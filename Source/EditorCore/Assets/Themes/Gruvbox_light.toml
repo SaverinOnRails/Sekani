@@ -81,9 +81,6 @@
 "statusline.normal" = { fg = "bg", bg = "nord_blue", modifiers = ["bold"] }
 "statusline.insert" = { fg = "bg", bg = "dark_purple", modifiers = ["bold"] }
 "statusline.select" = { fg = "bg", bg = "cyan", modifiers = ["bold"] }
-"bufferline" = { fg = "light_grey", bg = "statusline_bg" }
-"bufferline.active" = { fg = "fg", bg = "bg", modifiers = ["bold"] }
-"bufferline.background" = { bg = "statusline_bg" }
 "popup" = { fg = "fg", bg = "darker_black" }
 "popup.info" = { fg = "fg", bg = "darker_black" }
 "window" = { fg = "line" }

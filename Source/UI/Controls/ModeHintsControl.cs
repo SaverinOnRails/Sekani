@@ -5,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Sekani.EditorCore;
+using Avalonia.Controls.Documents;
+using SekaniUI.Models;
 
 namespace SekaniUI.Controls;
 
@@ -12,10 +14,8 @@ internal sealed partial class ModeHintsControl : Border
 {
 	private sealed record Hint(string Key, string Description);
 
-	private static readonly IBrush PanelBackground = new SolidColorBrush(Color.Parse("#131922"), 0.8);
 	private static readonly IBrush PanelBorder = new SolidColorBrush(Colors.White, 0.12);
-	private static readonly IBrush PrimaryText = Brush.Parse("#F3E6D5");
-	private static readonly IBrush MutedText = new SolidColorBrush(Color.Parse("#F3E6D5"), 0.65);
+	private const double MutedTextOpacity = 0.65;
 	private static readonly IBrush KeyBackground = new SolidColorBrush(Colors.White, 0.08);
 	private static readonly IBrush KeyBorder = new SolidColorBrush(Colors.White, 0.12);
 	private static readonly FontFamily HintFont = new("Cascadia Code");
@@ -54,7 +54,8 @@ internal sealed partial class ModeHintsControl : Border
 
 	public ModeHintsControl()
 	{
-		Background = PanelBackground;
+		this.BindThemeBrush(BackgroundProperty, UiResources.Popup.Background, 0.8);
+		this.BindThemeBrush(TextElement.ForegroundProperty, UiResources.Popup.Foreground);
 		BorderBrush = PanelBorder;
 		BorderThickness = new Thickness(1);
 		CornerRadius = new CornerRadius(6);
@@ -64,7 +65,6 @@ internal sealed partial class ModeHintsControl : Border
 
 		_title = new TextBlock
 		{
-			Foreground = PrimaryText,
 			FontFamily = HintFont,
 			FontSize = FontSize,
 			FontWeight = FontWeight.SemiBold,
@@ -117,7 +117,6 @@ internal sealed partial class ModeHintsControl : Border
 				Child = new TextBlock
 				{
 					Text = displayHint.Key,
-					Foreground = PrimaryText,
 					FontFamily = HintFont,
 					FontSize = FontSize,
 					HorizontalAlignment = HorizontalAlignment.Center,
@@ -126,7 +125,7 @@ internal sealed partial class ModeHintsControl : Border
 			var description = new TextBlock
 			{
 				Text = displayHint.Description,
-				Foreground = MutedText,
+				Opacity = MutedTextOpacity,
 				FontFamily = HintFont,
 				FontSize = FontSize,
 				VerticalAlignment = VerticalAlignment.Center,

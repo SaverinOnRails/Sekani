@@ -13,6 +13,8 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Sekani.EditorCore;
 using System.Collections.Generic;
+using Avalonia.Controls.Documents;
+using SekaniUI.Models;
 
 namespace SekaniUI.Controls;
 
@@ -20,11 +22,17 @@ public class BigInputPrompt : FocusablePromptControl
 {
 	private ListBox? _fileList;
 	private int _filterRequestVersion;
+	private IBrush _menuForeground = null!;
+	private IBrush _menuSelectedBackground = null!;
+	private IBrush _menuSelectedForeground = null!;
 
 	public BigInputPrompt()
 	{
 		HorizontalAlignment = HorizontalAlignment.Stretch;
 		VerticalAlignment = VerticalAlignment.Stretch;
+		this.OnThemeBrush(UiResources.Menu.Foreground, brush => _menuForeground = brush);
+		this.OnThemeBrush(UiResources.Menu.SelectedBackground, brush => _menuSelectedBackground = brush);
+		this.OnThemeBrush(UiResources.Menu.SelectedForeground, brush => _menuSelectedForeground = brush);
 
 		AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
 	}
@@ -36,8 +44,8 @@ public class BigInputPrompt : FocusablePromptControl
 		var wrapperGrid = new Grid() { ColumnDefinitions = new("25*,50*,25*") };
 
 		var mainGrid = new Grid() { Height = 700, RowDefinitions = new("70, *") };
-		mainGrid.Bind(Grid.BackgroundProperty,
-			this.GetResourceObservable("BackgroundColor", obj => obj is Color c ? new SolidColorBrush(c, 0.8) : null));
+		mainGrid.BindThemeBrush(Grid.BackgroundProperty, UiResources.Menu.Background, 0.9);
+		mainGrid.BindThemeBrush(TextElement.ForegroundProperty, UiResources.Menu.Foreground);
 		mainGrid.BackdropEffect = new BlurEffect() { Radius = 30 };
 		Grid.SetColumn(mainGrid, 1);
 		wrapperGrid.Children.Add(mainGrid);
@@ -67,6 +75,26 @@ public class BigInputPrompt : FocusablePromptControl
 			Setters = {
 				new Setter(FocusableProperty, false),
 			}
+		});
+		_fileList.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
+		{
+			Setters = { new Setter(ListBoxItem.ForegroundProperty, _menuForeground) }
+		});
+		_fileList.Styles.Add(new Style(x => x.OfType<ListBoxItem>().Class(":selected"))
+		{
+			Setters = { new Setter(ListBoxItem.ForegroundProperty, _menuSelectedForeground) }
+		});
+		_fileList.Styles.Add(new Style(x => x.OfType<ListBoxItem>().Class(":selected").Template().OfType<Border>().Name("SelectionBackground"))
+		{
+			Setters = { new Setter(Border.BackgroundProperty, _menuSelectedBackground) }
+		});
+		_fileList.Styles.Add(new Style(x => x.OfType<ListBoxItem>().Class(":selected").Template().OfType<Border>().Name("SelectionBackground"))
+		{
+			Setters = { new Setter(Border.OpacityProperty, 1d) }
+		});
+		_fileList.Styles.Add(new Style(x => x.OfType<ListBoxItem>().Class(":selected").Template().OfType<PathIcon>().Name("CheckSelected"))
+		{
+			Setters = { new Setter(PathIcon.ForegroundProperty, _menuSelectedForeground) }
 		});
 		if (_listContext?.Entries.Count > 0)
 			_fileList.SelectedIndex = 0;

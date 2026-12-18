@@ -45,11 +45,13 @@ internal sealed partial class EditorView : Control
 	const float _baseLineNumberWidth = 20;
 	private readonly DispatcherTimer _tooltipTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
 	private List<Diagnostic> _hoveredDiagnostics = [];
-	private static readonly IBrush TooltipBackground = new SolidColorBrush(Color.Parse("#131922"), 0.95);
 	private static readonly IBrush TooltipBorder = new SolidColorBrush(Colors.White, 0.08);
 	private static readonly IBrush TooltipSeparator = new SolidColorBrush(Colors.White, 0.06);
-	private static readonly IBrush TooltipText = Brush.Parse("#F3E6D5");
-	private static readonly IBrush TooltipMutedText = new SolidColorBrush(Color.Parse("#F3E6D5"), 0.5);
+	private const double MutedTextOpacity = 0.6;
+	private IBrush _popupBackground = null!;
+	private IBrush _popupForeground = null!;
+	private IBrush _menuSelectedBackground = null!;
+	private IBrush _menuSelectedForeground = null!;
 	private const int _maxVisibleCompletionRows = 10;
 	private Popup _completionPopup = null!;
 	private ListBox _completionList = null!;
@@ -175,7 +177,7 @@ internal sealed partial class EditorView : Control
 		this.OnThemeBrush(UiResources.Window.Background, brush =>
 		{
 			_mainBackgroundBrush = brush is ISolidColorBrush solid
-				? new ImmutableSolidColorBrush(solid.Color, solid.Opacity * 0.85)
+				? new ImmutableSolidColorBrush(solid.Color, solid.Opacity * 0.9)
 				: brush;
 		});
 		this.OnThemeBrush(UiResources.Window.Text, brush => _mainTextBrush = brush);
@@ -185,6 +187,10 @@ internal sealed partial class EditorView : Control
 		this.OnThemeBrush(UiResources.Editor.SelectionPrimary, brush => _primarySelectionBrush = brush);
 		this.OnThemeBrush(UiResources.Editor.CursorLinePrimary, brush => _primaryCursorLineBrush = brush);
 		this.OnThemeBrush(UiResources.Editor.CursorLineSecondary, brush => _secondaryCursorLineBrush = brush);
+		this.OnThemeBrush(UiResources.Popup.Background, brush => _popupBackground = brush);
+		this.OnThemeBrush(UiResources.Popup.Foreground, brush => { _popupForeground = brush; RefreshCompletionItemTheme(); });
+		this.OnThemeBrush(UiResources.Menu.SelectedBackground, brush => { _menuSelectedBackground = brush; RefreshCompletionItemTheme(); });
+		this.OnThemeBrush(UiResources.Menu.SelectedForeground, brush => { _menuSelectedForeground = brush; RefreshCompletionItemTheme(); });
 	}
 
 	private void TimeTooltip()
@@ -228,7 +234,7 @@ internal sealed partial class EditorView : Control
 				Padding = new Thickness(10, 8, 12, 8),
 				Child = stack,
 			},
-			Background = TooltipBackground,
+			Background = _popupBackground,
 			BorderBrush = TooltipBorder,
 			BorderThickness = new Thickness(1),
 			CornerRadius = new CornerRadius(4),
@@ -254,7 +260,8 @@ internal sealed partial class EditorView : Control
 			header.Children.Add(new TextBlock
 			{
 				Text = origin,
-				Foreground = TooltipMutedText,
+				Foreground = _popupForeground,
+				Opacity = MutedTextOpacity,
 				FontFamily = _editorFontFace.FontFamily,
 				FontSize = 14,
 			});
@@ -262,7 +269,7 @@ internal sealed partial class EditorView : Control
 		var message = new TextBlock
 		{
 			Text = diagnostic.Message,
-			Foreground = TooltipText,
+			Foreground = _popupForeground,
 			FontFamily = _editorFontFace.FontFamily,
 			FontSize = 17,
 			TextWrapping = TextWrapping.Wrap,
@@ -2535,13 +2542,12 @@ internal sealed partial class EditorView : Control
 
 		_completionDetailText = new TextBlock
 		{
-			Foreground = TooltipMutedText,
+			Opacity = MutedTextOpacity,
 			FontSize = 14,
 			TextWrapping = TextWrapping.Wrap,
 		};
 		_completionDocumentationText = new TextBlock
 		{
-			Foreground = TooltipText,
 			FontSize = 15,
 			TextWrapping = TextWrapping.Wrap,
 			TextTrimming = TextTrimming.CharacterEllipsis,
@@ -2556,6 +2562,19 @@ internal sealed partial class EditorView : Control
 			MaxWidth = 300,
 			Child = new StackPanel { Children = { _completionDetailText, _completionDocumentationText } },
 		};
+		_completionDetailText.BindThemeBrush(TextBlock.ForegroundProperty, UiResources.Popup.Foreground);
+		_completionDocumentationText.BindThemeBrush(TextBlock.ForegroundProperty, UiResources.Popup.Foreground);
+
+		var completionBorder = new Border
+		{
+			BorderBrush = TooltipBorder,
+			BorderThickness = new Thickness(2),
+			CornerRadius = new CornerRadius(6),
+			ClipToBounds = true,
+			IsHitTestVisible = false,
+			Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { _completionList, _completionDetails } },
+		};
+		completionBorder.BindThemeBrush(Border.BackgroundProperty, UiResources.Popup.Background);
 
 		_completionPopup = new Popup
 		{
@@ -2568,28 +2587,25 @@ internal sealed partial class EditorView : Control
 				| PopupPositionerConstraintAdjustment.SlideX
 				| PopupPositionerConstraintAdjustment.SlideY,
 			IsLightDismissEnabled = false,
-			Child = new Border
-			{
-				Background = TooltipBackground,
-				BorderBrush = TooltipBorder,
-				BorderThickness = new Thickness(2),
-				CornerRadius = new CornerRadius(6),
-				ClipToBounds = true,
-				// MaxWidth = 560,
-				IsHitTestVisible = false,
-				Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { _completionList, _completionDetails } },
-			},
+			Child = completionBorder,
 		};
 		LogicalChildren.Add(_completionPopup);
 	}
 
-	private static ControlTheme CreateCompletionItemTheme()
+	private void RefreshCompletionItemTheme()
+	{
+		if (_completionList is not null)
+			_completionList.ItemContainerTheme = CreateCompletionItemTheme();
+	}
+
+	private ControlTheme CreateCompletionItemTheme()
 	{
 		var theme = new ControlTheme(typeof(ListBoxItem))
 		{
 			Setters =
 			{
 				new Setter(TemplatedControl.BackgroundProperty, Brushes.Transparent),
+				new Setter(TemplatedControl.ForegroundProperty, _popupForeground),
 				new Setter(TemplatedControl.BorderBrushProperty, Brushes.Transparent),
 				new Setter(TemplatedControl.BorderThicknessProperty, new Thickness(2, 0, 0, 0)),
 				new Setter(TemplatedControl.PaddingProperty, new Thickness(10, 3, 12, 3)),
@@ -2612,7 +2628,8 @@ internal sealed partial class EditorView : Control
 		{
 			Setters =
 			{
-				new Setter(TemplatedControl.BackgroundProperty, TooltipSeparator),
+				new Setter(TemplatedControl.BackgroundProperty, _menuSelectedBackground),
+				new Setter(TemplatedControl.ForegroundProperty, _menuSelectedForeground),
 				new Setter(TemplatedControl.BorderBrushProperty, CompletionAccentBrush),
 			},
 		});
@@ -2626,17 +2643,20 @@ internal sealed partial class EditorView : Control
 		var kind = new TextBlock
 		{
 			Text = CompletionKindIcon(item.Kind),
-			Foreground = CompletionKindBrush(item.Kind),
 			FontFamily = BundledNerdFont,
 			FontSize = _fontSize,
 			Width = 28,
 			TextAlignment = TextAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center,
 		};
+		if (CompletionKindBrush(item.Kind) is { } kindBrush)
+			kind.Foreground = kindBrush;
+		else
+			kind.Opacity = MutedTextOpacity;
+
 		var label = new TextBlock
 		{
 			Text = item.Label,
-			Foreground = TooltipText,
 			FontFamily = _editorFontFace.FontFamily,
 			FontSize = _fontSize,
 			TextTrimming = TextTrimming.CharacterEllipsis,
@@ -2651,7 +2671,7 @@ internal sealed partial class EditorView : Control
 			var detail = new TextBlock
 			{
 				Text = item.Detail,
-				Foreground = TooltipMutedText,
+				Opacity = MutedTextOpacity,
 				FontFamily = _editorFontFace.FontFamily,
 				FontSize = 13,
 				MaxWidth = 200,
@@ -2666,7 +2686,7 @@ internal sealed partial class EditorView : Control
 		return row;
 	}
 
-	private static IBrush CompletionKindBrush(CompletionItemKind? kind) => kind switch
+	private static IBrush? CompletionKindBrush(CompletionItemKind? kind) => kind switch
 	{
 		CompletionItemKind.Method or CompletionItemKind.Function or CompletionItemKind.Constructor
 			or CompletionItemKind.Event or CompletionItemKind.Operator => CompletionCallableBrush,
@@ -2675,7 +2695,7 @@ internal sealed partial class EditorView : Control
 		CompletionItemKind.Class or CompletionItemKind.Struct or CompletionItemKind.Interface or CompletionItemKind.Enum
 			or CompletionItemKind.Module or CompletionItemKind.TypeParameter => CompletionTypeBrush,
 		CompletionItemKind.Constant or CompletionItemKind.EnumMember => CompletionConstantBrush,
-		_ => TooltipMutedText,
+		_ => null,
 	};
 
 	private void UpdateCompletionDetails()

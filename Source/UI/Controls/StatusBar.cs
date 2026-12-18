@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Sekani.EditorCore;
 using Sekani.Integrations.LanguageServer;
 using SekaniUI.Models;
+using Avalonia.Controls.Documents;
 
 namespace SekaniUI.Controls;
 
@@ -35,7 +36,7 @@ internal sealed partial class StatusBar : Border
 	private static readonly IBrush LspRunningBrush = Brush.Parse("#9ece6a");
 	private static readonly IBrush LspStartingBrush = Brush.Parse("#e0af68");
 	private static readonly IBrush LspStoppedBrush = Brush.Parse("#f7768e");
-	private static readonly IBrush PopupBackground = new SolidColorBrush(Color.Parse("#131922"), 0.95);
+	private const double PopupMutedOpacity = 0.6;
 	private static readonly IBrush PopupBorder = new SolidColorBrush(Colors.White, 0.08);
 	private static readonly IBrush PopupSeparator = new SolidColorBrush(Colors.White, 0.06);
 	private static readonly IBrush PopupCurrentRow = new SolidColorBrush(Colors.White, 0.04);
@@ -122,9 +123,8 @@ internal sealed partial class StatusBar : Border
 			BorderThickness = new Thickness(0),
 			Padding = new Thickness(0),
 			MaxWidth = 720,
-			Content = new Border
+			Content = CreateLspToolTipBorder(new Border
 			{
-				Background = PopupBackground,
 				BorderBrush = PopupBorder,
 				BorderThickness = new Thickness(1),
 				CornerRadius = new CornerRadius(4),
@@ -133,7 +133,7 @@ internal sealed partial class StatusBar : Border
 				MaxWidth = 680,
 				Padding = new Thickness(0, 0, 0, 4),
 				Child = _lspToolTipContent,
-			},
+			}),
 		};
 		ToolTip.SetTip(_lspSegment, _lspToolTip);
 		ToolTip.SetPlacement(_lspSegment, PlacementMode.Top);
@@ -175,18 +175,45 @@ internal sealed partial class StatusBar : Border
 		this.OnThemeBrush(UiResources.StatusLine.SelectBackground, brush => { _selectBackground = brush; QueueRefresh(); });
 		this.OnThemeBrush(UiResources.StatusLine.SelectForeground, brush => { _selectForeground = brush; QueueRefresh(); });
 
+		BoxShadow = new BoxShadows(new BoxShadow
+		{
+			OffsetX = 0,
+			OffsetY = -4,
+			Blur = 16,
+			Spread = -4,
+			Color = Colors.Black,
+		});
+
 		Refresh();
 	}
 
-	private static TextBlock CreateText(IBrush? foreground, string? text = null) => new()
+	private static Border CreateLspToolTipBorder(Border border)
 	{
-		Foreground = foreground,
-		FontFamily = BarFont,
-		FontSize = 14.5,
-		// FontWeight = weight ?? FontWeight.Normal,
-		VerticalAlignment = VerticalAlignment.Center,
-		Text = text,
-	};
+		border.BindThemeBrush(Border.BackgroundProperty, UiResources.Popup.Background);
+		border.BindThemeBrush(TextElement.ForegroundProperty, UiResources.Popup.Foreground);
+		return border;
+	}
+
+	private static TextBlock CreatePopupText(string? text, bool muted = false)
+	{
+		var block = CreateText(null, text);
+		if (muted) block.Opacity = PopupMutedOpacity;
+		return block;
+	}
+
+	private static TextBlock CreateText(IBrush? foreground, string? text = null)
+	{
+		var block = new TextBlock
+		{
+			FontFamily = BarFont,
+			FontSize = 14.5,
+			VerticalAlignment = VerticalAlignment.Center,
+			Text = text,
+		};
+		if (foreground is not null)
+			block.Foreground = foreground;
+		return block;
+	}
 
 	private static Border CreateSegment(Control content, IBrush? background = null) => new()
 	{
@@ -441,13 +468,13 @@ internal sealed partial class StatusBar : Border
 			BorderThickness = new Thickness(0, 0, 0, 1),
 			Padding = new Thickness(12, 6),
 			Margin = new Thickness(0, 0, 0, 4),
-			Child = CreateText(MutedText, "Language servers"),
+			Child = CreatePopupText("Language servers", muted: true),
 		});
 
 		var servers = LspManager?.GetServers() ?? [];
 		if (servers.Count == 0)
 		{
-			var empty = CreateText(MutedText, "No language servers spawned");
+			var empty = CreatePopupText("No language servers spawned", muted: true);
 			empty.Margin = new Thickness(12, 4);
 			_lspToolTipContent.Children.Add(empty);
 			return;
@@ -467,14 +494,14 @@ internal sealed partial class StatusBar : Border
 		dot.VerticalAlignment = VerticalAlignment.Top;
 		dot.Margin = new Thickness(0, 0, 10, 0);
 
-		var name = CreateText(PrimaryText, $"{server.Key.Server}({server.CommandLine})");
+		var name = CreatePopupText($"{server.Key.Server}({server.CommandLine})");
 		if (isCurrent) name.FontWeight = FontWeight.SemiBold;
 
-		var detail = CreateText(MutedText, $"{ShortenDirectory(server.Key.RootDirectory)}");
+		var detail = CreatePopupText($"{ShortenDirectory(server.Key.RootDirectory)}", muted: true);
 		detail.FontSize = 12.5;
 		detail.TextTrimming = TextTrimming.CharacterEllipsis;
 
-		var pid = CreateText(MutedText, server.ProcessId is { } id ? $"{id}" : "–");
+		var pid = CreatePopupText(server.ProcessId is { } id ? $"{id}" : "–", muted: true);
 		pid.VerticalAlignment = VerticalAlignment.Top;
 		pid.Margin = new Thickness(16, 0, 0, 0);
 		pid.MinWidth = 90;

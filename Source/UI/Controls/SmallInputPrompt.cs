@@ -5,6 +5,8 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Sekani.EditorCore;
 using ShadUI;
+using Avalonia.Controls.Documents;
+using SekaniUI.Models;
 
 namespace SekaniUI.Controls;
 
@@ -32,8 +34,8 @@ public class SmallInputPrompt : FocusablePromptControl
 	{
 		var panel = new Panel() { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
 		var grid = new Grid() { ColumnDefinitions = new("*,*") };
-		panel.Bind(Panel.BackgroundProperty,
-			this.GetResourceObservable("BackgroundColor", obj => obj is Color c ? new SolidColorBrush(c) : null));
+		panel.BindThemeBrush(Panel.BackgroundProperty, UiResources.Menu.Background);
+		panel.BindThemeBrush(TextElement.ForegroundProperty, UiResources.Menu.Foreground);
 		_textBox.InnerRightContent = new PathIcon
 		{
 			Data = Icons.Search,

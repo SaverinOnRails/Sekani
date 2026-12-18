@@ -43,6 +43,14 @@ public static class UiResources
 		public static readonly UiResource Foreground = new("Sekani.Popup.Foreground", "popup", UiStyleLayer.Foreground);
 	}
 
+	public static class Menu
+	{
+		public static readonly UiResource Background = new("Sekani.Menu.Background", "menu", UiStyleLayer.Background);
+		public static readonly UiResource Foreground = new("Sekani.Menu.Foreground", "menu", UiStyleLayer.Foreground);
+		public static readonly UiResource SelectedBackground = new("Sekani.Menu.Selected.Background", "menu.selected", UiStyleLayer.Background);
+		public static readonly UiResource SelectedForeground = new("Sekani.Menu.Selected.Foreground", "menu.selected", UiStyleLayer.Foreground);
+	}
+
 	public static readonly UiResource[] All =
 	[
 		Window.Background, Window.Text,
@@ -54,5 +62,7 @@ public static class UiResources
 		StatusLine.InsertBackground, StatusLine.InsertForeground,
 		StatusLine.SelectBackground, StatusLine.SelectForeground,
 		Popup.Background, Popup.Foreground,
+		Menu.Background, Menu.Foreground,
+		Menu.SelectedBackground, Menu.SelectedForeground,
 	];
 }
