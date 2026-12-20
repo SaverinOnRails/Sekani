@@ -1890,7 +1890,6 @@ internal sealed partial class EditorView : Control
 		int currentVisualLine = 0;
 		int logicalLineToBeginCount = visibleTextBounds.firstLogicalLine;
 		var lastLogicalLine = visibleTextBounds.lastPossibleLogicalLine + 5;
-		var unnecessaryTags = Document.Diagnostics.Where(p => p.Tags.Contains(DiagnosticTag.Unnecessary));
 		using (var clip = context.PushClip(EditorArea))
 		{
 			for (int i = logicalLineToBeginCount; i <= visibleTextBounds.lastPossibleLogicalLine; i++)
@@ -1898,10 +1897,9 @@ internal sealed partial class EditorView : Control
 				// Console.WriteLine($"Line : {i + 1}");
 				if (i >= Document.LineCount) break;
 				if (i < 0) continue;
-				var logicalLineAbsoluteOffset = Document.GetOffset(new(0, i));
 				var lineLayout = _lineCache.GetOrCreate(i);
-
 				if (lineLayout is null) return;
+				var syntaxLine = Document.Syntax?.GetOrCreate(i);
 				for (int j = 0; j < lineLayout.VisualLines.Count; j++)
 				{
 					double x, y = 0;
@@ -1911,9 +1909,9 @@ internal sealed partial class EditorView : Control
 					  visualLine.VisualStringLength);
 
 					FormattedText ft;
-					if (lineLayout.VisualLineRenderCache[j] is FormattedText _ft)
+					if (lineLayout.VisualLineRenderCache[j] is RenderedVisualLine cached && ReferenceEquals(cached.Syntax, syntaxLine))
 					{
-						ft = _ft;
+						ft = cached.Text;
 					}
 					else
 					{
@@ -1924,7 +1922,9 @@ internal sealed partial class EditorView : Control
 						  _editorFontFace,
 						  _fontSize,
 						  _mainTextBrush);
-						lineLayout.VisualLineRenderCache[j] = ft;
+						if (syntaxLine is not null)
+							ApplySyntax(ft, syntaxLine, lineLayout, visualLine);
+						lineLayout.VisualLineRenderCache[j] = new RenderedVisualLine(ft, syntaxLine);
 					}
 
 					var expectedPixelWidth = _editorMetrics.CharAdvance * visualLine.VisualStringLength;
@@ -1945,57 +1945,19 @@ internal sealed partial class EditorView : Control
 					{
 						point = point.WithY(y);
 						point = point.WithX(x);
-						//apply highlighting
-						var logicalOffset = logicalLineAbsoluteOffset + visualLine.LogicalOffset;
-						var logicalEnd = logicalOffset + visualLine.LogicalLength;
-						//TODO: Reuse this in the FormattedText Cache, invalidate precisely from treesitter
-						if (Document.TreeSitterClientActive)
-						{
-							var highlights = Document.GetHighlights(logicalOffset, logicalEnd);
-							foreach (var span in highlights)
-							{
-								if (_themeManager is not null && _themeManager.TryGetSyntaxPaint(span.Capture, out var paint))
-								{
-									var logicalToVisualOffsetArena = lineLayout.LogicalOffsetToVisualOffsetArena;
-									var map = CollectionsMarshal.AsSpan((List<int>)logicalToVisualOffsetArena).Slice(visualLine.ArenaStartIndex, visualLine.ArenaLength);
-									int s = map[Math.Clamp(span.Start - logicalOffset, 0, map.Length - 1)];
-									int e = map[Math.Clamp(span.End - logicalOffset, 0, map.Length - 1)];
-									var vtext = text[s..e];
-									if (e <= s) continue;
-									var length = e - s;
-									if (paint.Foreground is not null) ft.SetForegroundBrush(paint.Foreground, s, length);
-									if (paint.Weight != FontWeight.Normal) ft.SetFontWeight(paint.Weight, s, length);
-									if (paint.Style != FontStyle.Normal) ft.SetFontStyle(paint.Style, s, length);
-									if (paint.Decorations is not null) ft.SetTextDecorations(paint.Decorations, s, length);
-								}
-							}
-						}
 						context.DrawText(ft, point);
 					}
 					else
 					{
-						var lineLogicalStart = logicalLineAbsoluteOffset + visualLine.LogicalOffset;
-						var lineLogicalEnd = lineLogicalStart + visualLine.LogicalLength;
 						var charBrushes = new IBrush[visualLine.LogicalLength];
 						Array.Fill(charBrushes, _mainTextBrush);
-
-						if (Document.TreeSitterClientActive)
+						if (syntaxLine is not null && _themeManager is not null)
 						{
-							var highlights = Document.GetHighlights(lineLogicalStart, lineLogicalEnd);
-							foreach (var span in highlights)
+							foreach (var span in syntaxLine.SpansWithin(visualLine.LogicalOffset, visualLine.LogicalLength))
 							{
-								if (_themeManager is not null &&
-									_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) &&
-									paint.Foreground is { } highlightBrush)
-								{
-									int spanRelStart = Math.Max(0, span.Start - lineLogicalStart);
-									int spanRelEnd = Math.Min(visualLine.LogicalLength, span.End - lineLogicalStart);
-
-									for (int c = spanRelStart; c < spanRelEnd; c++)
-									{
-										charBrushes[c] = highlightBrush;
-									}
-								}
+								if (!_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) || paint.Foreground is not { } brush) continue;
+								for (int c = span.Start; c < span.End; c++)
+									charBrushes[c] = brush;
 							}
 						}
 						var graphemeBoundaries = lineLayout.GraphemeBoundaries;
@@ -2043,6 +2005,29 @@ internal sealed partial class EditorView : Control
 		}
 	}
 
+
+	private sealed record RenderedVisualLine(FormattedText Text, SyntaxLine? Syntax);
+
+	private void ApplySyntax(FormattedText ft, SyntaxLine syntaxLine, LineLayout lineLayout, VisualLine visualLine)
+	{
+		if (_themeManager is null) return;
+		var map = CollectionsMarshal.AsSpan((List<int>)lineLayout.LogicalOffsetToVisualOffsetArena)
+			.Slice(visualLine.ArenaStartIndex, visualLine.ArenaLength);
+		if (map.IsEmpty) return;
+
+		foreach (var span in syntaxLine.SpansWithin(visualLine.LogicalOffset, visualLine.LogicalLength))
+		{
+			if (!_themeManager.TryGetSyntaxPaint(span.Capture, out var paint)) continue;
+			var start = map[Math.Min(span.Start, map.Length - 1)];
+			var end = map[Math.Min(span.End, map.Length - 1)];
+			var length = end - start;
+			if (length <= 0) continue;
+			if (paint.Foreground is not null) ft.SetForegroundBrush(paint.Foreground, start, length);
+			if (paint.Weight != FontWeight.Normal) ft.SetFontWeight(paint.Weight, start, length);
+			if (paint.Style != FontStyle.Normal) ft.SetFontStyle(paint.Style, start, length);
+			if (paint.Decorations is not null) ft.SetTextDecorations(paint.Decorations, start, length);
+		}
+	}
 
 	private Rect? GetCursorRect(Sekani.EditorCore.Range cursor)
 	{

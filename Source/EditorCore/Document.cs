@@ -33,6 +33,8 @@ public sealed class SekaniDocument : IDisposable
 		}
 	}
 	private LineCache? _lineCache;
+	private SyntaxCache? _syntaxCache;
+	public SyntaxCache? Syntax => TreeSitterClientActive ? _syntaxCache : null;
 	private LineCache? _nonWrappingLineCache;
 	private readonly LspManager? _lsp;
 	private TreeSitterClient? _treeSitterClient;
@@ -160,12 +162,12 @@ public sealed class SekaniDocument : IDisposable
 
 	public void GoToLine(int target, bool extendSelection)
 	{
-		var line = Math.Clamp(target- 1, 0, LineCount);
-		if(extendSelection)
-			MoveHead(GetOffset(new Coordinate(0,line)), Selections.PrimaryIndex);
+		var line = Math.Clamp(target - 1, 0, LineCount);
+		if (extendSelection)
+			MoveHead(GetOffset(new Coordinate(0, line)), Selections.PrimaryIndex);
 		else
 			SetCursor(new Coordinate(0, line));
-		
+
 	}
 
 	public void PlaceCursorAtLineStart()
@@ -248,6 +250,8 @@ public sealed class SekaniDocument : IDisposable
 			_lsp.CompletionsChanged -= OnLspCompletionsChanged;
 		}
 
+		_syntaxCache?.Dispose();
+		_syntaxCache = null;
 		_treeSitterClient?.Dispose();
 		_treeSitterClient = null;
 
@@ -275,6 +279,8 @@ public sealed class SekaniDocument : IDisposable
 				case SyntaxData syntaxData:
 					_treeSitterClient = new(_pieceTable.Slice, syntaxData);
 					_treeSitterClient.ParseBuffer(string.Concat(_pieceTable.OriginalBuffer)); //send normalised line endings
+					if(_treeSitterClient.Active)
+						_syntaxCache = new(_pieceTable,_treeSitterClient);
 					break;
 				case GrammarMissing missing:
 					toastManager.ShowWarningToast("Syntax highlighting unavailable",

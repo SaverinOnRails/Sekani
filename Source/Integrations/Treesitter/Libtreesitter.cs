@@ -417,6 +417,21 @@ internal sealed class TSTree : IDisposable
 		return ptr != nint.Zero ? new TSLanguage(ptr) : null;
 	}
 	internal void edit(TSInputEdit edit) { ts_tree_edit(Ptr, ref edit); }
+
+	internal unsafe TSRange[] changed_ranges(TSTree newTree)
+	{
+		var ptr = ts_tree_get_changed_ranges(Ptr, newTree.Ptr, out uint length);
+		if (ptr == nint.Zero) return [];
+		try
+		{
+			return new ReadOnlySpan<TSRange>((void*)ptr, (int)length).ToArray();
+		}
+		finally
+		{
+			NativeMemory.Free((void*)ptr);
+		}
+	}
+
 	#region PInvoke
 	/**
 	* Create a shallow copy of the syntax tree. This is very fast.
