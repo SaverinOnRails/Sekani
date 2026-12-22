@@ -79,7 +79,7 @@ internal sealed partial class EditorView : Control
 
 	private bool _drawLineNumbers = true;
 
-	private bool _smoothScroll = false;
+	private bool _smoothScroll = true;
 	private bool _useRelativeLineNumber = false;
 	private double LineNumberSectWidth =>
 	  _drawLineNumbers ? LineNumberSectDisplayWidth : 0;
@@ -538,7 +538,11 @@ internal sealed partial class EditorView : Control
 		if (_smoothScroll)
 			TryStartSmoothScroll();
 		else
+		{
 			DocumentView.ScrollYOffset = DocumentView.TargetScrollYOffset;
+			CorrectScrollBarOffset();
+			Redraw();
+		}
 	}
 
 	private void TryStartSmoothScroll()
@@ -981,6 +985,7 @@ internal sealed partial class EditorView : Control
 		if (!HasDocument) return;
 		var visualLineTreeVersion = _visualLineTreeVersion;
 		var visibleTextBounds = ComputeVisibleText();
+		visibleTextBounds = ComputeVisibleText();
 		DrawMainRectangle(context);
 		DrawCursorLines(context);
 		DrawSelection(context);
