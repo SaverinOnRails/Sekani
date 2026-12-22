@@ -18,6 +18,8 @@ public static class UiResources
 		public static readonly UiResource LineNumberSelected = new("Sekani.Editor.LineNumber.Selected", "linenr.selected", UiStyleLayer.Foreground);
 		public static readonly UiResource Selection = new("Sekani.Editor.Selection", "selection", UiStyleLayer.Background);
 		public static readonly UiResource SelectionPrimary = new("Sekani.Editor.Selection.Primary", "selection.primary", UiStyleLayer.Background);
+		public static readonly UiResource SelectionForeground = new("Sekani.Editor.Selection.Foreground", "selection", UiStyleLayer.Foreground);
+		public static readonly UiResource SelectionPrimaryForeground = new("Sekani.Editor.Selection.Primary.Foreground", "selection.primary", UiStyleLayer.Foreground);
 		public static readonly UiResource CursorLinePrimary = new("Sekani.Editor.CursorLine.Primary", "cursorline.primary", UiStyleLayer.Background);
 		public static readonly UiResource CursorLineSecondary = new("Sekani.Editor.CursorLine.Secondary", "cursorline.secondary", UiStyleLayer.Background);
 		public static readonly UiResource CursorBackground = new("Sekani.Editor.Cursor.Background", "cursor", UiStyleLayer.Background);
@@ -36,8 +38,6 @@ public static class UiResources
 		public static readonly UiResource InsertBackground = new("Sekani.StatusLine.Insert.Background", "statusline.insert", UiStyleLayer.Background);
 		public static readonly UiResource InsertForeground = new("Sekani.StatusLine.Insert.Foreground", "statusline.insert", UiStyleLayer.Foreground);
 		public static readonly UiResource SelectBackground = new("Sekani.StatusLine.Select.Background", "statusline.select", UiStyleLayer.Background);
-
-		//Will leave this in config even though i wont deal with implementing this correctly for a while
 		public static readonly UiResource SelectForeground = new("Sekani.StatusLine.Select.Foreground", "statusline.select", UiStyleLayer.Foreground);
 	}
 
@@ -60,6 +60,7 @@ public static class UiResources
 		Window.Background, Window.Text,
 		Editor.LineNumber, Editor.LineNumberSelected,
 		Editor.Selection, Editor.SelectionPrimary,
+		Editor.SelectionForeground, Editor.SelectionPrimaryForeground,
 		Editor.CursorLinePrimary, Editor.CursorLineSecondary,
 		Editor.CursorBackground, Editor.CursorForeground,
 		Editor.CursorPrimaryBackground, Editor.CursorPrimaryForeground,

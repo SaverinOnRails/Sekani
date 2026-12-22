@@ -63,8 +63,8 @@
 "cursor" = { fg = "bg", bg = "fg" }
 "cursor.primary" = { fg = "bg", bg = "fg" }
 "cursor.match" = { fg = "white", bg = "grey", modifiers = ["bold"] }
-"selection" = { bg = "bg_selection" }
-"selection.primary" = { bg = "bg_selection" }
+"selection" = { fg = "lilac" , bg = "bg_selection" }
+"selection.primary" = { fg = "cyan", bg = "bg_selection" }
 "cursorline.primary" = { bg = "black2" }
 "cursorline.secondary" = { bg = "black2" }
 "cursorcolumn.primary" = { bg = "black2" }
