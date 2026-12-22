@@ -22,6 +22,8 @@ using Avalonia.Threading;
 using Sekani.EditorCore;
 using Sekani.Integrations.LanguageServer;
 using SekaniUI.Models;
+using Avalonia.Diagnostics;
+using System.Linq.Expressions;
 
 namespace SekaniUI.Controls;
 
@@ -64,6 +66,8 @@ internal sealed partial class EditorView : Control
 	private static readonly IBrush CompletionValueBrush = Brush.Parse("#5c8ac4");
 	private static readonly IBrush CompletionTypeBrush = Brush.Parse("#c4a82e");
 	private static readonly IBrush CompletionConstantBrush = Brush.Parse("#d14358");
+	private ITextDecorator[] _textDecorators = [new LSPUnnecessaryDecorator()];
+	private const double DimOpacity = 0.6;
 	private static readonly FontFamily BundledNerdFont = new("avares://SekaniUI/Assets/Fonts#JetBrainsMono Nerd Font");
 
 	private double LineNumberSectDisplayWidth =>
@@ -1890,6 +1894,12 @@ internal sealed partial class EditorView : Control
 		int currentVisualLine = 0;
 		int logicalLineToBeginCount = visibleTextBounds.firstLogicalLine;
 		var lastLogicalLine = visibleTextBounds.lastPossibleLogicalLine + 5;
+
+		foreach (var decorator in _textDecorators)
+		{
+			decorator.PrepareForFrame(this, logicalLineToBeginCount, visibleTextBounds.lastPossibleLogicalLine);
+		}
+
 		using (var clip = context.PushClip(EditorArea))
 		{
 			for (int i = logicalLineToBeginCount; i <= visibleTextBounds.lastPossibleLogicalLine; i++)
@@ -1913,6 +1923,7 @@ internal sealed partial class EditorView : Control
 					{
 						ft = cached.Text;
 					}
+					//This reallocates the formatted text even if only the syntax changed. Rare case but probably could be better.
 					else
 					{
 						ft = new FormattedText(
@@ -1926,6 +1937,7 @@ internal sealed partial class EditorView : Control
 							ApplySyntax(ft, syntaxLine, lineLayout, visualLine);
 						lineLayout.VisualLineRenderCache[j] = new RenderedVisualLine(ft, syntaxLine);
 					}
+					ApplyDecorations(ft, syntaxLine);
 
 					var expectedPixelWidth = _editorMetrics.CharAdvance * visualLine.VisualStringLength;
 					var actualPixelWidth = ft.WidthIncludingTrailingWhitespace;
@@ -1955,7 +1967,7 @@ internal sealed partial class EditorView : Control
 						{
 							foreach (var span in syntaxLine.SpansWithin(visualLine.LogicalOffset, visualLine.LogicalLength))
 							{
-								if (!_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) || paint.Foreground is not { } brush) continue;
+								if (!_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) || SyntaxForeground(paint) is not { } brush) continue;
 								for (int c = span.Start; c < span.End; c++)
 									charBrushes[c] = brush;
 							}
@@ -2006,7 +2018,11 @@ internal sealed partial class EditorView : Control
 	}
 
 
-	private sealed record RenderedVisualLine(FormattedText Text, SyntaxLine? Syntax);
+
+	private void ApplyDecorations(FormattedText ft, SyntaxLine? syntaxLine)
+	{
+
+	}
 
 	private void ApplySyntax(FormattedText ft, SyntaxLine syntaxLine, LineLayout lineLayout, VisualLine visualLine)
 	{
@@ -2022,12 +2038,15 @@ internal sealed partial class EditorView : Control
 			var end = map[Math.Min(span.End, map.Length - 1)];
 			var length = end - start;
 			if (length <= 0) continue;
-			if (paint.Foreground is not null) ft.SetForegroundBrush(paint.Foreground, start, length);
+			if (SyntaxForeground(paint) is { } foreground) ft.SetForegroundBrush(foreground, start, length);
 			if (paint.Weight != FontWeight.Normal) ft.SetFontWeight(paint.Weight, start, length);
 			if (paint.Style != FontStyle.Normal) ft.SetFontStyle(paint.Style, start, length);
 			if (paint.Decorations is not null) ft.SetTextDecorations(paint.Decorations, start, length);
 		}
 	}
+
+	private IBrush? SyntaxForeground(SyntaxPaint paint) =>
+		paint.Dim ? (paint.Foreground ?? _mainTextBrush).WithOpacity(DimOpacity) : paint.Foreground;
 
 	private Rect? GetCursorRect(Sekani.EditorCore.Range cursor)
 	{
@@ -2843,6 +2862,8 @@ public readonly record struct EditorMetrics(
   int TabSize);
 
 public readonly record struct VisibleTextBounds(int firstLogicalLine, int lastPossibleLogicalLine, double pixelOffset);
+public sealed record RenderedVisualLine(FormattedText Text, SyntaxLine? Syntax);
+internal sealed record TextDecoration(SyntaxPaint span, int Start, int Length);
 
 internal enum CursorStyle
 {
@@ -2851,3 +2872,22 @@ internal enum CursorStyle
 	Underline,
 }
 
+internal interface ITextDecorator
+{
+	public void PrepareForFrame(EditorView view, int firstLine, int lastLine);
+
+	public List<TextDecoration> DecorateRenderedVisualLine(int line);
+}
+
+internal sealed class LSPUnnecessaryDecorator : ITextDecorator
+{
+	private IEnumerable<Diagnostic> _unnecessaryHints;
+
+
+    public void PrepareForFrame(EditorView view, int firstLine, int lastLine)
+	{
+		var diagnostics = view.Document.Diagnostics;
+		_unnecessaryHints = diagnostics.Where(p => p.Tags is { } tags && tags.Contains(DiagnosticTag.Unnecessary));
+	}
+
+}
