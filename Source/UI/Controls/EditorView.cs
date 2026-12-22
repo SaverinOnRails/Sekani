@@ -974,11 +974,10 @@ internal sealed partial class EditorView : Control
 		DrawMainRectangle(context);
 		DrawCursorLines(context);
 		DrawSelection(context);
-		DrawCursor(context, beforeText: true);
+		DrawCursor(context);
 		DrawText(context, visibleTextBounds);
 		DrawLineNumbers(context, visibleTextBounds);
 		DrawDiagnosticGutter(context, visibleTextBounds);
-		DrawCursor(context, beforeText: false);
 		DrawCaretFocusBubble(context);
 		DrawHorizontalScrollbar(context);
 		DrawVerticalScrollbar(context);
@@ -2145,9 +2144,8 @@ internal sealed partial class EditorView : Control
 		return new Rect(point, new Size(caretWidth, caretHeight));
 	}
 
-	private void DrawCursor(DrawingContext context, bool beforeText)
+	private void DrawCursor(DrawingContext context)
 	{
-		if ((_cursorStyle == CursorStyle.Block) != beforeText) return;
 		using var clip = context.PushClip(EditorArea);
 		var primary = Document.Selections.PrimaryIndex;
 		for (int i = 0; i < Document.Selections.Count; i++)
