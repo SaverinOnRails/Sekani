@@ -22,8 +22,6 @@ using Avalonia.Threading;
 using Sekani.EditorCore;
 using Sekani.Integrations.LanguageServer;
 using SekaniUI.Models;
-using Avalonia.Diagnostics;
-using System.Linq.Expressions;
 
 namespace SekaniUI.Controls;
 
@@ -67,7 +65,7 @@ internal sealed partial class EditorView : Control
 	private static readonly IBrush CompletionTypeBrush = Brush.Parse("#c4a82e");
 	private static readonly IBrush CompletionConstantBrush = Brush.Parse("#d14358");
 	private ITextDecorator[] _textDecorators = [new LSPUnnecessaryDecorator()];
-	private const double DimOpacity = 0.6;
+	internal const double DimOpacity = 0.6;
 	private static readonly FontFamily BundledNerdFont = new("avares://SekaniUI/Assets/Fonts#JetBrainsMono Nerd Font");
 
 	private double LineNumberSectDisplayWidth =>
@@ -1896,9 +1894,8 @@ internal sealed partial class EditorView : Control
 		var lastLogicalLine = visibleTextBounds.lastPossibleLogicalLine + 5;
 
 		foreach (var decorator in _textDecorators)
-		{
-			decorator.PrepareForFrame(this, logicalLineToBeginCount, visibleTextBounds.lastPossibleLogicalLine);
-		}
+			decorator.PrepareForFrame(Document, _themeManager, _mainTextBrush, logicalLineToBeginCount, visibleTextBounds.lastPossibleLogicalLine);
+		var decorations = new List<LineDecoration>();
 
 		using (var clip = context.PushClip(EditorArea))
 		{
@@ -1937,7 +1934,23 @@ internal sealed partial class EditorView : Control
 							ApplySyntax(ft, syntaxLine, lineLayout, visualLine);
 						lineLayout.VisualLineRenderCache[j] = new RenderedVisualLine(ft, syntaxLine);
 					}
-					ApplyDecorations(ft, syntaxLine);
+
+					decorations.Clear();
+					foreach (var decorator in _textDecorators)
+						decorator.Decorate(i, visualLine, syntaxLine, decorations);
+					if (decorations.Count > 0)
+					{
+						ft = new FormattedText(
+						  text.ToString(),
+						  CultureInfo.InvariantCulture,
+						  FlowDirection.LeftToRight,
+						  _editorFontFace,
+						  _fontSize,
+						  _mainTextBrush);
+						if (syntaxLine is not null)
+							ApplySyntax(ft, syntaxLine, lineLayout, visualLine);
+						ApplyDecorations(ft, decorations, lineLayout, visualLine);
+					}
 
 					var expectedPixelWidth = _editorMetrics.CharAdvance * visualLine.VisualStringLength;
 					var actualPixelWidth = ft.WidthIncludingTrailingWhitespace;
@@ -1959,6 +1972,7 @@ internal sealed partial class EditorView : Control
 						point = point.WithX(x);
 						context.DrawText(ft, point);
 					}
+					//Draw grapheme by grapheme and size to fit monospace
 					else
 					{
 						var charBrushes = new IBrush[visualLine.LogicalLength];
@@ -1971,6 +1985,12 @@ internal sealed partial class EditorView : Control
 								for (int c = span.Start; c < span.End; c++)
 									charBrushes[c] = brush;
 							}
+						}
+						foreach (var decoration in decorations)
+						{
+							if (SyntaxForeground(decoration.Paint) is not { } brush) continue;
+							for (int c = decoration.Start; c < decoration.End; c++)
+								charBrushes[c] = brush;
 						}
 						var graphemeBoundaries = lineLayout.GraphemeBoundaries;
 						var visualLineOffset = visualLine.LogicalOffset;
@@ -2019,30 +2039,42 @@ internal sealed partial class EditorView : Control
 
 
 
-	private void ApplyDecorations(FormattedText ft, SyntaxLine? syntaxLine)
-	{
-
-	}
-
 	private void ApplySyntax(FormattedText ft, SyntaxLine syntaxLine, LineLayout lineLayout, VisualLine visualLine)
 	{
 		if (_themeManager is null) return;
-		var map = CollectionsMarshal.AsSpan((List<int>)lineLayout.LogicalOffsetToVisualOffsetArena)
-			.Slice(visualLine.ArenaStartIndex, visualLine.ArenaLength);
+		var map = LogicalToVisualMap(lineLayout, visualLine);
 		if (map.IsEmpty) return;
 
 		foreach (var span in syntaxLine.SpansWithin(visualLine.LogicalOffset, visualLine.LogicalLength))
-		{
-			if (!_themeManager.TryGetSyntaxPaint(span.Capture, out var paint)) continue;
-			var start = map[Math.Min(span.Start, map.Length - 1)];
-			var end = map[Math.Min(span.End, map.Length - 1)];
-			var length = end - start;
-			if (length <= 0) continue;
-			if (SyntaxForeground(paint) is { } foreground) ft.SetForegroundBrush(foreground, start, length);
-			if (paint.Weight != FontWeight.Normal) ft.SetFontWeight(paint.Weight, start, length);
-			if (paint.Style != FontStyle.Normal) ft.SetFontStyle(paint.Style, start, length);
-			if (paint.Decorations is not null) ft.SetTextDecorations(paint.Decorations, start, length);
-		}
+			if (_themeManager.TryGetSyntaxPaint(span.Capture, out var paint))
+				ApplyPaint(ft, paint, span.Start, span.End, map);
+	}
+
+	//NOTE: Decorations do not stack, this is most consequential for dim which needs an existing brush to dim, it takes the syntax line and ignored decorations applied after that
+	private void ApplyDecorations(FormattedText ft, List<LineDecoration> decorations, LineLayout lineLayout, VisualLine visualLine)
+	{
+		var map = LogicalToVisualMap(lineLayout, visualLine);
+		if (map.IsEmpty) return;
+
+		foreach (var decoration in decorations)
+			ApplyPaint(ft, decoration.Paint, decoration.Start, decoration.End, map);
+	}
+
+	//Returns a span of logical positions in a visual line after expanding tabs to spaces
+	private static ReadOnlySpan<int> LogicalToVisualMap(LineLayout lineLayout, VisualLine visualLine) =>
+		CollectionsMarshal.AsSpan((List<int>)lineLayout.LogicalOffsetToVisualOffsetArena)
+			.Slice(visualLine.ArenaStartIndex, visualLine.ArenaLength);
+
+	private void ApplyPaint(FormattedText ft, SyntaxPaint paint, int start, int end, ReadOnlySpan<int> map)
+	{
+		var visualStart = map[Math.Min(start, map.Length - 1)];
+		var visualEnd = map[Math.Min(end, map.Length - 1)];
+		var length = visualEnd - visualStart;
+		if (length <= 0) return;
+		if (SyntaxForeground(paint) is { } foreground) ft.SetForegroundBrush(foreground, visualStart, length);
+		if (paint.Weight != FontWeight.Normal) ft.SetFontWeight(paint.Weight, visualStart, length);
+		if (paint.Style != FontStyle.Normal) ft.SetFontStyle(paint.Style, visualStart, length);
+		if (paint.Decorations is not null) ft.SetTextDecorations(paint.Decorations, visualStart, length);
 	}
 
 	private IBrush? SyntaxForeground(SyntaxPaint paint) =>
@@ -2863,7 +2895,7 @@ public readonly record struct EditorMetrics(
 
 public readonly record struct VisibleTextBounds(int firstLogicalLine, int lastPossibleLogicalLine, double pixelOffset);
 public sealed record RenderedVisualLine(FormattedText Text, SyntaxLine? Syntax);
-internal sealed record TextDecoration(SyntaxPaint span, int Start, int Length);
+internal sealed record LineDecoration(SyntaxPaint Paint, int Start, int End);
 
 internal enum CursorStyle
 {
@@ -2874,20 +2906,54 @@ internal enum CursorStyle
 
 internal interface ITextDecorator
 {
-	public void PrepareForFrame(EditorView view, int firstLine, int lastLine);
+	void PrepareForFrame(SekaniDocument document, ThemeManager? themeManager, IBrush defaultForeground, int firstLine, int lastLine);
 
-	public List<TextDecoration> DecorateRenderedVisualLine(int line);
+	void Decorate(int line, VisualLine visualLine, SyntaxLine? syntaxLine, List<LineDecoration> output);
 }
 
 internal sealed class LSPUnnecessaryDecorator : ITextDecorator
 {
-	private IEnumerable<Diagnostic> _unnecessaryHints;
+	private readonly List<LSPTextRange> _ranges = [];
+	private ThemeManager? _themeManager;
+	private IBrush _dimmedDefault = null!;
 
-
-    public void PrepareForFrame(EditorView view, int firstLine, int lastLine)
+	public void PrepareForFrame(SekaniDocument document, ThemeManager? themeManager, IBrush defaultForeground, int firstLine, int lastLine)
 	{
-		var diagnostics = view.Document.Diagnostics;
-		_unnecessaryHints = diagnostics.Where(p => p.Tags is { } tags && tags.Contains(DiagnosticTag.Unnecessary));
+		_themeManager = themeManager;
+		_dimmedDefault = defaultForeground.WithOpacity(EditorView.DimOpacity);
+		_ranges.Clear();
+		foreach (var diagnostic in document.Diagnostics)
+		{
+			if (diagnostic.Tags is not { } tags || !tags.Contains(DiagnosticTag.Unnecessary)) continue;
+			if (diagnostic.Range.End.Line < firstLine || diagnostic.Range.Start.Line > lastLine) continue;
+			_ranges.Add(diagnostic.Range);
+		}
 	}
 
+	public void Decorate(int line, VisualLine visualLine, SyntaxLine? syntaxLine, List<LineDecoration> output)
+	{
+		var windowStart = visualLine.LogicalOffset;
+		var windowEnd = windowStart + visualLine.LogicalLength;
+
+		foreach (var range in _ranges)
+		{
+			if (line < range.Start.Line || line > range.End.Line) continue;
+			var start = Math.Max(line == range.Start.Line ? range.Start.Character : 0, windowStart);
+			var end = Math.Min(line == range.End.Line ? range.End.Character : windowEnd, windowEnd);
+			if (end <= start) continue;
+			start -= windowStart;
+			end -= windowStart;
+
+			output.Add(new LineDecoration(new SyntaxPaint(_dimmedDefault, FontWeight.Normal, FontStyle.Normal, null), start, end));
+			if (syntaxLine is null || _themeManager is null) continue;
+
+			foreach (var span in syntaxLine.SpansWithin(visualLine.LogicalOffset, visualLine.LogicalLength))
+			{
+				var s = Math.Max(span.Start, start);
+				var e = Math.Min(span.End, end);
+				if (e <= s || !_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) || paint.Foreground is null) continue;
+				output.Add(new LineDecoration(paint with { Foreground = paint.Foreground.WithOpacity(EditorView.DimOpacity), Dim = false }, s, e));
+			}
+		}
+	}
 }
