@@ -20,6 +20,10 @@ public static class UiResources
 		public static readonly UiResource SelectionPrimary = new("Sekani.Editor.Selection.Primary", "selection.primary", UiStyleLayer.Background);
 		public static readonly UiResource CursorLinePrimary = new("Sekani.Editor.CursorLine.Primary", "cursorline.primary", UiStyleLayer.Background);
 		public static readonly UiResource CursorLineSecondary = new("Sekani.Editor.CursorLine.Secondary", "cursorline.secondary", UiStyleLayer.Background);
+		public static readonly UiResource CursorBackground = new("Sekani.Editor.Cursor.Background", "cursor", UiStyleLayer.Background);
+		public static readonly UiResource CursorForeground = new("Sekani.Editor.Cursor.Foreground", "cursor", UiStyleLayer.Foreground);
+		public static readonly UiResource CursorPrimaryBackground = new("Sekani.Editor.Cursor.Primary.Background", "cursor.primary", UiStyleLayer.Background);
+		public static readonly UiResource CursorPrimaryForeground = new("Sekani.Editor.Cursor.Primary.Foreground", "cursor.primary", UiStyleLayer.Foreground);
 	}
 
 	public static class StatusLine
@@ -57,6 +61,8 @@ public static class UiResources
 		Editor.LineNumber, Editor.LineNumberSelected,
 		Editor.Selection, Editor.SelectionPrimary,
 		Editor.CursorLinePrimary, Editor.CursorLineSecondary,
+		Editor.CursorBackground, Editor.CursorForeground,
+		Editor.CursorPrimaryBackground, Editor.CursorPrimaryForeground,
 		StatusLine.Background, StatusLine.Foreground, StatusLine.InactiveForeground,
 		StatusLine.NormalBackground, StatusLine.NormalForeground,
 		StatusLine.InsertBackground, StatusLine.InsertForeground,

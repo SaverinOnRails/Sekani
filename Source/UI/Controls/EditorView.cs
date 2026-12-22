@@ -64,7 +64,10 @@ internal sealed partial class EditorView : Control
 	private static readonly IBrush CompletionValueBrush = Brush.Parse("#5c8ac4");
 	private static readonly IBrush CompletionTypeBrush = Brush.Parse("#c4a82e");
 	private static readonly IBrush CompletionConstantBrush = Brush.Parse("#d14358");
-	private ITextDecorator[] _textDecorators = [new LSPUnnecessaryDecorator()];
+	private readonly BlockCursorDecorator _blockCursorDecorator = new();
+	private readonly ITextDecorator[] _textDecorators;
+	private IBrush _cursorBrush = null!;
+	private IBrush _primaryCursorBrush = null!;
 	internal const double DimOpacity = 0.6;
 	private static readonly FontFamily BundledNerdFont = new("avares://SekaniUI/Assets/Fonts#JetBrainsMono Nerd Font");
 
@@ -189,6 +192,11 @@ internal sealed partial class EditorView : Control
 		this.OnThemeBrush(UiResources.Editor.SelectionPrimary, brush => _primarySelectionBrush = brush);
 		this.OnThemeBrush(UiResources.Editor.CursorLinePrimary, brush => _primaryCursorLineBrush = brush);
 		this.OnThemeBrush(UiResources.Editor.CursorLineSecondary, brush => _secondaryCursorLineBrush = brush);
+		this.OnThemeBrush(UiResources.Editor.CursorBackground, brush => _cursorBrush = brush);
+		this.OnThemeBrush(UiResources.Editor.CursorPrimaryBackground, brush => _primaryCursorBrush = brush);
+		this.OnThemeBrush(UiResources.Editor.CursorForeground, brush => _blockCursorDecorator.Foreground = brush);
+		this.OnThemeBrush(UiResources.Editor.CursorPrimaryForeground, brush => _blockCursorDecorator.PrimaryForeground = brush);
+		_textDecorators = [new LSPUnnecessaryDecorator(), _blockCursorDecorator];
 		this.OnThemeBrush(UiResources.Popup.Background, brush => _popupBackground = brush);
 		this.OnThemeBrush(UiResources.Popup.Foreground, brush => { _popupForeground = brush; RefreshCompletionItemTheme(); });
 		this.OnThemeBrush(UiResources.Menu.SelectedBackground, brush => { _menuSelectedBackground = brush; RefreshCompletionItemTheme(); });
@@ -966,10 +974,11 @@ internal sealed partial class EditorView : Control
 		DrawMainRectangle(context);
 		DrawCursorLines(context);
 		DrawSelection(context);
+		DrawCursor(context, beforeText: true);
 		DrawText(context, visibleTextBounds);
 		DrawLineNumbers(context, visibleTextBounds);
 		DrawDiagnosticGutter(context, visibleTextBounds);
-		DrawCursor(context);
+		DrawCursor(context, beforeText: false);
 		DrawCaretFocusBubble(context);
 		DrawHorizontalScrollbar(context);
 		DrawVerticalScrollbar(context);
@@ -1893,6 +1902,7 @@ internal sealed partial class EditorView : Control
 		int logicalLineToBeginCount = visibleTextBounds.firstLogicalLine;
 		var lastLogicalLine = visibleTextBounds.lastPossibleLogicalLine + 5;
 
+		_blockCursorDecorator.Active = _cursorStyle == CursorStyle.Block && _caretVisible;
 		foreach (var decorator in _textDecorators)
 			decorator.PrepareForFrame(Document, _themeManager, _mainTextBrush, logicalLineToBeginCount, visibleTextBounds.lastPossibleLogicalLine);
 		var decorations = new List<LineDecoration>();
@@ -2135,16 +2145,16 @@ internal sealed partial class EditorView : Control
 		return new Rect(point, new Size(caretWidth, caretHeight));
 	}
 
-	private void DrawCursor(DrawingContext context)
+	private void DrawCursor(DrawingContext context, bool beforeText)
 	{
-		using
-		var clip = context.PushClip(EditorArea);
+		if ((_cursorStyle == CursorStyle.Block) != beforeText) return;
+		using var clip = context.PushClip(EditorArea);
+		var primary = Document.Selections.PrimaryIndex;
 		for (int i = 0; i < Document.Selections.Count; i++)
 		{
-			var cursor = Document.Selections[i];
-			var caretRect = GetCursorRect(cursor);
+			var caretRect = GetCursorRect(Document.Selections[i]);
 			if (caretRect is null) continue;
-			context.FillRectangle(new SolidColorBrush(Colors.White, _useWideCursor ? 0.5 : 1), caretRect.Value);
+			context.FillRectangle(i == primary ? _primaryCursorBrush : _cursorBrush, caretRect.Value);
 		}
 	}
 
@@ -2954,6 +2964,42 @@ internal sealed class LSPUnnecessaryDecorator : ITextDecorator
 				if (e <= s || !_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) || paint.Foreground is null) continue;
 				output.Add(new LineDecoration(paint with { Foreground = paint.Foreground.WithOpacity(EditorView.DimOpacity), Dim = false }, s, e));
 			}
+		}
+	}
+}
+
+internal sealed class BlockCursorDecorator : ITextDecorator
+{
+	private readonly List<(int Line, int Col, bool Primary)> _cursors = [];
+
+	public bool Active { get; set; }
+
+	public IBrush Foreground { get; set; } = null!;
+
+	public IBrush PrimaryForeground { get; set; } = null!;
+
+	public void PrepareForFrame(SekaniDocument document, ThemeManager? themeManager, IBrush defaultForeground, int firstLine, int lastLine)
+	{
+		_cursors.Clear();
+		if (!Active) return;
+		var selections = document.Selections;
+		for (int i = 0; i < selections.Count; i++)
+		{
+			var position = document.GetCoordinate(selections[i].Head);
+			if (position.Line >= firstLine && position.Line <= lastLine)
+				_cursors.Add((position.Line, position.Col, i == selections.PrimaryIndex));
+		}
+	}
+
+	public void Decorate(int line, VisualLine visualLine, SyntaxLine? syntaxLine, List<LineDecoration> output)
+	{
+		foreach (var cursor in _cursors)
+		{
+			if (cursor.Line != line) continue;
+			var start = cursor.Col - visualLine.LogicalOffset;
+			if (start < 0 || start >= visualLine.LogicalLength) continue;
+			var foreground = cursor.Primary ? PrimaryForeground : Foreground;
+			output.Add(new LineDecoration(new SyntaxPaint(foreground, FontWeight.Normal, FontStyle.Normal, null), start, start + 1));
 		}
 	}
 }
