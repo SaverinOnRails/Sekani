@@ -13,13 +13,14 @@ public readonly record struct SyntaxPaint(
 	IBrush? Foreground,
 	FontWeight Weight,
 	FontStyle Style,
-	TextDecorationCollection? Decorations);
+	TextDecorationCollection? Decorations,
+	bool Dim = false
+	);
 
 public sealed class ThemeManager : IThemeManager
 {
-	private const double DimOpacity = 0.6;
 
-	private readonly Dictionary<(string Hex, bool Dim), IBrush> _syntaxBrushes = new();
+	private readonly Dictionary<string, IBrush> _syntaxBrushes = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, SyntaxPaint?> _syntaxPaints = new(StringComparer.Ordinal);
 
 	private ResourceDictionary? _uiResources;
@@ -74,7 +75,7 @@ public sealed class ThemeManager : IThemeManager
 	{
 		var foreground = style.Foreground is null
 			? null
-			: GetBrush(style.Foreground, style.Has(TextModifiers.Dim));
+			: GetBrush(style.Foreground);
 
 		TextDecorationCollection? decorations = null;
 		if (style.Has(TextModifiers.Underlined) || style.Has(TextModifiers.CrossedOut))
@@ -90,15 +91,16 @@ public sealed class ThemeManager : IThemeManager
 			foreground,
 			style.Has(TextModifiers.Bold) ? FontWeight.Bold : FontWeight.Normal,
 			style.Has(TextModifiers.Italic) ? FontStyle.Italic : FontStyle.Normal,
-			decorations);
+			decorations,
+			style.Has(TextModifiers.Dim));
 	}
 
-	private IBrush GetBrush(string hex, bool dim)
+	private IBrush GetBrush(string hex)
 	{
-		if (!_syntaxBrushes.TryGetValue((hex, dim), out var brush))
+		if (!_syntaxBrushes.TryGetValue(hex, out var brush))
 		{
-			brush = new ImmutableSolidColorBrush(Color.Parse(hex), dim ? DimOpacity : 1);
-			_syntaxBrushes[(hex, dim)] = brush;
+			brush = new ImmutableSolidColorBrush(Color.Parse(hex));
+			_syntaxBrushes[hex] = brush;
 		}
 		return brush;
 	}

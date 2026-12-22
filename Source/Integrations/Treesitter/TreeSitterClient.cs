@@ -11,6 +11,7 @@ public class TreeSitterClient : IDisposable
 	private TSParser _tsParser = new();
 	private TSTree? _tsTree;
 	private TSQuery? _tsHighlightQuery;
+	public event Action<int, int>? SyntaxChanged;
 	private TreeSitterAssets? _assets;
 	private int _readLength = 0;
 	private int _defaultPriority = 100;
@@ -67,8 +68,13 @@ public class TreeSitterClient : IDisposable
 		var newtree = _tsParser.parse(_tsTree, input);
 		if (newtree is not null)
 		{
+
+			var changed = _tsTree.changed_ranges(newtree);
 			_tsTree.Dispose();
 			_tsTree = newtree;
+
+			foreach (var range in changed)
+				SyntaxChanged?.Invoke((int)range.start_point.row, (int)range.end_point.row);
 		}
 	}
 

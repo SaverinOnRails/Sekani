@@ -7,7 +7,7 @@
 "constant.numeric" = "yellow_light"
 "constant.builtin" = "yellow_light"
 "constant.character.escape" = "amber"
-"constructor" = "blue_light"
+"constructor" = {"fg"="blue_light",modifiers = ["italic","bold","dim"]}
 "function" = "orange"
 "function.builtin" = "coral"
 "function.macro" = "fg"

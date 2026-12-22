@@ -193,7 +193,7 @@ public sealed class LSPClient
 		catch (Exception e)
 		{
 			Active = false;
-			Console.WriteLine(e);
+			// Console.WriteLine(e);
 		}
 		_initFinished = true;
 		if (!Active)
@@ -317,7 +317,7 @@ public sealed class LSPClient
 		catch (OperationCanceledException) { }
 		catch (Exception ex)
 		{
-			Console.WriteLine($"[lsp] completion request failed: {ex.Message}");
+			// Console.WriteLine($"[lsp] completion request failed: {ex.Message}");
 		}
 	}
 	public Task<IReadOnlyList<LspLocation>> GotoDefinitionAsync(string path, LSPTextPosition position, CancellationToken ct = default)
