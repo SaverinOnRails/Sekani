@@ -20,6 +20,8 @@ public static class UiResources
 		public static readonly UiResource SelectionPrimary = new("Sekani.Editor.Selection.Primary", "selection.primary", UiStyleLayer.Background);
 		public static readonly UiResource SelectionForeground = new("Sekani.Editor.Selection.Foreground", "selection", UiStyleLayer.Foreground);
 		public static readonly UiResource SelectionPrimaryForeground = new("Sekani.Editor.Selection.Primary.Foreground", "selection.primary", UiStyleLayer.Foreground);
+		public static readonly UiResource FocusBubble = new("Sekani.Editor.FocusBubble", "focusbubble", UiStyleLayer.Foreground);
+		public static readonly UiResource ScrollBar = new("Sekani.Editor.ScrollBar", "scrollbar", UiStyleLayer.Foreground);
 		public static readonly UiResource CursorLinePrimary = new("Sekani.Editor.CursorLine.Primary", "cursorline.primary", UiStyleLayer.Background);
 		public static readonly UiResource CursorLineSecondary = new("Sekani.Editor.CursorLine.Secondary", "cursorline.secondary", UiStyleLayer.Background);
 		public static readonly UiResource CursorBackground = new("Sekani.Editor.Cursor.Background", "cursor", UiStyleLayer.Background);
@@ -61,6 +63,7 @@ public static class UiResources
 		Editor.LineNumber, Editor.LineNumberSelected,
 		Editor.Selection, Editor.SelectionPrimary,
 		Editor.SelectionForeground, Editor.SelectionPrimaryForeground,
+		Editor.FocusBubble, Editor.ScrollBar,
 		Editor.CursorLinePrimary, Editor.CursorLineSecondary,
 		Editor.CursorBackground, Editor.CursorForeground,
 		Editor.CursorPrimaryBackground, Editor.CursorPrimaryForeground,

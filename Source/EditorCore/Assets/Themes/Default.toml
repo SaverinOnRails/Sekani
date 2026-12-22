@@ -1,0 +1,118 @@
+[syntax]
+"attribute" = "yellow"
+"comment" = { fg = "comment", modifiers = ["italic"] }
+"constant" = "orange"
+"constant.numeric" = "orange"
+"constant.builtin" = "orange"
+"constant.character.escape" = "cyan"
+"constructor" = "blue_dark"
+"function" = "blue_dark"
+"function.builtin" = "blue_dark"
+"function.macro" = "purple"
+"keyword" = "purple"
+"keyword.control" = "purple"
+"keyword.control.import" = "purple"
+"keyword.directive" = "purple"
+"keyword.function" = "purple"
+"label" = "purple"
+"namespace" = "yellow"
+"operator" = "fg_dim"
+"punctuation" = "fg_dim"
+"punctuation.delimiter" = "fg_dim"
+"punctuation.bracket" = "fg_dim"
+"special" = "cyan"
+"string" = "green"
+"string.regexp" = "cyan"
+"string.special" = "cyan"
+"tag" = "red"
+"type" = "yellow"
+"type.builtin" = "yellow"
+"type.enum.variant" = "orange"
+"variable" = "fg"
+"variable.builtin" = "red"
+"variable.parameter" = "red"
+"variable.other.member" = "cyan"
+
+# Markup
+"markup.heading" = { fg = "blue_dark", modifiers = ["bold"] }
+"markup.list" = "red"
+"markup.bold" = { fg = "yellow", modifiers = ["bold"] }
+"markup.italic" = { fg = "purple", modifiers = ["italic"] }
+"markup.strikethrough" = { modifiers = ["crossed_out"] }
+"markup.link.url" = { fg = "cyan", modifiers = ["underlined"] }
+"markup.link.text" = "blue"
+"markup.link.label" = "blue"
+"markup.quote" = "comment"
+"markup.raw" = "green"
+
+# Diff
+"diff.plus" = "green"
+"diff.minus" = "red"
+"diff.delta" = "yellow"
+
+# UI
+[ui]
+"background" = { bg = "bg" }
+"text" = "fg"
+"text.focus" = { fg = "fg", bg = "bg_selection" }
+"cursor" = { fg = "bg", bg = "fg" }
+"cursor.primary" = { fg = "bg", bg = "fg" }
+"cursor.match" = { fg = "pink", bg = "bg_selection", modifiers = ["bold"] }
+"selection" = { bg = "deep_pink" }
+"selection.primary" = { bg = "bg_selection", fg = "white" , modifiers=["italic"] }
+"cursorline.primary" = { bg = "bg_cursorline" }
+"cursorline.secondary" = { bg = "bg_cursorline" }
+"cursorcolumn.primary" = { bg = "bg_cursorline" }
+"linenr" = { fg = "grey_fg" }
+"linenr.selected" = { fg = "fg_dim" }
+"statusline" = { fg = "fg_dim", bg = "statusline_bg" }
+"statusline.inactive" = { fg = "grey_fg2", bg = "statusline_bg" }
+"statusline.normal" = { fg = "bg", bg = "blue_dark", modifiers = ["bold"] }
+"statusline.insert" = { fg = "bg", bg = "green", modifiers = ["bold"] }
+"statusline.select" = { fg = "bg", bg = "purple", modifiers = ["bold"] }
+"popup" = { fg = "fg", bg = "black2" }
+"menu" = { fg = "fg", bg = "black2" }
+"menu.selected" = { fg = "bg", bg = "red" }
+"focusbubble" = "deep_pink"
+"scrollbar"="white"
+
+
+# Diagnostics
+"diagnostic.hint" = { underline = { style = "curl", color = "cyan" } }
+"diagnostic.info" = { underline = { style = "curl", color = "blue_dark" } }
+"diagnostic.warning" = { underline = { style = "curl", color = "yellow" } }
+"diagnostic.error" = { underline = { style = "curl", color = "red" } }
+"diagnostic.unnecessary" = { modifiers = ["dim"] }
+"hint" = "cyan"
+"info" = "blue_dark"
+"warning" = "yellow"
+"error" = "red"
+
+[palette]
+bg = "#290044"
+black2 = "#320a4f"
+one_bg = "#381255"
+one_bg2 = "#421d5f"
+one_bg3 = "#4c2869"
+grey = "#563373"
+grey_fg = "#603e7c"
+grey_fg2 = "#694885"
+light_grey = "#72528e"
+line = "#3d1959"
+statusline_bg = "#33084f"
+bg_selection = "#5003C0"
+bg_cursorline = "#36104f"
+comment = "#9578b3"
+fg = "#e2d8ec"
+fg_dim = "#c6b8d6"
+red = "#f2b3c6"
+pink = "#f0cde6"
+deep_pink = "#F806CC"
+green = "#b5dcb8"
+blue = "#d0d3fc"
+blue_dark = "#aaa6f4"
+yellow = "#ecdcc0"
+purple = "#d4a5ff"
+orange = "#efc5ad"
+cyan = "#bbd6f2"
+white="#FFF5F5"

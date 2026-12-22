@@ -68,6 +68,7 @@ internal sealed partial class EditorView : Control
 	private readonly SelectionDecorator _selectionDecorator = new();
 	private readonly ITextDecorator[] _textDecorators;
 	private IBrush _cursorBrush = null!;
+	private Color _focusBubbleColor = Color.FromRgb(196, 168, 46);
 	private IBrush _primaryCursorBrush = null!;
 	internal const double DimOpacity = 0.6;
 	private static readonly FontFamily BundledNerdFont = new("avares://SekaniUI/Assets/Fonts#JetBrainsMono Nerd Font");
@@ -78,7 +79,7 @@ internal sealed partial class EditorView : Control
 
 	private bool _drawLineNumbers = true;
 
-	private bool _smoothScroll = true;
+	private bool _smoothScroll = false;
 	private bool _useRelativeLineNumber = false;
 	private double LineNumberSectWidth =>
 	  _drawLineNumbers ? LineNumberSectDisplayWidth : 0;
@@ -127,7 +128,7 @@ internal sealed partial class EditorView : Control
 	private bool _softWordWrap = true;
 	private bool _canScrollX => !_softWordWrap && GetDocumentWidthInPixels() > EditorArea.Width;
 	private bool _canScrollY => GetDocumentHeightInPixels() > EditorArea.Height;
-	private static IBrush _scollBarBrush = new SolidColorBrush(Color.Parse("#BFC9D1"), 0.5);
+	private IBrush _scrollBarBrush = new SolidColorBrush(Color.Parse("#BFC9D1"), 0.5);
 
 
 	[GeneratedStyledProperty]
@@ -201,6 +202,12 @@ internal sealed partial class EditorView : Control
 		this.OnThemeBrush(UiResources.Editor.SelectionPrimaryForeground, brush => _selectionDecorator.PrimaryForeground = brush);
 		_textDecorators = [new LSPUnnecessaryDecorator(), _selectionDecorator, _blockCursorDecorator];
 		this.OnThemeBrush(UiResources.Popup.Background, brush => _popupBackground = brush);
+		this.OnThemeBrush(UiResources.Editor.ScrollBar, brush => _scrollBarBrush = brush.WithOpacity(0.5));
+		this.OnThemeBrush(UiResources.Editor.FocusBubble, brush =>
+		{
+			if (brush is ISolidColorBrush solid)
+				_focusBubbleColor = solid.Color;
+		});
 		this.OnThemeBrush(UiResources.Popup.Foreground, brush => { _popupForeground = brush; RefreshCompletionItemTheme(); });
 		this.OnThemeBrush(UiResources.Menu.SelectedBackground, brush => { _menuSelectedBackground = brush; RefreshCompletionItemTheme(); });
 		this.OnThemeBrush(UiResources.Menu.SelectedForeground, brush => { _menuSelectedForeground = brush; RefreshCompletionItemTheme(); });
@@ -1186,10 +1193,10 @@ internal sealed partial class EditorView : Control
 		var opacity = 1 - t;
 
 		var color = Color.FromArgb(
-			(byte)(255 * opacity),
-			196,
-			168,
-			46);
+			(byte)(_focusBubbleColor.A * opacity),
+			_focusBubbleColor.R,
+			_focusBubbleColor.G,
+			_focusBubbleColor.B);
 
 		context.DrawEllipse(
 			Brushes.Transparent,
@@ -1451,14 +1458,14 @@ internal sealed partial class EditorView : Control
 	{
 		if (!_canScrollX) return;
 		var rect = GetHorizontalScrollbarRect();
-		context.FillRectangle(_scollBarBrush, rect);
+		context.FillRectangle(_scrollBarBrush, rect);
 	}
 
 	private void DrawVerticalScrollbar(DrawingContext context)
 	{
 		if (!_canScrollY) return;
 		var rect = GetVerticalScrollbarRect();
-		context.FillRectangle(_scollBarBrush, rect);
+		context.FillRectangle(_scrollBarBrush, rect);
 	}
 
 	private void DrawMainRectangle(DrawingContext context)
@@ -1889,7 +1896,7 @@ internal sealed partial class EditorView : Control
 		double offset =
 		  (startAt - visualSum) * _editorMetrics.LineHeight;
 		//worst case, no matter how it wraps we don't ever need to draw more than this amount so this isnt really the last visible logical line
-		int lastLogicalLine = (int)(EditorArea.Height / _editorMetrics.LineHeight) + firstLogicalLine;
+		int lastLogicalLine = (int)Math.Ceiling((EditorArea.Height + offset) / _editorMetrics.LineHeight) + firstLogicalLine;
 		return new(firstLogicalLine, lastLogicalLine, offset);
 	}
 	private void DrawText(DrawingContext context, VisibleTextBounds visibleTextBounds)
