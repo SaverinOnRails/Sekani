@@ -2,6 +2,7 @@
 # Ported from the Helix theme by OwOSwordsman <owoswordsman@gmail.com>
 # Original VS Code theme: https://github.com/primer/github-vscode-theme
 
+type="dark"
 [syntax]
 "attribute" = "fg"
 "comment" = "comment"

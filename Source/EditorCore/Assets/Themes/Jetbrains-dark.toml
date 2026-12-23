@@ -1,0 +1,98 @@
+# JetBrains Dark
+# Ported from the Helix theme (jetbrains_dark)
+
+type="dark"
+[syntax]
+"type.builtin" = "red207"
+"type.enum" = "red199"
+"constant.builtin" = "red207"
+"constant.numeric" = "blue184"
+"string" = "green171"
+"comment" = "blue133"
+"comment.block.documentation" = "green130"
+"comment.line.documentation" = "green130"
+"variable.builtin" = "red207"
+"variable.other.member" = "red199"
+"label" = "red199"
+"keyword" = "red207"
+"function" = "blue245"
+"function.macro" = "red179"
+"tag" = "red213"
+
+# Markup
+"markup.heading" = { fg = "red199", modifiers = ["italic"] }
+"markup.heading.marker" = "red207"
+"markup.list" = "red207"
+"markup.bold" = { modifiers = ["bold"] }
+"markup.italic" = { modifiers = ["italic"] }
+"markup.strikethrough" = { modifiers = ["crossed_out"] }
+"markup.link" = { fg = "blue247", modifiers = ["underlined"] }
+
+# Diff
+"diff.plus" = "green145"
+"diff.minus" = "blue145"
+"diff.delta" = "blue173"
+
+# UI
+[ui]
+"background" = { bg = "blue34" }
+"text" = "blue196"
+"text.focus" = "blue247"
+"cursor" = { fg = "blue34", bg = "blue196" }
+"cursor.primary" = { fg = "blue34", bg = "blue196" }
+"selection" = { fg = "black", bg = "blue214" }
+"selection.primary" = { bg = "blue131" }
+"cursorline.primary" = { bg = "blue46" }
+"cursorline.secondary" = { bg = "blue46" }
+"linenr" = { fg = "blue89" }
+"linenr.selected" = { fg = "blue171" }
+"statusline" = { fg = "blue196", bg = "blue48" }
+"statusline.inactive" = { fg = "blue89", bg = "blue48" }
+"statusline.normal" = { fg = "blue48", bg = "green156" }
+"statusline.insert" = { fg = "blue48", bg = "blue247" }
+"statusline.select" = { fg = "blue48", bg = "red194" }
+"popup" = { fg = "blue196", bg = "blue48" }
+"menu" = { fg = "blue196", bg = "blue48" }
+"menu.selected" = { fg = "blue196", bg = "blue110" }
+"focusbubble" = "blue245"
+"scrollbar" = "blue122"
+"hint" = "green156"
+"info" = "blue247"
+"warning" = "red194"
+"error" = "red214"
+
+[palette]
+black = "#000000"
+
+red179 = "#b3ae60"
+red194 = "#c29e4a"
+red199 = "#c77dbb"
+red207 = "#cf8e6d"
+red213 = "#d5b778"
+red214 = "#d64d5b"
+
+green130 = "#5f826b"
+green145 = "#549159"
+green156 = "#499c54"
+green171 = "#6aab73"
+
+blue34 = "#1e1f22"
+blue46 = "#26282e"
+blue48 = "#2b2d30"
+blue50 = "#2d2e32"
+blue56 = "#313438"
+blue64 = "#293c40"
+blue81 = "#4d4e51"
+blue89 = "#4b5059"
+blue110 = "#2e436e"
+blue122 = "#6f737a"
+blue131 = "#214283"
+blue133 = "#7a7e85"
+blue145 = "#868a91"
+blue171 = "#A1A3AB"
+blue173 = "#375fad"
+blue184 = "#2aacb8"
+blue196 = "#bcbec4"
+blue214 = "#ced0d6"
+blue245 = "#56a8f5"
+blue247 = "#57aaf7"

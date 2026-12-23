@@ -1,3 +1,4 @@
+type="dark"
 [syntax]
 "attribute" = "yellow"
 "comment" = { fg = "comment", modifiers = ["italic"] }

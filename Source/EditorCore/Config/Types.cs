@@ -35,6 +35,8 @@ internal sealed record EditorConfig
 
 internal sealed record ThemeConfig
 {
+	public string Type { get; init; } = "dark";
+
 	public TomlTable Syntax { get; init; } = new();
 
 	public TomlTable Ui { get; init; } = new();
@@ -94,6 +96,12 @@ public readonly record struct UiStyle
 }
 
 
+public enum ThemeType
+{
+	Dark,
+	Light,
+}
+
 public sealed class Theme
 {
 	//Map of capture -> SyntaxStyle
@@ -101,12 +109,15 @@ public sealed class Theme
 
 	public string Name { get; }
 
+	public ThemeType Type { get; }
+
 	public FrozenDictionary<string, SyntaxStyle> Syntax { get; }
 	public FrozenDictionary<string, UiStyle> Ui { get; }
 
-	internal Theme(string name, FrozenDictionary<string, SyntaxStyle> syntax, FrozenDictionary<string, UiStyle> ui)
+	internal Theme(string name, ThemeType type, FrozenDictionary<string, SyntaxStyle> syntax, FrozenDictionary<string, UiStyle> ui)
 	{
 		Name = name;
+		Type = type;
 		Syntax = syntax;
 		Ui = ui;
 		_lookup = syntax.GetAlternateLookup<ReadOnlySpan<char>>();

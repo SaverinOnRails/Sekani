@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Sekani.EditorCore;
 using Sekani.EditorCore.Config;
+using Avalonia.Styling;
 
 namespace SekaniUI.Models;
 
@@ -33,6 +34,7 @@ public sealed class ThemeManager : IThemeManager
 	public void LoadTheme(Theme theme, Theme? defaultTheme)
 	{
 		ActiveTheme = theme;
+		Application.Current!.RequestedThemeVariant = theme.Type == ThemeType.Light ? ThemeVariant.Light : ThemeVariant.Dark;
 		_syntaxBrushes.Clear();
 		_syntaxPaints.Clear();
 		LoadUiThemeResources(theme, defaultTheme);

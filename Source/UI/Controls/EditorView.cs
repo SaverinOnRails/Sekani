@@ -81,7 +81,7 @@ internal sealed partial class EditorView : Control
 	  _baseLineNumberWidth +
 	  Math.Max(0, Math.Max(Document.LineCount.ToString().Length - 1, 7)) * _editorMetrics.CharAdvance;
 
-	private bool _drawLineNumbers = true;
+	private bool _drawLineNumbers = false;
 
 	private bool _smoothScroll = true;
 	private bool _useRelativeLineNumber = false;
@@ -941,7 +941,7 @@ internal sealed partial class EditorView : Control
 	}
 	private void SetEditorMetrics()
 	{
-		_editorFontFace = new Typeface("Cascadia Code");
+		_editorFontFace = new Typeface("Cascadia Code",FontStyle.Italic);
 		_normalLineNumberFontFace = new Typeface(
 		_editorFontFace.FontFamily,
 		_editorFontFace.Style,

@@ -16,9 +16,9 @@
     </Application.Styles>
     <Application.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="Themes/Main.axaml" />
-            </ResourceDictionary.MergedDictionaries>
+            <!-- <ResourceDictionary.MergedDictionaries> -->
+                <!-- <ResourceInclude Source="Themes/Main.axaml" /> -->
+            <!-- </ResourceDictionary.MergedDictionaries> -->
         </ResourceDictionary>
     </Application.Resources>
 </Application>

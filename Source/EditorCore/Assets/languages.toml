@@ -69,6 +69,10 @@ name = "commonlisp"
 source = { git = "https://github.com/tree-sitter-grammars/tree-sitter-commonlisp", rev = "32323509b3d9fe96607d151c2da2c9009eb13a2f" }
 
 [[grammar]]
+name = "emacslisp"
+source = { git = "https://github.com/Wilfred/tree-sitter-elisp", rev = "0cbf0906d9ee707c8c109422fba9cdd17ae13dcf" }
+
+[[grammar]]
 name = "cpp"
 source = { git = "https://github.com/tree-sitter/tree-sitter-cpp", rev = "8b5b49eb196bec7040441bee33b2c9a4838d6967" }
 
@@ -563,6 +567,14 @@ name = "commonlisp"
 scope = "source.lisp"
 injection-regex = "(common-?)?lisp"
 file-types = ["lisp", "lsp", "cl", "asd"]
+roots = []
+comment-tokens = [";"]
+language-servers = []
+
+[[language]]
+name = "emacslisp"
+scope = "source.el"
+file-types = ["el"]
 roots = []
 comment-tokens = [";"]
 language-servers = []

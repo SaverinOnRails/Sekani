@@ -36,8 +36,15 @@ internal static class ThemeResolver
 			else
 				Console.WriteLine($"[theme] {name}: could not resolve ui.\"{key}\"");
 		}
-		return new Theme(name, syntax.ToFrozenDictionary(StringComparer.Ordinal), ui.ToFrozenDictionary(StringComparer.Ordinal));
+		var type = config.Type.Trim().ToLowerInvariant() switch
+		{
+			"dark" or "Dark" => ThemeType.Dark,
+			"light" or "Light" => ThemeType.Light,
+			_ => ThemeType.Dark
+		};
+		return new Theme(name, type, syntax.ToFrozenDictionary(StringComparer.Ordinal), ui.ToFrozenDictionary(StringComparer.Ordinal));
 	}
+
 
 	private static bool TryResolveSyntaxStyle(object value, Dictionary<string, string> palette, out SyntaxStyle style)
 	{

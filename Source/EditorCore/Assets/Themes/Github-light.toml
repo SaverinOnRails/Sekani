@@ -2,6 +2,7 @@
 # Ported from the Helix theme by OwOSwordsman <owoswordsman@gmail.com>
 # Original VS Code theme: https://github.com/primer/github-vscode-theme
 
+type="light"
 [syntax]
 "attribute" = "fg"
 "comment" = "comment"
@@ -20,7 +21,7 @@
 "keyword.function" = "red"
 "label" = "red"
 "namespace" = "orange"
-"operator" = "cyan"
+"operator" = "red"
 "punctuation" = "fg"
 "punctuation.delimiter" = "fg"
 "punctuation.bracket" = "fg"
@@ -35,7 +36,7 @@
 "variable" = "fg"
 "variable.builtin" = "red"
 "variable.parameter" = "orange"
-"variable.other.member" = "cyan"
+"variable.other.member" = "blue_dark"
 
 # Markup
 "markup.heading" = { fg = "blue_dark", modifiers = ["bold"] }
@@ -70,15 +71,15 @@
 "linenr" = { fg = "grey_fg" }
 "linenr.selected" = { fg = "fg" }
 "statusline" = { fg = "fg", bg = "statusline_bg" }
-"statusline.inactive" = { fg = "light_grey", bg = "black2" }
+"statusline.inactive" = { fg = "light_grey", bg = "statusline_bg" }
 "statusline.normal" = { fg = "bg", bg = "blue" }
-"statusline.insert" = { fg = "bg", bg = "yellow" }
+"statusline.insert" = { fg = "bg", bg = "green_dim" }
 "statusline.select" = { fg = "bg", bg = "pink" }
-"popup" = { fg = "fg", bg = "black2" }
-"menu" = { fg = "fg", bg = "black2" }
-"menu.selected" = { fg = "fg", bg = "statusline_bg" }
+"popup" = { fg = "fg", bg = "bg_subtle" }
+"menu" = { fg = "fg", bg = "bg_subtle" }
+"menu.selected" = { fg = "fg", bg = "bg_selection" }
 "focusbubble" = "blue"
-"scrollbar" = "black2"
+"scrollbar" = "light_grey"
 "hint" = "green_dim"
 "info" = "blue"
 "warning" = "yellow"
@@ -86,14 +87,14 @@
 
 [palette]
 bg = "#ffffff"
-black2 = "#83D7EA"
+bg_subtle = "#f6f8fa"
 grey = "#d0d7de"
 grey_fg = "#6e7781"
 light_grey = "#8c959f"
 statusline_bg = "#eaeef2"
 bg_selection = "#b6e3ff"
 bg_selection_dim = "#ddf4ff"
-bg_cursorline = "#f6f8fa"
+bg_cursorline = "#96C1C5"
 comment = "#57606a"
 fg = "#24292f"
 red = "#cf222e"
