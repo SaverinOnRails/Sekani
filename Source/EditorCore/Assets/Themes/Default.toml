@@ -57,7 +57,7 @@
 "text.focus" = { fg = "fg", bg = "bg_selection" }
 "cursor" = { fg = "bg", bg = "fg" }
 "cursor.primary" = { fg = "bg", bg = "fg" }
-"cursor.match" = { fg = "pink", bg = "bg_selection", modifiers = ["bold"] }
+"cursor.match" = { fg = "pink", bg = "bg_selection", modifiers = ["bold"] } # Not implemented in code yet
 "selection" = { bg = "deep_pink" }
 "selection.primary" = { bg = "bg_selection", fg = "white" , modifiers=["italic"] }
 "cursorline.primary" = { bg = "bg_cursorline" }
@@ -75,18 +75,10 @@
 "menu.selected" = { fg = "bg", bg = "red" }
 "focusbubble" = "deep_pink"
 "scrollbar"="white"
-
-
-# Diagnostics
-"diagnostic.hint" = { underline = { style = "curl", color = "cyan" } }
-"diagnostic.info" = { underline = { style = "curl", color = "blue_dark" } }
-"diagnostic.warning" = { underline = { style = "curl", color = "yellow" } }
-"diagnostic.error" = { underline = { style = "curl", color = "red" } }
-"diagnostic.unnecessary" = { modifiers = ["dim"] }
 "hint" = "cyan"
 "info" = "blue_dark"
 "warning" = "yellow"
-"error" = "red"
+"error" = "error_red"
 
 [palette]
 bg = "#290044"
@@ -106,6 +98,7 @@ comment = "#9578b3"
 fg = "#e2d8ec"
 fg_dim = "#c6b8d6"
 red = "#f2b3c6"
+error_red="#E00000"
 pink = "#f0cde6"
 deep_pink = "#F806CC"
 green = "#b5dcb8"

@@ -112,6 +112,7 @@ public sealed class Theme
 		_lookup = syntax.GetAlternateLookup<ReadOnlySpan<char>>();
 	}
 
+	//Dot Fallback for captures
 	public bool TryGetSyntaxStyle(ReadOnlySpan<char> capture, out SyntaxStyle style)
 	{
 		while (true)

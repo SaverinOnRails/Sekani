@@ -29,10 +29,6 @@ internal sealed partial class StatusBar : Border
 
 	private static readonly IBrush SegmentBackground = Brush.Parse("#1a212c");
 	private static readonly IBrush ModifiedBrush = Brush.Parse("#e0af68");
-	private static readonly IBrush ErrorBrush = Brushes.Red;
-	private static readonly IBrush WarningBrush = Brushes.Yellow;
-	private static readonly IBrush InfoBrush = Brushes.SkyBlue;
-	private static readonly IBrush HintBrush = new SolidColorBrush(Colors.White, 0.5);
 	private static readonly IBrush LspRunningBrush = Brush.Parse("#9ece6a");
 	private static readonly IBrush LspStartingBrush = Brush.Parse("#e0af68");
 	private static readonly IBrush LspStoppedBrush = Brush.Parse("#f7768e");
@@ -100,10 +96,14 @@ internal sealed partial class StatusBar : Border
 		_readOnlyText = CreateText(MutedText, text: "[RO]");
 		var fileSegment = CreateSegment(Row(_fileDirectoryText, _fileNameText, _modifiedText, _readOnlyText), null);
 
-		_errorText = CreateText(ErrorBrush);
-		_warningText = CreateText(WarningBrush);
-		_infoText = CreateText(InfoBrush);
-		_hintText = CreateText(HintBrush);
+		_errorText = CreateText(null);
+		_warningText = CreateText(null);
+		_infoText = CreateText(null);
+		_hintText = CreateText(null);
+		_errorText.BindThemeBrush(TextBlock.ForegroundProperty, UiResources.Diagnostics.Error);
+		_warningText.BindThemeBrush(TextBlock.ForegroundProperty, UiResources.Diagnostics.Warning);
+		_infoText.BindThemeBrush(TextBlock.ForegroundProperty, UiResources.Diagnostics.Info);
+		_hintText.BindThemeBrush(TextBlock.ForegroundProperty, UiResources.Diagnostics.Hint);
 		_diagnosticsSegment = CreateSegment(Row(_errorText, _warningText, _infoText, _hintText));
 
 		_cursorsText = CreateText(PrimaryText);

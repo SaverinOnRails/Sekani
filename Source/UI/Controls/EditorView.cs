@@ -68,6 +68,10 @@ internal sealed partial class EditorView : Control
 	private readonly SelectionDecorator _selectionDecorator = new();
 	private readonly ITextDecorator[] _textDecorators;
 	private IBrush _cursorBrush = null!;
+	private IBrush _diagnosticHintBrush = null!;
+	private IBrush _diagnosticInfoBrush = null!;
+	private IBrush _diagnosticWarningBrush = null!;
+	private IBrush _diagnosticErrorBrush = null!;
 	private Color _focusBubbleColor = Color.FromRgb(196, 168, 46);
 	private IBrush _primaryCursorBrush = null!;
 	internal const double DimOpacity = 0.6;
@@ -200,8 +204,12 @@ internal sealed partial class EditorView : Control
 		this.OnThemeBrush(UiResources.Editor.CursorPrimaryForeground, brush => _blockCursorDecorator.PrimaryForeground = brush);
 		this.OnThemeBrush(UiResources.Editor.SelectionForeground, brush => _selectionDecorator.Foreground = brush);
 		this.OnThemeBrush(UiResources.Editor.SelectionPrimaryForeground, brush => _selectionDecorator.PrimaryForeground = brush);
-		_textDecorators = [new LSPUnnecessaryDecorator(), _selectionDecorator, _blockCursorDecorator];
+		_textDecorators = [ _selectionDecorator, _blockCursorDecorator];
 		this.OnThemeBrush(UiResources.Popup.Background, brush => _popupBackground = brush);
+		this.OnThemeBrush(UiResources.Diagnostics.Hint, brush => _diagnosticHintBrush = brush);
+		this.OnThemeBrush(UiResources.Diagnostics.Info, brush => _diagnosticInfoBrush = brush);
+		this.OnThemeBrush(UiResources.Diagnostics.Warning, brush => _diagnosticWarningBrush = brush);
+		this.OnThemeBrush(UiResources.Diagnostics.Error, brush => _diagnosticErrorBrush = brush);
 		this.OnThemeBrush(UiResources.Editor.ScrollBar, brush => _scrollBarBrush = brush.WithOpacity(0.5));
 		this.OnThemeBrush(UiResources.Editor.FocusBubble, brush =>
 		{
@@ -1121,11 +1129,12 @@ internal sealed partial class EditorView : Control
 		context.DrawGeometry(null, pen, geometry);
 	}
 
-	private static IBrush GetDiagnosticBrush(DiagnosticSeverity? severity) => (severity ?? DiagnosticSeverity.Error) switch
+	private IBrush GetDiagnosticBrush(DiagnosticSeverity? severity) => (severity ?? DiagnosticSeverity.Error) switch
 	{
-		DiagnosticSeverity.Error => Brushes.Red,
-		DiagnosticSeverity.Information => Brushes.SkyBlue,
-		_ => Brushes.Yellow,
+		DiagnosticSeverity.Error => _diagnosticErrorBrush,
+		DiagnosticSeverity.Warning => _diagnosticWarningBrush,
+		DiagnosticSeverity.Information => _diagnosticInfoBrush,
+		_ => _diagnosticHintBrush,
 	};
 
 	private void DrawDiagnosticGutter(DrawingContext context, VisibleTextBounds visibleTextBounds)
@@ -2935,52 +2944,53 @@ internal interface ITextDecorator
 	void Decorate(int line, VisualLine visualLine, SyntaxLine? syntaxLine, List<LineDecoration> output);
 }
 
-internal sealed class LSPUnnecessaryDecorator : ITextDecorator
-{
-	private readonly List<LSPTextRange> _ranges = [];
-	private ThemeManager? _themeManager;
-	private IBrush _dimmedDefault = null!;
+// TODO: Should support LSP decorators generally
+// internal sealed class LSPUnnecessaryDecorator : ITextDecorator
+// {
+// 	private readonly List<LSPTextRange> _ranges = [];
+// 	private ThemeManager? _themeManager;
+// 	private IBrush _dimmedDefault = null!;
 
-	public void PrepareForFrame(SekaniDocument document, ThemeManager? themeManager, IBrush defaultForeground, int firstLine, int lastLine)
-	{
-		_themeManager = themeManager;
-		_dimmedDefault = defaultForeground.WithOpacity(EditorView.DimOpacity);
-		_ranges.Clear();
-		foreach (var diagnostic in document.Diagnostics)
-		{
-			if (diagnostic.Tags is not { } tags || !tags.Contains(DiagnosticTag.Unnecessary)) continue;
-			if (diagnostic.Range.End.Line < firstLine || diagnostic.Range.Start.Line > lastLine) continue;
-			_ranges.Add(diagnostic.Range);
-		}
-	}
+// 	public void PrepareForFrame(SekaniDocument document, ThemeManager? themeManager, IBrush defaultForeground, int firstLine, int lastLine)
+// 	{
+// 		_themeManager = themeManager;
+// 		_dimmedDefault = defaultForeground.WithOpacity(EditorView.DimOpacity);
+// 		_ranges.Clear();
+// 		foreach (var diagnostic in document.Diagnostics)
+// 		{
+// 			if (diagnostic.Tags is not { } tags || !tags.Contains(DiagnosticTag.Unnecessary)) continue;
+// 			if (diagnostic.Range.End.Line < firstLine || diagnostic.Range.Start.Line > lastLine) continue;
+// 			_ranges.Add(diagnostic.Range);
+// 		}
+// 	}
 
-	public void Decorate(int line, VisualLine visualLine, SyntaxLine? syntaxLine, List<LineDecoration> output)
-	{
-		var windowStart = visualLine.LogicalOffset;
-		var windowEnd = windowStart + visualLine.LogicalLength;
+// 	public void Decorate(int line, VisualLine visualLine, SyntaxLine? syntaxLine, List<LineDecoration> output)
+// 	{
+// 		var windowStart = visualLine.LogicalOffset;
+// 		var windowEnd = windowStart + visualLine.LogicalLength;
 
-		foreach (var range in _ranges)
-		{
-			if (line < range.Start.Line || line > range.End.Line) continue;
-			var start = Math.Max(line == range.Start.Line ? range.Start.Character : 0, windowStart);
-			var end = Math.Min(line == range.End.Line ? range.End.Character : windowEnd, windowEnd);
-			if (end <= start) continue;
-			start -= windowStart;
-			end -= windowStart;
+// 		foreach (var range in _ranges)
+// 		{
+// 			if (line < range.Start.Line || line > range.End.Line) continue;
+// 			var start = Math.Max(line == range.Start.Line ? range.Start.Character : 0, windowStart);
+// 			var end = Math.Min(line == range.End.Line ? range.End.Character : windowEnd, windowEnd);
+// 			if (end <= start) continue;
+// 			start -= windowStart;
+// 			end -= windowStart;
 
-			output.Add(new LineDecoration(new SyntaxPaint(_dimmedDefault, FontWeight.Normal, FontStyle.Normal, null), start, end));
-			if (syntaxLine is null || _themeManager is null) continue;
+// 			output.Add(new LineDecoration(new SyntaxPaint(_dimmedDefault, FontWeight.Normal, FontStyle.Normal, null), start, end));
+// 			if (syntaxLine is null || _themeManager is null) continue;
 
-			foreach (var span in syntaxLine.SpansWithin(visualLine.LogicalOffset, visualLine.LogicalLength))
-			{
-				var s = Math.Max(span.Start, start);
-				var e = Math.Min(span.End, end);
-				if (e <= s || !_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) || paint.Foreground is null) continue;
-				output.Add(new LineDecoration(paint with { Foreground = paint.Foreground.WithOpacity(EditorView.DimOpacity), Dim = false }, s, e));
-			}
-		}
-	}
-}
+// 			foreach (var span in syntaxLine.SpansWithin(visualLine.LogicalOffset, visualLine.LogicalLength))
+// 			{
+// 				var s = Math.Max(span.Start, start);
+// 				var e = Math.Min(span.End, end);
+// 				if (e <= s || !_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) || paint.Foreground is null) continue;
+// 				output.Add(new LineDecoration(paint with { Foreground = paint.Foreground.WithOpacity(EditorView.DimOpacity), Dim = false }, s, e));
+// 			}
+// 		}
+// 	}
+// }
 
 internal sealed class BlockCursorDecorator : ITextDecorator
 {

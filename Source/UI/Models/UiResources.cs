@@ -43,6 +43,14 @@ public static class UiResources
 		public static readonly UiResource SelectForeground = new("Sekani.StatusLine.Select.Foreground", "statusline.select", UiStyleLayer.Foreground);
 	}
 
+	public static class Diagnostics
+	{
+		public static readonly UiResource Hint = new("Sekani.Diagnostics.Hint", "hint", UiStyleLayer.Foreground);
+		public static readonly UiResource Info = new("Sekani.Diagnostics.Info", "info", UiStyleLayer.Foreground);
+		public static readonly UiResource Warning = new("Sekani.Diagnostics.Warning", "warning", UiStyleLayer.Foreground);
+		public static readonly UiResource Error = new("Sekani.Diagnostics.Error", "error", UiStyleLayer.Foreground);
+	}
+
 	public static class Popup
 	{
 		public static readonly UiResource Background = new("Sekani.Popup.Background", "popup", UiStyleLayer.Background);
@@ -71,6 +79,7 @@ public static class UiResources
 		StatusLine.NormalBackground, StatusLine.NormalForeground,
 		StatusLine.InsertBackground, StatusLine.InsertForeground,
 		StatusLine.SelectBackground, StatusLine.SelectForeground,
+		Diagnostics.Hint, Diagnostics.Info, Diagnostics.Warning, Diagnostics.Error,
 		Popup.Background, Popup.Foreground,
 		Menu.Background, Menu.Foreground,
 		Menu.SelectedBackground, Menu.SelectedForeground,
