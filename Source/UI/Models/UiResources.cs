@@ -2,7 +2,7 @@ using Sekani.EditorCore.Config;
 
 namespace SekaniUI.Models;
 
-public sealed record UiResource(string Key, string ThemeKey, UiStyleLayer Layer);
+public sealed record UiResource(string Key, string ThemeKey, UiStyleLayer Layer, bool Optional = false);
 
 public static class UiResources
 {
@@ -18,8 +18,8 @@ public static class UiResources
 		public static readonly UiResource LineNumberSelected = new("Sekani.Editor.LineNumber.Selected", "linenr.selected", UiStyleLayer.Foreground);
 		public static readonly UiResource Selection = new("Sekani.Editor.Selection", "selection", UiStyleLayer.Background);
 		public static readonly UiResource SelectionPrimary = new("Sekani.Editor.Selection.Primary", "selection.primary", UiStyleLayer.Background);
-		public static readonly UiResource SelectionForeground = new("Sekani.Editor.Selection.Foreground", "selection", UiStyleLayer.Foreground);
-		public static readonly UiResource SelectionPrimaryForeground = new("Sekani.Editor.Selection.Primary.Foreground", "selection.primary", UiStyleLayer.Foreground);
+		public static readonly UiResource SelectionForeground = new("Sekani.Editor.Selection.Foreground", "selection", UiStyleLayer.Foreground, Optional: true);
+		public static readonly UiResource SelectionPrimaryForeground = new("Sekani.Editor.Selection.Primary.Foreground", "selection.primary", UiStyleLayer.Foreground, Optional: true);
 		public static readonly UiResource FocusBubble = new("Sekani.Editor.FocusBubble", "focusbubble", UiStyleLayer.Foreground);
 		public static readonly UiResource ScrollBar = new("Sekani.Editor.ScrollBar", "scrollbar", UiStyleLayer.Foreground);
 		public static readonly UiResource CursorLinePrimary = new("Sekani.Editor.CursorLine.Primary", "cursorline.primary", UiStyleLayer.Background);

@@ -30,23 +30,28 @@ public sealed class ThemeManager : IThemeManager
 	//We'll use this eventually
 	public event Action? ThemeChanged;
 
-	public void LoadTheme(Theme theme)
+	public void LoadTheme(Theme theme, Theme? defaultTheme)
 	{
 		ActiveTheme = theme;
 		_syntaxBrushes.Clear();
 		_syntaxPaints.Clear();
-		LoadUiThemeResources(theme);
+		LoadUiThemeResources(theme, defaultTheme);
 		ThemeChanged?.Invoke();
 	}
 
-	private void LoadUiThemeResources(Theme theme)
+	private void LoadUiThemeResources(Theme theme, Theme? defaultTheme)
 	{
 		var resources = new ResourceDictionary();
 		foreach (var resource in UiResources.All)
 		{
-			if (theme.Ui.TryGetValue(resource.ThemeKey, out var style) && style.Resolve(resource.Layer) is { } hex)
+			var themeDefinesKey = theme.Ui.ContainsKey(resource.ThemeKey);
+			var hex = ResolveUiThemeValue(theme, resource);
+			if (hex is null && defaultTheme is not null && !(resource.Optional && themeDefinesKey))
+				hex = ResolveUiThemeValue(defaultTheme, resource);
+
+			if (hex is not null)
 				resources[resource.Key] = new ImmutableSolidColorBrush(Color.Parse(hex));
-			else
+			else if (!resource.Optional)
 				Console.WriteLine($"[theme] {theme.Name}: missing ui.\"{resource.ThemeKey}\" ({resource.Layer})");
 		}
 
@@ -56,6 +61,9 @@ public sealed class ThemeManager : IThemeManager
 		merged.Add(resources);
 		_uiResources = resources;
 	}
+
+	private static string? ResolveUiThemeValue(Theme theme, UiResource resource) =>
+		theme.Ui.TryGetValue(resource.ThemeKey, out var style) ? style.Resolve(resource.Layer) : null;
 
 	public bool TryGetSyntaxPaint(string capture, out SyntaxPaint paint)
 	{

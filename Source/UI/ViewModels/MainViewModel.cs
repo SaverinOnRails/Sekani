@@ -48,7 +48,7 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
         var theme = ConfigManager.GetTheme();
         if (theme is not null)
         {
-            ThemeManager.LoadTheme(theme);
+            ThemeManager.LoadTheme(theme, ConfigManager.GetDefaultTheme());
         }
         Console.WriteLine(ConfigManager.GetTheme()?.Syntax.Count);
     }

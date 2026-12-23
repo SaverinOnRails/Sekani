@@ -1,0 +1,110 @@
+# GitHub Dark
+# Ported from the Helix theme by OwOSwordsman <owoswordsman@gmail.com>
+# Original VS Code theme: https://github.com/primer/github-vscode-theme
+
+[syntax]
+"attribute" = "fg"
+"comment" = "comment"
+"constant" = "blue_dark"
+"constant.numeric" = "blue_dark"
+"constant.builtin" = "blue_dark"
+"constant.character.escape" = "blue_dark"
+"constructor" = "purple"
+"function" = "purple"
+"function.builtin" = "purple"
+"function.macro" = "purple"
+"keyword" = "red"
+"keyword.control" = "red"
+"keyword.control.import" = "red"
+"keyword.directive" = "red"
+"keyword.function" = "red"
+"label" = "red"
+"namespace" = "orange"
+"operator" = "cyan"
+"punctuation" = "fg"
+"punctuation.delimiter" = "fg"
+"punctuation.bracket" = "fg"
+"special" = "cyan"
+"string" = "cyan"
+"string.regexp" = "cyan"
+"string.special" = "cyan"
+"tag" = "green"
+"type" = "orange"
+"type.builtin" = "blue_dark"
+"type.enum.variant" = "orange"
+"variable" = "fg"
+"variable.builtin" = "red"
+"variable.parameter" = "orange"
+"variable.other.member" = "cyan"
+
+# Markup
+"markup.heading" = { fg = "blue_dark", modifiers = ["bold"] }
+"markup.list" = "orange"
+"markup.bold" = { fg = "fg", modifiers = ["bold"] }
+"markup.italic" = { fg = "fg", modifiers = ["italic"] }
+"markup.strikethrough" = { modifiers = ["crossed_out"] }
+"markup.link.url" = { fg = "cyan", modifiers = ["underlined"] }
+"markup.link.text" = { fg = "cyan", modifiers = ["underlined"] }
+"markup.link.label" = "cyan"
+"markup.quote" = "green"
+"markup.raw" = "blue_dark"
+
+# Diff
+"diff.plus" = "green_dim"
+"diff.minus" = "error_red"
+"diff.delta" = "yellow"
+
+# UI
+[ui]
+"background" = { bg = "bg" }
+"text" = "fg"
+"text.focus" = { fg = "fg", bg = "bg_selection" }
+"cursor" = { fg = "bg", bg = "fg" }
+"cursor.primary" = { fg = "bg", bg = "fg" }
+"cursor.match" = { fg = "yellow" }
+"selection" = { bg = "bg_selection_dim" }
+"selection.primary" = { bg = "bg_selection" }
+"cursorline.primary" = { bg = "bg_cursorline" }
+"cursorline.secondary" = { bg = "bg_cursorline" }
+"cursorcolumn.primary" = { bg = "bg_cursorline" }
+"linenr" = { fg = "grey_fg" }
+"linenr.selected" = { fg = "fg" }
+"statusline" = { fg = "fg", bg = "statusline_bg" }
+"statusline.inactive" = { fg = "light_grey", bg = "black2" }
+"statusline.normal" = { fg = "bg", bg = "blue" }
+"statusline.insert" = { fg = "bg", bg = "yellow" }
+"statusline.select" = { fg = "bg", bg = "pink" }
+"popup" = { fg = "fg", bg = "black2" }
+"menu" = { fg = "fg", bg = "black2" }
+"menu.selected" = { fg = "white", bg = "grey_fg" }
+"focusbubble" = "blue"
+"scrollbar" = "grey"
+"hint" = "green_dim"
+"info" = "blue"
+"warning" = "yellow"
+"error" = "error_red"
+
+[palette]
+bg = "#0d1117"
+black2 = "#161b22"
+grey = "#484f58"
+grey_fg = "#6e7681"
+light_grey = "#8b949e"
+statusline_bg = "#21262d"
+bg_selection = "#0d419d"
+bg_selection_dim = "#0c2d6b"
+bg_cursorline = "#161b22"
+comment = "#8b949e"
+fg = "#c9d1d9"
+red = "#ff7b72"
+error_red = "#f85149"
+pink = "#db61a2"
+green = "#7ee787"
+green_dim = "#3fb950"
+blue = "#58a6ff"
+blue_dark = "#79c0ff"
+yellow = "#d29922"
+orange = "#ffa657"
+purple = "#d2a8ff"
+cyan = "#a5d6ff"
+white = "#ffffff"

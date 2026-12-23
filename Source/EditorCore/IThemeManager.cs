@@ -4,5 +4,5 @@ namespace Sekani.EditorCore;
 
 public interface IThemeManager
 {
-	public void LoadTheme(Theme theme);
+	public void LoadTheme(Theme theme, Theme? defaultTheme);
 }

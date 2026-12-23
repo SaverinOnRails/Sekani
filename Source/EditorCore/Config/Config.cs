@@ -13,6 +13,8 @@ public sealed class ConfigManager
 	private readonly GrammarInstaller _grammarInstaller;
 	private LanguageConfig _languageConfig = null!;
 	private EditorConfig _editorConfig = null!;
+	private const string ThemeResourcePrefix = "Sekani.EditorCore.Assets.Themes.";
+	private const string DefaultThemeName = "Default";
 
 	public ConfigManager()
 	{
@@ -118,11 +120,14 @@ public sealed class ConfigManager
 		return _grammarInstaller.InstallAsync(grammar, ct);
 	}
 
-	private const string ThemeResourcePrefix = "Sekani.EditorCore.Assets.Themes.";
 
-	public Theme? GetTheme()
+	public Theme? GetTheme() => LoadTheme(_editorConfig.Theme);
+
+	public Theme? GetDefaultTheme() => LoadTheme(DefaultThemeName);
+
+	private static Theme? LoadTheme(string name)
 	{
-		var name = _editorConfig.Theme.Trim();
+		name = name.Trim();
 		if (name.EndsWith(".toml", StringComparison.OrdinalIgnoreCase))
 			name = name[..^5];
 

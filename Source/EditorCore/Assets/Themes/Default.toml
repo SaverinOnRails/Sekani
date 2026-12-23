@@ -57,9 +57,9 @@
 "text.focus" = { fg = "fg", bg = "bg_selection" }
 "cursor" = { fg = "bg", bg = "fg" }
 "cursor.primary" = { fg = "bg", bg = "fg" }
-"cursor.match" = { fg = "pink", bg = "bg_selection", modifiers = ["bold"] } # Not implemented in code yet
+"cursor.match" = { fg = "pink", bg = "bg_selection" } # Not implemented in code yet
 "selection" = { bg = "deep_pink" }
-"selection.primary" = { bg = "bg_selection", fg = "white" , modifiers=["italic"] }
+"selection.primary" = { bg = "bg_selection", fg = "white"  }
 "cursorline.primary" = { bg = "bg_cursorline" }
 "cursorline.secondary" = { bg = "bg_cursorline" }
 "cursorcolumn.primary" = { bg = "bg_cursorline" }
@@ -67,9 +67,9 @@
 "linenr.selected" = { fg = "fg_dim" }
 "statusline" = { fg = "fg_dim", bg = "statusline_bg" }
 "statusline.inactive" = { fg = "grey_fg2", bg = "statusline_bg" }
-"statusline.normal" = { fg = "bg", bg = "blue_dark", modifiers = ["bold"] }
-"statusline.insert" = { fg = "bg", bg = "green", modifiers = ["bold"] }
-"statusline.select" = { fg = "bg", bg = "purple", modifiers = ["bold"] }
+"statusline.normal" = { fg = "bg", bg = "blue_dark" }
+"statusline.insert" = { fg = "bg", bg = "green" }
+"statusline.select" = { fg = "bg", bg = "purple" }
 "popup" = { fg = "fg", bg = "black2" }
 "menu" = { fg = "fg", bg = "black2" }
 "menu.selected" = { fg = "bg", bg = "red" }
