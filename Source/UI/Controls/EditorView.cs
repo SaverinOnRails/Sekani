@@ -204,7 +204,7 @@ internal sealed partial class EditorView : Control
 		this.OnThemeBrush(UiResources.Editor.CursorPrimaryForeground, brush => _blockCursorDecorator.PrimaryForeground = brush);
 		this.OnThemeBrush(UiResources.Editor.SelectionForeground, brush => _selectionDecorator.Foreground = brush);
 		this.OnThemeBrush(UiResources.Editor.SelectionPrimaryForeground, brush => _selectionDecorator.PrimaryForeground = brush);
-		_textDecorators = [ _selectionDecorator, _blockCursorDecorator];
+		_textDecorators = [_selectionDecorator, _blockCursorDecorator];
 		this.OnThemeBrush(UiResources.Popup.Background, brush => _popupBackground = brush);
 		this.OnThemeBrush(UiResources.Diagnostics.Hint, brush => _diagnosticHintBrush = brush);
 		this.OnThemeBrush(UiResources.Diagnostics.Info, brush => _diagnosticInfoBrush = brush);
@@ -995,8 +995,13 @@ internal sealed partial class EditorView : Control
 		var visibleTextBounds = ComputeVisibleText();
 		visibleTextBounds = ComputeVisibleText();
 		DrawMainRectangle(context);
-		DrawCursorLines(context);
-		DrawSelection(context);
+
+		//Don't flash this in the middle of a smooth scroll
+		if (!_isSmoothScrolling)
+		{
+			DrawCursorLines(context);
+			DrawSelection(context);
+		}
 		DrawCursor(context);
 		DrawText(context, visibleTextBounds);
 		DrawLineNumbers(context, visibleTextBounds);
