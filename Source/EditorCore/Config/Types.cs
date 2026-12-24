@@ -29,8 +29,24 @@ internal sealed record LanguageConfig
 
 internal sealed record EditorConfig
 {
-	//Will have default value
-	public string Theme { get; set; } = "Default";
+	public string Theme { get; init; } = "Default";
+
+	public UiConfig Ui { get; init; } = new();
+}
+
+public sealed record UiConfig
+{
+	public bool LineNumbers { get; init; } = false;
+	public bool SmoothScroll { get; init; } = true;
+	public LineNumberDisplay LineNumberDisplay { get; init; } = LineNumberDisplay.Absolute;
+	public double EditorOpacity { get; init; } = 0.9;
+	public bool FocusBubble {get;init;} = true;
+}
+
+public enum LineNumberDisplay
+{
+	Absolute,
+	Relative
 }
 
 internal sealed record ThemeConfig
@@ -208,6 +224,7 @@ internal sealed class GrammarSource
 [TomlSerializable(typeof(LanguageConfig))]
 [TomlSerializable(typeof(EditorConfig))]
 [TomlSerializable(typeof(ThemeConfig))]
+[TomlSerializable(typeof(UiConfig))]
 internal partial class SekaniTomlContext : TomlSerializerContext
 {
 }

@@ -16,10 +16,10 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Sekani.EditorCore;
+using Sekani.EditorCore.Config;
 using Sekani.Integrations.LanguageServer;
 using SekaniUI.Models;
 
@@ -81,12 +81,9 @@ internal sealed partial class EditorView : Control
 	  _baseLineNumberWidth +
 	  Math.Max(0, Math.Max(Document.LineCount.ToString().Length - 1, 7)) * _editorMetrics.CharAdvance;
 
-	private bool _drawLineNumbers = false;
-
-	private bool _smoothScroll = true;
-	private bool _useRelativeLineNumber = false;
+	private UiConfig _ui = new();
 	private double LineNumberSectWidth =>
-	  _drawLineNumbers ? LineNumberSectDisplayWidth : 0;
+	  _ui.LineNumbers ? LineNumberSectDisplayWidth : 0;
 	private bool _drawDiagnosticGutter = true;
 	private double DiagnosticGutterWidth =>
 	  _drawDiagnosticGutter ? Math.Ceiling(_editorMetrics.CharAdvance * 2) : 0;
@@ -185,12 +182,7 @@ internal sealed partial class EditorView : Control
 		TimeCaret();
 		TimeTooltip();
 		InitCompletionPopup();
-		this.OnThemeBrush(UiResources.Window.Background, brush =>
-		{
-			_mainBackgroundBrush = brush is ISolidColorBrush solid
-				? new ImmutableSolidColorBrush(solid.Color, solid.Opacity * 0.9)
-				: brush;
-		});
+		this.OnThemeBrush(UiResources.Window.Background, brush => _mainBackgroundBrush = brush);
 		this.OnThemeBrush(UiResources.Window.Text, brush => _mainTextBrush = brush);
 		this.OnThemeBrush(UiResources.Editor.LineNumber, brush => _lineNumberBrush = brush);
 		this.OnThemeBrush(UiResources.Editor.LineNumberSelected, brush => _focusedLineNumberBrush = brush);
@@ -311,6 +303,7 @@ internal sealed partial class EditorView : Control
 		base.OnDataContextChanged(e);
 		_themeManager?.ThemeChanged -= OnThemeChanged;
 		_editorContext = (IEditorContext)DataContext!;
+		if (_editorContext is not null) _ui = _editorContext.ConfigManager.Ui;
 		_editorContext?.PanelClosed += EditorInputPanelClosed;
 		_themeManager = _editorContext?.ThemeManager as ThemeManager;
 		_themeManager?.ThemeChanged += OnThemeChanged;
@@ -543,7 +536,7 @@ internal sealed partial class EditorView : Control
 			if (xCorrectiveDistance > _editorMetrics.CharAdvance && _autoDragScrollTimer is null) StartDrawCaretFocusBubble();
 		}
 		// CorrectScrollBarOffset();
-		if (_smoothScroll)
+		if (_ui.SmoothScroll)
 			TryStartSmoothScroll();
 		else
 		{
@@ -941,7 +934,7 @@ internal sealed partial class EditorView : Control
 	}
 	private void SetEditorMetrics()
 	{
-		_editorFontFace = new Typeface("Cascadia Code",FontStyle.Italic);
+		_editorFontFace = new Typeface("Cascadia Code", FontStyle.Italic);
 		_normalLineNumberFontFace = new Typeface(
 		_editorFontFace.FontFamily,
 		_editorFontFace.Style,
@@ -1006,7 +999,10 @@ internal sealed partial class EditorView : Control
 		DrawText(context, visibleTextBounds);
 		DrawLineNumbers(context, visibleTextBounds);
 		DrawDiagnosticGutter(context, visibleTextBounds);
-		DrawCaretFocusBubble(context);
+		if (_ui.FocusBubble)
+		{
+			DrawCaretFocusBubble(context);
+		}
 		DrawHorizontalScrollbar(context);
 		DrawVerticalScrollbar(context);
 		DrawDiagnostics(context);
@@ -1428,7 +1424,7 @@ internal sealed partial class EditorView : Control
 	}
 	private void DrawLineNumbers(DrawingContext context, VisibleTextBounds visibleTextBounds)
 	{
-		if (!_drawLineNumbers || LineNumberSectWidth == 0)
+		if (!_ui.LineNumbers || LineNumberSectWidth == 0)
 			return;
 		using
 		var clip = context.PushClip(LineNumbersSectRect);
@@ -1454,7 +1450,7 @@ internal sealed partial class EditorView : Control
 			if (lineLayout is null)
 				continue;
 			var caretLine = Document.PrimaryCursorPosition.Line;
-			var number = _useRelativeLineNumber
+			var number = _ui.LineNumberDisplay == LineNumberDisplay.Relative
 				? (i == caretLine ? i + 1 : Math.Abs(i - caretLine))
 				: i + 1;
 			var ft = new FormattedText(
@@ -1489,7 +1485,8 @@ internal sealed partial class EditorView : Control
 
 	private void DrawMainRectangle(DrawingContext context)
 	{
-		context.DrawRectangle(_mainBackgroundBrush, new Pen(Brushes.Black, 1), Bounds);
+		var background = _mainBackgroundBrush.WithOpacity(Math.Clamp(_ui.EditorOpacity, 0, 1));
+		context.DrawRectangle(background, new Pen(Brushes.Black, 1), Bounds);
 	}
 
 	protected override void OnPointerPressed(PointerPressedEventArgs e)

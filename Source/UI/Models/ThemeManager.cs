@@ -34,7 +34,6 @@ public sealed class ThemeManager : IThemeManager
 	public void LoadTheme(Theme theme, Theme? defaultTheme)
 	{
 		ActiveTheme = theme;
-		Application.Current!.RequestedThemeVariant = theme.Type == ThemeType.Light ? ThemeVariant.Light : ThemeVariant.Dark;
 		_syntaxBrushes.Clear();
 		_syntaxPaints.Clear();
 		LoadUiThemeResources(theme, defaultTheme);
@@ -44,6 +43,7 @@ public sealed class ThemeManager : IThemeManager
 	private void LoadUiThemeResources(Theme theme, Theme? defaultTheme)
 	{
 		var resources = new ResourceDictionary();
+		Application.Current!.RequestedThemeVariant = theme.Type == ThemeType.Light ? ThemeVariant.Light : ThemeVariant.Dark;
 		foreach (var resource in UiResources.All)
 		{
 			var themeDefinesKey = theme.Ui.ContainsKey(resource.ThemeKey);

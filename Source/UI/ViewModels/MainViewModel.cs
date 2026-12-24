@@ -26,6 +26,8 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
         ProjectManager = new();
         ToastManager = new ToastManager(ShadToastManager);
         ConfigManager = new ConfigManager();
+        if (ConfigManager.EditorConfigError is { } configError)
+            ToastManager.ShowErrorToast("Invalid config.toml, using defaults", configError);
         LspManager = new LspManager(ConfigManager, ToastManager);
         ThemeManager = new ThemeManager();
         _commands = new(this);

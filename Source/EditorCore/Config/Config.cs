@@ -16,6 +16,10 @@ public sealed class ConfigManager
 	private const string ThemeResourcePrefix = "Sekani.EditorCore.Assets.Themes.";
 	private const string DefaultThemeName = "Default";
 
+	public UiConfig Ui => _editorConfig.Ui;
+
+	public string? EditorConfigError { get; private set; }
+
 	public ConfigManager()
 	{
 		_grammarInstaller = new(_paths);
@@ -30,13 +34,12 @@ public sealed class ConfigManager
 		{
 			try
 			{
-
 				_editorConfig = TomlSerializer.Deserialize(File.ReadAllText(configFile), SekaniTomlContext.Default.EditorConfig)!;
 			}
-			catch
+			catch (Exception e)
 			{
-				//TODO: Report parse erros to users
-				throw;
+				_editorConfig = new();
+				EditorConfigError = e.Message;
 			}
 		}
 		else
