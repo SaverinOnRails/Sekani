@@ -36,6 +36,7 @@ internal sealed partial class ModeHintsControl : Border
 			[Mode.Space] = ("SPACE", [
 				new("b", "Open buffers"),
 				new("f", "Open project files"),
+				new("k", "Hover info under cursor"),
 			]),
 		};
 

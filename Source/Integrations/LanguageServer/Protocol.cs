@@ -9,6 +9,7 @@ namespace Sekani.Integrations.LanguageServer;
 	DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
 	Converters = [typeof(LspUriConverter)])]
 [JsonSerializable(typeof(JsonElement))]
+[JsonSerializable(typeof(StreamJsonRpc.RequestId))]
 [JsonSerializable(typeof(InitializeParams))]
 [JsonSerializable(typeof(DefinitionResult))]
 [JsonSerializable(typeof(InitializedNotificationParams))]
@@ -18,6 +19,9 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(DidCloseTextDocumentParams))]
 [JsonSerializable(typeof(DefinitionParams))]
 [JsonSerializable(typeof(ReferenceParams))]
+[JsonSerializable(typeof(HoverParams))]
+[JsonSerializable(typeof(Hover))]
+[JsonSerializable(typeof(HoverRegistrationOptions))]
 [JsonSerializable(typeof(ReferenceContext))]
 [JsonSerializable(typeof(ReferenceRegistrationOptions))]
 [JsonSerializable(typeof(ReferenceClientCapabilities))]
@@ -156,6 +160,35 @@ internal record ReferenceRegistrationOptions : IWorkDoneProgressOptions, ITextDo
 	public DocumentFilter[]? DocumentSelector { get; set; }
 }
 
+internal record HoverClientCapabilities
+{
+	public bool? DynamicRegistration { get; set; }
+	public string[]? ContentFormat { get; set; }
+}
+
+internal record HoverParams : ITextDocumentPositionParams
+{
+	public required TextDocumentIdentifier TextDocument { get; set; }
+	public required LSPTextPosition Position { get; set; }
+}
+
+internal record HoverOptions : IWorkDoneProgressOptions
+{
+	public bool? WorkDoneProgress { get; set; }
+}
+
+internal record HoverRegistrationOptions : HoverOptions, ITextDocumentRegistrationOptions
+{
+	public DocumentFilter[]? DocumentSelector { get; set; }
+}
+
+internal record Hover
+{
+	public required JsonElement Contents { get; set; }
+
+	public LSPTextRange? Range {get;set;}
+}
+
 internal interface TextDocumentRegsitrationOptions
 {
 }
@@ -188,6 +221,7 @@ internal record TextDocumentClientCapabilities
 	public CompletionClientCapabilities? Completion { get; set; }
 	public DefinitionClientCapabilities? Definition { get; set; }
 	public ReferenceClientCapabilities? References { get; set; }
+	public HoverClientCapabilities? Hover { get; set; }
 }
 
 internal record PublishDiagnosticsClientCapabilities
@@ -239,6 +273,7 @@ internal static class LSPMethod
 	public const string Completion = "textDocument/completion";
 	public const string Definition = "textDocument/definition";
 	public const string References = "textDocument/references";
+	public const string Hover = "textDocument/hover";
 	public const string PublishDiagnostics = "textDocument/publishDiagnostics";
 	public const string RegisterCapability = "client/registerCapability";
 	public const string WorkspaceConfiguration = "workspace/configuration";
@@ -282,6 +317,7 @@ internal record ServerCapabilities
 	public CompletionOptions? CompletionProvider { get; set; }
 	public MaybeBool<DefinitionOptions>? DefinitionProvider { get; set; }
 	public MaybeBool<ReferenceOptions>? ReferencesProvider { get; set; }
+	public MaybeBool<HoverOptions>? HoverProvider { get; set; }
 
 }
 internal record DefinitionOptions : IWorkDoneProgressOptions

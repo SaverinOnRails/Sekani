@@ -45,6 +45,11 @@ internal sealed partial class EditorView : Control
 	const float _baseLineNumberWidth = 20;
 	private readonly DispatcherTimer _tooltipTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
 	private List<Diagnostic> _hoveredDiagnostics = [];
+	private LSPTextRange? _hoveredSymbol;
+	private CancellationTokenSource? _tooltipCts;
+	private Popup _hoverPopup = null!;
+	private ScrollViewer _hoverScroll = null!;
+	private CancellationTokenSource? _hoverPopupCts;
 	private static readonly IBrush TooltipBorder = new SolidColorBrush(Colors.White, 0.08);
 	private static readonly IBrush TooltipSeparator = new SolidColorBrush(Colors.White, 0.06);
 	private const double MutedTextOpacity = 0.6;
@@ -182,6 +187,7 @@ internal sealed partial class EditorView : Control
 		TimeCaret();
 		TimeTooltip();
 		InitCompletionPopup();
+		InitHoverPopup();
 		this.OnThemeBrush(UiResources.Window.Background, brush => _mainBackgroundBrush = brush);
 		this.OnThemeBrush(UiResources.Window.Text, brush => _mainTextBrush = brush);
 		this.OnThemeBrush(UiResources.Editor.LineNumber, brush => _lineNumberBrush = brush);
@@ -218,49 +224,163 @@ internal sealed partial class EditorView : Control
 		_tooltipTimer.Tick += (_, _) =>
 		{
 			_tooltipTimer.Stop();
-			if (_hoveredDiagnostics.Count == 0 || IsPointerInteracting) return;
-			ToolTip.SetTip(this, CreateDiagnosticsTooltip(_hoveredDiagnostics));
-			ToolTip.SetIsOpen(this, true);
+			if (!IsPointerInteracting) _ = ShowTooltipAsync();
 		};
+	}
+
+	private async Task ShowTooltipAsync()
+	{
+		var diagnostics = _hoveredDiagnostics;
+		if (diagnostics.Count > 0) OpenTooltip(diagnostics, null);
+		if (_hoveredSymbol is not { } symbol) return;
+
+		var cts = _tooltipCts = new();
+		var hover = await RequestHoverAsync(symbol.Start, cts.Token);
+		if (cts.IsCancellationRequested || string.IsNullOrEmpty(hover)) return;
+		OpenTooltip(diagnostics, hover);
+	}
+
+	private void OpenTooltip(IReadOnlyList<Diagnostic> diagnostics, string? hover)
+	{
+		var content = CreateTooltipContent(diagnostics, hover);
+		if (ToolTip.GetTip(this) is ToolTip current)
+			current.Content = content;
+		else
+			ToolTip.SetTip(this, new ToolTip
+			{
+				Content = content,
+				Background = _popupBackground,
+				BorderBrush = TooltipBorder,
+				BorderThickness = new Thickness(1),
+				CornerRadius = new CornerRadius(4),
+				Padding = new Thickness(0),
+				MaxWidth = 560,
+			});
+		ToolTip.SetIsOpen(this, true);
 	}
 
 	private bool IsPointerInteracting =>
 		_pointerPressedOnCoordinate || _pointerPressedOnHorizontalScrollbar || _pointerPressedOnVerticalScrollbar;
 
-	private void HideDiagnosticsTooltip()
+	private void HideTooltip()
 	{
 		_tooltipTimer.Stop();
+		_tooltipCts?.Cancel();
+		_tooltipCts = null;
 		_hoveredDiagnostics = [];
+		_hoveredSymbol = null;
 		ToolTip.SetIsOpen(this, false);
 		ToolTip.SetTip(this, null);
 	}
 
-	private ToolTip CreateDiagnosticsTooltip(IReadOnlyList<Diagnostic> diagnostics)
+	private Border CreateTooltipContent(IReadOnlyList<Diagnostic> diagnostics, string? hover)
 	{
-		var stack = new StackPanel { Spacing = 0 };
-		for (int i = 0; i < diagnostics.Count; i++)
+		var stack = new StackPanel();
+		foreach (var diagnostic in diagnostics)
+			AddTooltipEntry(stack, CreateDiagnosticTooltipEntry(diagnostic));
+		if (hover is not null)
+			AddTooltipEntry(stack, new Border { MaxHeight = 320, ClipToBounds = true, Child = CreateHoverContent(hover) });
+
+		var content = new Border { Padding = new Thickness(10, 8, 12, 8), Child = stack };
+		if (diagnostics.Count > 0)
 		{
-			if (i > 0)
-				stack.Children.Add(new Border { Height = 1, Background = TooltipSeparator, Margin = new Thickness(0, 6) });
-			stack.Children.Add(CreateDiagnosticTooltipEntry(diagnostics[i]));
+			content.BorderBrush = GetDiagnosticBrush(diagnostics.Min(d => d.Severity ?? DiagnosticSeverity.Error));
+			content.BorderThickness = new Thickness(2, 0, 0, 0);
 		}
-		var severity = diagnostics.Min(d => d.Severity ?? DiagnosticSeverity.Error);
-		return new ToolTip
+		return content;
+	}
+
+	private static void AddTooltipEntry(StackPanel stack, Control entry)
+	{
+		if (stack.Children.Count > 0)
+			stack.Children.Add(new Border { Height = 1, Background = TooltipSeparator, Margin = new Thickness(0, 6) });
+		stack.Children.Add(entry);
+	}
+
+	private Control CreateHoverContent(string hover) => new TextBlock
+	{
+		Text = hover,
+		Foreground = _popupForeground,
+		FontFamily = _editorFontFace.FontFamily,
+		FontSize = 15,
+		TextWrapping = TextWrapping.Wrap,
+	};
+
+	private Task<string?> RequestHoverAsync(LSPTextPosition position, CancellationToken ct) =>
+		string.IsNullOrEmpty(Document.FilePath)
+			? Task.FromResult<string?>(null)
+			: _editorContext.LspManager.HoverAsync(Document.FilePath, position, ct);
+
+	private void InitHoverPopup()
+	{
+		_hoverScroll = new ScrollViewer
 		{
-			Content = new Border
-			{
-				BorderBrush = GetDiagnosticBrush(severity),
-				BorderThickness = new Thickness(2, 0, 0, 0),
-				Padding = new Thickness(10, 8, 12, 8),
-				Child = stack,
-			},
-			Background = _popupBackground,
-			BorderBrush = TooltipBorder,
-			BorderThickness = new Thickness(1),
-			CornerRadius = new CornerRadius(4),
-			Padding = new Thickness(0),
-			MaxWidth = 560,
+			Focusable = false,
+			IsScrollChainingEnabled = false,
+			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+			Padding = new Thickness(12, 8),
+			MaxWidth = 640,
+			MaxHeight = 360,
 		};
+		var border = new Border
+		{
+			BorderBrush = TooltipBorder,
+			BorderThickness = new Thickness(2),
+			CornerRadius = new CornerRadius(6),
+			ClipToBounds = true,
+			Child = _hoverScroll,
+		};
+		border.BindThemeBrush(Border.BackgroundProperty, UiResources.Popup.Background);
+		border.PointerPressed += (_, e) => e.Handled = true;
+
+		_hoverPopup = new Popup
+		{
+			PlacementTarget = this,
+			Placement = PlacementMode.AnchorAndGravity,
+			PlacementAnchor = PopupAnchor.BottomLeft,
+			PlacementGravity = PopupGravity.BottomRight,
+			PlacementConstraintAdjustment = PopupPositionerConstraintAdjustment.FlipX
+				| PopupPositionerConstraintAdjustment.FlipY
+				| PopupPositionerConstraintAdjustment.SlideX
+				| PopupPositionerConstraintAdjustment.SlideY,
+			IsLightDismissEnabled = false,
+			Child = border,
+		};
+		LogicalChildren.Add(_hoverPopup);
+	}
+
+	private async Task ShowHoverPopupAsync()
+	{
+		HideTooltip();
+		HideHoverPopup();
+		var cursor = Document.PrimaryCursorPosition;
+		var cts = _hoverPopupCts = new();
+
+		var hover = await RequestHoverAsync(new() { Line = cursor.Line, Character = cursor.Col }, cts.Token);
+		if (cts.IsCancellationRequested) return;
+		if (string.IsNullOrEmpty(hover))
+		{
+			HideHoverPopup();
+			_editorContext.ToastManager.ShowSimpleToast("No hover information");
+			return;
+		}
+		if (GetCharRect(cursor) is not { } anchor)
+		{
+			HideHoverPopup();
+			return;
+		}
+
+		_hoverScroll.Content = CreateHoverContent(hover);
+		_hoverScroll.Offset = default;
+		_hoverPopup.PlacementRect = anchor;
+		_hoverPopup.IsOpen = true;
+	}
+
+	private void HideHoverPopup()
+	{
+		_hoverPopupCts?.Cancel();
+		_hoverPopupCts = null;
+		_hoverPopup.IsOpen = false;
 	}
 
 	private Control CreateDiagnosticTooltipEntry(Diagnostic diagnostic)
@@ -388,7 +508,8 @@ internal sealed partial class EditorView : Control
 	protected override void OnKeyDown(KeyEventArgs e)
 	{
 		base.OnKeyDown(e);
-		HideDiagnosticsTooltip();
+		HideTooltip();
+		HideHoverPopup();
 		if (e.Key == Key.Escape)
 		{
 			HideCompletionPopup();
@@ -871,6 +992,8 @@ internal sealed partial class EditorView : Control
 			_lineCache.VisualLineTreeUpdated -= LineCacheVisualLineTreeUpdated;
 		}
 		_isSmoothScrolling = false;
+		HideTooltip();
+		HideHoverPopup();
 		HideCompletionPopup();
 		if (newValue is DocumentView newView)
 		{
@@ -1491,7 +1614,8 @@ internal sealed partial class EditorView : Control
 
 	protected override void OnPointerPressed(PointerPressedEventArgs e)
 	{
-		HideDiagnosticsTooltip();
+		HideTooltip();
+		HideHoverPopup();
 		if (!HasDocument) return;
 		HideCompletionPopup();
 		Focus();
@@ -1591,15 +1715,15 @@ internal sealed partial class EditorView : Control
 		TryDoDragSelection(e);
 		TryDoAutoScrollForDragSelection(e);
 
-		TryShowDiagnosticsTooltip(e);
+		TryShowTooltip(e);
 	}
 
-	private void TryShowDiagnosticsTooltip(PointerEventArgs e)
+	private void TryShowTooltip(PointerEventArgs e)
 	{
 		var point = e.GetPosition(this);
-		if (IsPointerInteracting || !EditorArea.Contains(point))
+		if (IsPointerInteracting || _hoverPopupCts is not null || !EditorArea.Contains(point))
 		{
-			HideDiagnosticsTooltip();
+			HideTooltip();
 			return;
 		}
 
@@ -1614,13 +1738,37 @@ internal sealed partial class EditorView : Control
 			}
 		}
 
-		if (hovered.Count == _hoveredDiagnostics.Count && hovered.SequenceEqual(_hoveredDiagnostics, ReferenceEqualityComparer.Instance))
+		var symbol = SymbolRangeAt(point);
+		if (symbol == _hoveredSymbol && hovered.Count == _hoveredDiagnostics.Count && hovered.SequenceEqual(_hoveredDiagnostics, ReferenceEqualityComparer.Instance))
 			return;
 
-		HideDiagnosticsTooltip();
-		if (hovered.Count == 0) return;
+		HideTooltip();
+		if (hovered.Count == 0 && symbol is null) return;
 		_hoveredDiagnostics = hovered;
+		_hoveredSymbol = symbol;
 		_tooltipTimer.Start();
+	}
+
+	private LSPTextRange? SymbolRangeAt(Point point)
+	{
+		if (MousePosToCursor(point) is not { } pos) return null;
+		if (GetCharRect(pos) is not { } rect || !rect.Contains(point)) return null;
+
+		var text = _lineCache.GetOrCreate(pos.Line)?.LogicalText ?? "";
+		if (pos.Col >= text.Length || char.IsWhiteSpace(text[pos.Col])) return null;
+
+		int start = pos.Col;
+		int end = pos.Col + 1;
+		if (LSPClient.IsWordChar(text[start]))
+		{
+			while (start > 0 && LSPClient.IsWordChar(text[start - 1])) start--;
+			while (end < text.Length && LSPClient.IsWordChar(text[end])) end++;
+		}
+		return new()
+		{
+			Start = new() { Line = pos.Line, Character = start },
+			End = new() { Line = pos.Line, Character = end },
+		};
 	}
 
 	private static bool ContainsPosition(LSPTextRange range, Coordinate pos)
@@ -1639,7 +1787,7 @@ internal sealed partial class EditorView : Control
 	protected override void OnPointerExited(PointerEventArgs e)
 	{
 		base.OnPointerExited(e);
-		HideDiagnosticsTooltip();
+		HideTooltip();
 	}
 
 	private void TryDoAutoScrollForDragSelection(PointerEventArgs e)
@@ -1848,7 +1996,7 @@ internal sealed partial class EditorView : Control
 		Dispatcher.UIThread.Post(() =>
 		{
 			Interlocked.Exchange(ref _diagnosticRedrawQueued, 0);
-			HideDiagnosticsTooltip();
+			HideTooltip();
 			Redraw();
 		}, DispatcherPriority.Render);
 	}
@@ -1873,7 +2021,8 @@ internal sealed partial class EditorView : Control
 	protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
 	{
 		base.OnPointerWheelChanged(e);
-		HideDiagnosticsTooltip();
+		HideTooltip();
+		HideHoverPopup();
 		HideCompletionPopup();
 		if (!HasDocument) return;
 		StopSmoothScroll();
@@ -2221,6 +2370,10 @@ internal sealed partial class EditorView : Control
 				break;
 			case "f":
 				_editorContext.HandleCommand(CommandNames.FilePicker);
+				break;
+			case "k":
+				EnterNormalMode();
+				_ = ShowHoverPopupAsync();
 				break;
 		}
 	}

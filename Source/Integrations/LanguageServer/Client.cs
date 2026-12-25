@@ -55,6 +55,7 @@ public sealed class LSPClient
 	private List<Registration<CompletionRegistrationOptions>> _completionDynamicRegistrations = [];
 	private List<Registration<DefinitionRegistrationOptions>> _definitionRegsitrationOptions = [];
 	private List<Registration<ReferenceRegistrationOptions>> _referenceRegistrationOptions = [];
+	private List<Registration<HoverRegistrationOptions>> _hoverRegistrationOptions = [];
 
 
 	//Push Diagnostics
@@ -172,6 +173,11 @@ public sealed class LSPClient
 				{
 					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.ReferenceRegistrationOptions);
 					_referenceRegistrationOptions.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
+				}
+				else if (registration.Method == LSPMethod.Hover)
+				{
+					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.HoverRegistrationOptions);
+					_hoverRegistrationOptions.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
 				}
 			}
 		}
@@ -320,78 +326,77 @@ public sealed class LSPClient
 			// Console.WriteLine($"[lsp] completion request failed: {ex.Message}");
 		}
 	}
-	public Task<IReadOnlyList<LspLocation>> GotoDefinitionAsync(string path, LSPTextPosition position, CancellationToken ct = default)
+	public async Task<IReadOnlyList<LspLocation>> GotoDefinitionAsync(string path, LSPTextPosition position, CancellationToken ct = default)
 	{
-		if (!Active || !SupportsDefinition(path)) return Task.FromResult<IReadOnlyList<LspLocation>>([]);
+		if (!Active || !SupportsDefinition(path)) return [];
 
-		var tcs = new TaskCompletionSource<IReadOnlyList<LspLocation>>(TaskCreationOptions.RunContinuationsAsynchronously);
 		var @params = new DefinitionParams
 		{
 			TextDocument = new() { Uri = new Uri(path) },
 			Position = position,
 		};
-
-		var queued = _notifications.Writer.TryWrite(() =>
-		{
-			try
-			{
-				ThrowIfNotActive();
-				var request = _connection.SendRequestAsync<DefinitionParams, DefinitionResult>(LSPMethod.Definition, @params, ct);
-				_ = CompleteLocationRequestAsync(request, ParseLocations, tcs);
-			}
-			catch
-			{
-				tcs.TrySetResult([]);
-				throw;
-			}
-			return Task.CompletedTask;
-		});
-		if (!queued) tcs.TrySetResult([]);
-		return tcs.Task;
+		return ParseLocations(await EnqueueRequestAsync<DefinitionParams, DefinitionResult>(LSPMethod.Definition, @params, ct));
 	}
 
-	public Task<IReadOnlyList<LspLocation>> FindReferencesAsync(string path, LSPTextPosition position, bool includeDeclaration, CancellationToken ct = default)
+	public async Task<IReadOnlyList<LspLocation>> FindReferencesAsync(string path, LSPTextPosition position, bool includeDeclaration, CancellationToken ct = default)
 	{
-		if (!Active || !SupportsReferences(path)) return Task.FromResult<IReadOnlyList<LspLocation>>([]);
+		if (!Active || !SupportsReferences(path)) return [];
 
-		var tcs = new TaskCompletionSource<IReadOnlyList<LspLocation>>(TaskCreationOptions.RunContinuationsAsynchronously);
 		var @params = new ReferenceParams
 		{
 			TextDocument = new() { Uri = new Uri(path) },
 			Position = position,
 			Context = new() { IncludeDeclaration = includeDeclaration },
 		};
+		return ParseLocations(await EnqueueRequestAsync<ReferenceParams, Location[]>(LSPMethod.References, @params, ct));
+	}
 
+	public async Task<string?> HoverAsync(string path, LSPTextPosition position, CancellationToken ct = default)
+	{
+		if (!Active || !SupportsHover(path)) return null;
+
+		var @params = new HoverParams
+		{
+			TextDocument = new() { Uri = new Uri(path) },
+			Position = position,
+		};
+		var hover = await EnqueueRequestAsync<HoverParams, Hover>(LSPMethod.Hover, @params, ct);
+		return hover is null ? null : HoverText(hover.Contents).Trim();
+	}
+
+	//MarkupContent is the only form that is not deprectated, will leave this in for backwards compatibility
+	private static string HoverText(JsonElement contents) => contents.ValueKind switch
+	{
+		JsonValueKind.String => contents.GetString()!,
+		JsonValueKind.Object => contents.TryGetProperty("value", out var value) ? value.GetString() ?? "" : "",
+		JsonValueKind.Array => string.Join("\n\n", contents.EnumerateArray().Select(HoverText)),
+		_ => "",
+	};
+
+	private Task<TResult?> EnqueueRequestAsync<TParams, TResult>(string method, TParams @params, CancellationToken ct)
+	{
+		var tcs = new TaskCompletionSource<TResult?>(TaskCreationOptions.RunContinuationsAsynchronously);
 		var queued = _notifications.Writer.TryWrite(() =>
+		{
+			_ = SendAsync();
+			return Task.CompletedTask;
+		});
+		if (!queued) tcs.TrySetResult(default);
+		return tcs.Task;
+
+		async Task SendAsync()
 		{
 			try
 			{
 				ThrowIfNotActive();
-				var request = _connection.SendRequestAsync<ReferenceParams, Location[]?>(LSPMethod.References, @params, ct);
-				_ = CompleteLocationRequestAsync(request, ParseLocations, tcs);
+				tcs.TrySetResult(await _connection.SendRequestAsync<TParams, TResult>(method, @params, ct));
 			}
-			catch
+			catch (Exception ex)
 			{
-				tcs.TrySetResult([]);
-				throw;
+				if (ex is not OperationCanceledException)
+					Console.WriteLine($"[lsp] {method} failed: {ex.Message}");
+				tcs.TrySetResult(default);
 			}
-			return Task.CompletedTask;
-		});
-		if (!queued) tcs.TrySetResult([]);
-		return tcs.Task;
-	}
-
-	private static async Task CompleteLocationRequestAsync<TResult>(Task<TResult> request, Func<TResult, IReadOnlyList<LspLocation>> parse, TaskCompletionSource<IReadOnlyList<LspLocation>> tcs)
-	{
-		try
-		{
-			tcs.TrySetResult(parse(await request));
-		}
-		catch (Exception ex)
-		{
-			if (ex is not OperationCanceledException)
-				Console.WriteLine($"[lsp] location request failed: {ex.Message}");
-			tcs.TrySetResult([]);
 		}
 	}
 
@@ -421,6 +426,14 @@ public sealed class LSPClient
 	{
 		if (MatchesRegistration(_referenceRegistrationOptions, path)) return true;
 		var provider = _serverCapabilities?.ReferencesProvider;
+		if (provider is null) return false;
+		return provider.Value is not bool enabled || enabled;
+	}
+
+	private bool SupportsHover(string path)
+	{
+		if (MatchesRegistration(_hoverRegistrationOptions, path)) return true;
+		var provider = _serverCapabilities?.HoverProvider;
 		if (provider is null) return false;
 		return provider.Value is not bool enabled || enabled;
 	}
@@ -675,6 +688,11 @@ public sealed class LSPClient
 					{
 						DynamicRegistration = true,
 					},
+					Hover = new()
+					{
+						DynamicRegistration = true,
+						ContentFormat = [MarkupKind.PlainText], //TODO: Have not implemented a markdown renderer yet
+					},
 					PublishDiagnostics = new()
 					{
 						RelatedInformation = true,
@@ -694,7 +712,7 @@ public sealed class LSPClient
 						{
 							SnippetSupport = false,
 							CommitCharactersSupport = false,
-							DocumentationFormat = ["plaintext"],
+							DocumentationFormat = [MarkupKind.PlainText], //TODO: Have not implemented a markdown renderer yet
 							DeprecatedSupport = false,
 							PreselectSupport = false,
 							TagSupport = null,

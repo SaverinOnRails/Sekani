@@ -218,6 +218,11 @@ public sealed class LspManager
 			? client.FindReferencesAsync(path, position, includeDeclaration, ct)
 			: Task.FromResult<IReadOnlyList<LspLocation>>([]);
 
+	public Task<string?> HoverAsync(string path, LSPTextPosition position, CancellationToken ct = default) =>
+		TryGetClient(path, out var client, out _)
+			? client.HoverAsync(path, position, ct)
+			: Task.FromResult<string?>(null);
+
 	public IReadOnlyList<Diagnostic> GetDiagnostics(string path) =>
 		TryGetClient(path, out var client, out var uri) ? client.GetDiagnostics(uri) : [];
 
