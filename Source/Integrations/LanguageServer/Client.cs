@@ -65,6 +65,14 @@ public sealed class LSPClient
 	//Completions
 	public event Action<Uri>? CompletionsChanged;
 	private readonly ConcurrentDictionary<Uri, LSPCompletionContext> _completions = [];
+	private readonly Lock _completionLock = new();
+	private CompletionRequest? _activeCompletion;
+	private CompletionRequest? _queuedCompletion;
+
+	private sealed record CompletionRequest(Uri Uri, CompletionParams Params)
+	{
+		public CancellationTokenSource Cts { get; } = new();
+	}
 	private readonly JsonElement? _config;
 
 	public LSPClient(string workspaceRoot, string serverProgram, IReadOnlyList<string> serverArguments, JsonElement? config = null)
@@ -139,7 +147,18 @@ public sealed class LSPClient
 
 	public void ClearCompletions(Uri uri)
 	{
-		_completions.TryRemove(uri, out _);
+		lock (_completionLock)
+		{
+			if (_activeCompletion?.Uri == uri) CancelActiveCompletion();
+			_completions.TryRemove(uri, out _);
+		}
+	}
+
+	private void CancelActiveCompletion()
+	{
+		_activeCompletion?.Cts.Cancel();
+		_activeCompletion = null;
+		_queuedCompletion = null;
 	}
 
 	private void OnRegisterCapability(RegistrationParams @params)
@@ -238,94 +257,79 @@ public sealed class LSPClient
 		Exited?.Invoke();
 	}
 
-	public void MaybeRequestCompletions(string path, string character, LSPTextPosition cursor)
+	public void MaybeRequestCompletions(string path, string typed, LSPTextPosition cursor)
 	{
-		bool isWordChar = IsWordChar(character[^1]);
-		lock (_registrationsLock)
-		{
-			foreach (var registration in _completionDynamicRegistrations)
-			{
-				var filters = registration.RegisterOptions.DocumentSelector;
-				if (filters is null) continue;
-				foreach (var filter in filters)
-				{
-					if (filter.Pattern is null) continue;
-					if (MatchesPattern(filter.Pattern, path))
-					{
-						var triggerCharacters = registration.RegisterOptions.TriggerCharacters ?? [];
-						if (isWordChar || triggerCharacters.Contains(character))
-						{
-							RequestCompletions(path, character, cursor, isWordChar ? CompletionTriggerKind.Invoked : CompletionTriggerKind.TriggerCharacter);
-							return;
-						}
-					}
-				}
-			}
-		}
-		// The manager only routes files of languages this server is configured for.
-		bool isTriggerChar = _serverCapabilities?.CompletionProvider?.TriggerCharacters?.Contains(character) == true;
-		bool hasCompletionProvider = _serverCapabilities?.CompletionProvider is not null;
-		if (hasCompletionProvider && (isTriggerChar || isWordChar))
-		{
-			RequestCompletions(path, character, cursor, isWordChar ? CompletionTriggerKind.Invoked : CompletionTriggerKind.TriggerCharacter);
-		}
-	}
+		bool isWordChar = IsWordChar(typed[^1]);
+		if (!CanComplete(path, typed, isWordChar)) return;
 
-	private CancellationTokenSource? _completionCts;
-
-	private void RequestCompletions(string path, string trigger, LSPTextPosition cursor, CompletionTriggerKind triggerKind)
-	{
 		var uri = new Uri(path);
-		var @params = new CompletionParams
+		RequestCompletions(new CompletionRequest(uri, new()
 		{
 			TextDocument = new() { Uri = uri },
 			Position = cursor,
 			Context = new()
 			{
-				TriggerKind = triggerKind,
-				TriggerCharacter = triggerKind == CompletionTriggerKind.TriggerCharacter ? trigger : null,
+				TriggerKind = isWordChar ? CompletionTriggerKind.Invoked : CompletionTriggerKind.TriggerCharacter,
+				TriggerCharacter = isWordChar ? null : typed,
 			}
+		}));
+	}
+
+	private bool CanComplete(string path, string typed, bool isWordChar)
+	{
+		bool Accepts(CompletionOptions options) =>
+			isWordChar || options.TriggerCharacters?.Contains(typed) == true;
+
+		lock (_registrationsLock)
+		{
+			if (_completionDynamicRegistrations.Any(r =>
+				MatchesSelector(r.RegisterOptions.DocumentSelector, path) && Accepts(r.RegisterOptions)))
+				return true;
+		}
+		return _serverCapabilities?.CompletionProvider is { } provider && Accepts(provider);
+	}
+
+	private void RequestCompletions(CompletionRequest request)
+	{
+		lock (_completionLock)
+		{
+			if (_activeCompletion?.Uri == request.Uri)
+			{
+				_queuedCompletion = request;
+				return;
+			}
+			CancelActiveCompletion();
+			_activeCompletion = request;
+		}
+		_ = RunCompletionRequestAsync(request);
+	}
+
+	private async Task RunCompletionRequestAsync(CompletionRequest request)
+	{
+		var result = await EnqueueRequestAsync<CompletionParams, CompletionResult>(LSPMethod.Completion, request.Params, request.Cts.Token);
+		var cursor = request.Params.Position;
+		LSPCompletionContext? context = result switch
+		{
+			CompletionItem[] items => new(items, GetCompletionQueryStart(null, items), cursor, items.Length > 0),
+			CompletionList list => new(list.Items, GetCompletionQueryStart(list.ItemDefaults, list.Items), cursor, !list.IsIncomplete && list.Items.Length > 0),
+			_ => null,
 		};
 
-		var cts = new CancellationTokenSource();
-		Interlocked.Exchange(ref _completionCts, cts)?.Cancel();
-
-		_notifications.Writer.TryWrite(() =>
+		CompletionRequest? next;
+		lock (_completionLock)
 		{
-			ThrowIfNotActive();
-			if (cts.IsCancellationRequested) return Task.CompletedTask;
+			if (_activeCompletion != request) return;
+			next = _queuedCompletion;
+			_queuedCompletion = null;
+			if (next is not null && context?.CanFilterTo(next.Params.Position) == true) next = null;
+			_activeCompletion = next;
+			if (context is not null) _completions[request.Uri] = context;
+		}
 
-			var request = _connection.SendRequestAsync<CompletionParams, CompletionResult>(
-				LSPMethod.Completion,
-				@params,
-				cts.Token);
-			_ = HandleCompletionResponseAsync(request, uri, cursor, cts);
-			return Task.CompletedTask;
-		});
+		if (context is not null) CompletionsChanged?.Invoke(request.Uri);
+		if (next is not null) _ = RunCompletionRequestAsync(next);
 	}
 
-	private async Task HandleCompletionResponseAsync(Task<CompletionResult> request, Uri uri, LSPTextPosition cursor, CancellationTokenSource cts)
-	{
-		try
-		{
-			var result = await request;
-			if (cts.IsCancellationRequested || result is null) return;
-			LSPCompletionContext? context = result switch
-			{
-				CompletionItem[] items => new(items, GetCompletionQueryStart(null, items), cursor, true),
-				CompletionList list => new(list.Items, GetCompletionQueryStart(list.ItemDefaults, list.Items), cursor, !list.IsIncomplete),
-				_ => null,
-			};
-			if (context is null) return;
-			_completions[uri] = context;
-			CompletionsChanged?.Invoke(uri);
-		}
-		catch (OperationCanceledException) { }
-		catch (Exception ex)
-		{
-			// Console.WriteLine($"[lsp] completion request failed: {ex.Message}");
-		}
-	}
 	public async Task<IReadOnlyList<LspLocation>> GotoDefinitionAsync(string path, LSPTextPosition position, CancellationToken ct = default)
 	{
 		if (!Active || !SupportsDefinition(path)) return [];
@@ -445,17 +449,14 @@ public sealed class LSPClient
 		{
 			foreach (var registration in registrations)
 			{
-				var filters = registration.RegisterOptions.DocumentSelector;
-				if (filters is null) return true;
-				foreach (var filter in filters)
-				{
-					if (filter.Pattern is not null && MatchesPattern(filter.Pattern, path))
-						return true;
-				}
+				if (MatchesSelector(registration.RegisterOptions.DocumentSelector, path)) return true;
 			}
 		}
 		return false;
 	}
+
+	private static bool MatchesSelector(DocumentFilter[]? filters, string path) =>
+		filters is null || filters.Any(f => f.Pattern is null || MatchesPattern(f.Pattern, path));
 
 	static LSPTextPosition? StartOf(CompletionItemEditRange range) => range switch
 	{
@@ -795,4 +796,8 @@ public enum LspClientStatus
 	Inactive,
 }
 
-public record LSPCompletionContext(IReadOnlyList<CompletionItem> CompletionList, LSPTextPosition? QueryStart, LSPTextPosition RequestPosition, bool IsComplete);
+public record LSPCompletionContext(IReadOnlyList<CompletionItem> CompletionList, LSPTextPosition? QueryStart, LSPTextPosition RequestPosition, bool IsComplete)
+{
+	public bool CanFilterTo(LSPTextPosition cursor) =>
+		IsComplete && cursor.Line == RequestPosition.Line && cursor.Character >= RequestPosition.Character;
+}

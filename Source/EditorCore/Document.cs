@@ -455,43 +455,58 @@ public sealed class SekaniDocument : IDisposable
 		MaybeRequestCompletions(text, PrimaryCursorPosition);
 	}
 
+	private int? _completionWordStart;
+
 	private void MaybeRequestCompletions(string text, Coordinate cursor)
 	{
 		if (string.IsNullOrEmpty(text) || _filePath is null) return;
 
-		if (CanReuseCompletions(text, cursor))
-		{
-			CompletionsChanged?.Invoke(this, EventArgs.Empty);
-			return;
-		}
-		ClearCompletions();
-		_lsp?.MaybeRequestCompletions(_filePath, text, new() { Line = cursor.Line, Character = cursor.Col });
-	}
-
-	private bool CanReuseCompletions(string text, Coordinate cursor)
-	{
-		if (Completions is not { IsComplete: true, RequestPosition: { } req }) return false;
-		if (!text.All(LSPClient.IsWordChar)) return false;
-		if (cursor.Line != req.Line || cursor.Col <= req.Character) return false;
-
-		var reqOffset = GetOffset(new Coordinate(req.Character, req.Line));
-		return GetBufferText(reqOffset, PrimaryCursorRange.Head - reqOffset).All(LSPClient.IsWordChar);
-	}
-
-	private void InvalidateCompletionsAfterDelete()
-	{
-		if (Completions is not { RequestPosition: { } req }) return;
-
-		var cursor = PrimaryCursorPosition;
-		if (cursor.Line != req.Line || cursor.Col < req.Character)
+		var wordStart = WordStart(PrimaryCursorRange.Head);
+		if (wordStart != _completionWordStart || !text.All(LSPClient.IsWordChar))
 		{
 			ClearCompletions();
+			_completionWordStart = wordStart;
 		}
+		RefreshCompletions(text, cursor);
+	}
+
+	private void UpdateCompletionsAfterDelete()
+	{
+		if (_completionWordStart is not { } wordStart) return;
+
+		var head = PrimaryCursorRange.Head;
+		if (head == 0 || WordStart(head) != wordStart)
+		{
+			CloseCompletions();
+			return;
+		}
+
+		var cursor = PrimaryCursorPosition;
+		if (head == wordStart && Completions?.RequestPosition.Character != cursor.Col)
+		{
+			ClearCompletions();
+			_completionWordStart = wordStart;
+		}
+		RefreshCompletions(GetBufferText(head - 1, 1), cursor);
+	}
+
+	private void RefreshCompletions(string typed, Coordinate cursor)
+	{
+		CompletionsChanged?.Invoke(this, EventArgs.Empty);
+		var position = new LSPTextPosition { Line = cursor.Line, Character = cursor.Col };
+		if (Completions?.CanFilterTo(position) == true) return;
+		_lsp?.MaybeRequestCompletions(_filePath!, typed, position);
+	}
+
+	private void CloseCompletions()
+	{
+		ClearCompletions();
 		CompletionsChanged?.Invoke(this, EventArgs.Empty);
 	}
 
 	public void ClearCompletions()
 	{
+		_completionWordStart = null;
 		if (_filePath is null || _lsp is null) return;
 		_lsp.ClearCompletions(_filePath);
 	}
@@ -712,7 +727,7 @@ public sealed class SekaniDocument : IDisposable
 	{
 		if (context.QueryStart is { } start)
 			return new Coordinate(start.Character, start.Line);
-		var requestOffset = Math.Min(GetOffset(context.RequestPosition.ToCoordinate()), BufferLength);
+		var requestOffset = Math.Min(GetOffset(context.RequestPosition.ToCoordinate()), PrimaryCursorRange.Head);
 		return GetCoordinate(WordStart(requestOffset));
 	}
 
@@ -951,7 +966,7 @@ public sealed class SekaniDocument : IDisposable
 			}
 		});
 		UpdatePreferredVisualColumn();
-		InvalidateCompletionsAfterDelete();
+		UpdateCompletionsAfterDelete();
 	}
 
 	public void CaretUp(int count, bool extendSelection) =>
@@ -1949,6 +1964,7 @@ public sealed class SekaniDocument : IDisposable
 
 	public void EnterNewLine()
 	{
+		CloseCompletions();
 		BeginTransaction();
 		if (Selections.Count == 1 && !Selections[0].HasActiveSelection)
 		{

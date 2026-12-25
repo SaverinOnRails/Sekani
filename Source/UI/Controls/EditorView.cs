@@ -2862,7 +2862,6 @@ internal sealed partial class EditorView : Control
 	private Control CreateCompletionRow(CompletionItem? item)
 	{
 		if (item is null) return new TextBlock();
-
 		var kind = new TextBlock
 		{
 			Text = CompletionKindIcon(item.Kind),
