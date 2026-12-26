@@ -392,8 +392,8 @@ internal sealed partial class StatusBar : Border
 				}
 			}
 		}
-		SetCount(_errorText, "Errs", errors);
-		SetCount(_warningText, "Warns", warnings);
+		SetCount(_errorText, "Errors", errors);
+		SetCount(_warningText, "Warnings", warnings);
 		SetCount(_infoText, "Infos", infos);
 		SetCount(_hintText, "Hints", hints);
 		_diagnosticsSegment.IsVisible = errors + warnings + infos + hints > 0;

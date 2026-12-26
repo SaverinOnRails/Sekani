@@ -13,6 +13,7 @@ public sealed class SekaniDocument : IDisposable
 	private CancellationTokenSource _searchCancellationToken = new();
 	public static readonly string NEW_LINE = "\n";
 	private readonly Clipboard? _clipboard = null!;
+	private IToastManager? _toastManager = null;
 
 	//TODO: Should be sourced from language config
 	private static readonly Dictionary<string, string> _autoPairs = new()
@@ -271,6 +272,7 @@ public sealed class SekaniDocument : IDisposable
 		InitialSelection();
 		_pieceTable = new(buffer);
 		_clipboard = clipboard;
+		_toastManager = toastManager;
 		BeginTransaction();
 		if (_useTreesitter)
 		{
@@ -1086,6 +1088,9 @@ public sealed class SekaniDocument : IDisposable
 		{
 			Selections = new(selectionSet.Value);
 		}
+		else {
+			_toastManager!.ShowSimpleToast("Already at oldest change");
+		}
 	}
 
 	public void Redo(int motionCount)
@@ -1094,6 +1099,9 @@ public sealed class SekaniDocument : IDisposable
 		if (selectionSet is not null)
 		{
 			Selections = new(selectionSet.Value);
+		}
+		else {
+			_toastManager!.ShowSimpleToast("Already at newest change");
 		}
 	}
 	public void AddNewLineUnderSelection()
