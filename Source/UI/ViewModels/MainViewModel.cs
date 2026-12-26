@@ -52,7 +52,7 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
         {
             ThemeManager.LoadTheme(theme, ConfigManager.GetDefaultTheme());
         }
-        Console.WriteLine(ConfigManager.GetTheme()?.Syntax.Count);
+        // Console.WriteLine(ConfigManager.GetTheme()?.Syntax.Count);
     }
 
     private void CreateClipboard(IClipboard? clipboard)

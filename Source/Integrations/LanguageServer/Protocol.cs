@@ -28,6 +28,9 @@ namespace Sekani.Integrations.LanguageServer;
 [JsonSerializable(typeof(Location[]))]
 [JsonSerializable(typeof(DidChangeTextDocumentParam))]
 [JsonSerializable(typeof(PublishDiagnosticsParams))]
+[JsonSerializable(typeof(DiagnosticRegistrationOptions))]
+[JsonSerializable(typeof(DocumentDiagnosticParams))]
+[JsonSerializable(typeof(DocumentDiagnosticReport))]
 [JsonSerializable(typeof(TextDocumentItem))]
 [JsonSerializable(typeof(Diagnostic))]
 [JsonSerializable(typeof(LSPTextRange))]
@@ -110,6 +113,12 @@ internal record WorkspaceClientCapabilities
 {
 	public bool? Configuration { get; set; }
 	public DidChangeConfigurationClientCapabilities? DidChangeConfiguration { get; set; }
+	public DiagnosticWorkspaceClientCapabilities? Diagnostics { get; set; }
+}
+
+internal record DiagnosticWorkspaceClientCapabilities
+{
+	public bool? RefreshSupport { get; set; }
 }
 
 internal record DefinitionClientCapabilities
@@ -222,6 +231,7 @@ internal record TextDocumentClientCapabilities
 	public DefinitionClientCapabilities? Definition { get; set; }
 	public ReferenceClientCapabilities? References { get; set; }
 	public HoverClientCapabilities? Hover { get; set; }
+	public DiagnosticClientCapabilities? Diagnostic { get; set; }
 }
 
 internal record PublishDiagnosticsClientCapabilities
@@ -275,6 +285,8 @@ internal static class LSPMethod
 	public const string References = "textDocument/references";
 	public const string Hover = "textDocument/hover";
 	public const string PublishDiagnostics = "textDocument/publishDiagnostics";
+	public const string Diagnostic = "textDocument/diagnostic";
+	public const string DiagnosticRefresh = "workspace/diagnostic/refresh";
 	public const string RegisterCapability = "client/registerCapability";
 	public const string WorkspaceConfiguration = "workspace/configuration";
 	public const string DidChangeConfiguration = "workspace/didChangeConfiguration";
@@ -318,6 +330,7 @@ internal record ServerCapabilities
 	public MaybeBool<DefinitionOptions>? DefinitionProvider { get; set; }
 	public MaybeBool<ReferenceOptions>? ReferencesProvider { get; set; }
 	public MaybeBool<HoverOptions>? HoverProvider { get; set; }
+	public DiagnosticOptions? DiagnosticProvider { get; set; }
 
 }
 internal record DefinitionOptions : IWorkDoneProgressOptions
@@ -377,6 +390,33 @@ internal record DidChangeTextDocumentParam
 {
 	public VersionedTextDocumentIdentifier? TextDocument { get; set; }
 	public List<TextDocumentContentChangedEvent>? ContentChanges { get; set; }
+}
+
+internal record DiagnosticClientCapabilities
+{
+	public bool? DynamicRegistration { get; set; }
+}
+
+internal record DiagnosticOptions : IWorkDoneProgressOptions
+{
+	public string? Identifier { get; set; }
+	public bool? WorkDoneProgress { get; set; }
+}
+
+internal record DiagnosticRegistrationOptions : DiagnosticOptions, ITextDocumentRegistrationOptions
+{
+	public DocumentFilter[]? DocumentSelector { get; set; }
+}
+
+internal record DocumentDiagnosticParams
+{
+	public required TextDocumentIdentifier TextDocument { get; set; }
+	public string? Identifier { get; set; }
+}
+
+internal record DocumentDiagnosticReport
+{
+	public Diagnostic[]? Items { get; set; }
 }
 
 internal record PublishDiagnosticsParams

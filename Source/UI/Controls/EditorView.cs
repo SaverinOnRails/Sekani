@@ -54,6 +54,7 @@ internal sealed partial class EditorView : Control
 	private static readonly IBrush TooltipSeparator = new SolidColorBrush(Colors.White, 0.06);
 	private const double MutedTextOpacity = 0.6;
 	private IBrush _popupBackground = null!;
+	private double _popupBackgroundOpacity = 0.9;
 	private IBrush _popupForeground = null!;
 	private IBrush _menuSelectedBackground = null!;
 	private IBrush _menuSelectedForeground = null!;
@@ -186,8 +187,14 @@ internal sealed partial class EditorView : Control
 		};
 		TimeCaret();
 		TimeTooltip();
+		_textDecorators = [_selectionDecorator, _blockCursorDecorator];
+		InitThemeResources();
 		InitCompletionPopup();
 		InitHoverPopup();
+	}
+
+	private void InitThemeResources()
+	{
 		this.OnThemeBrush(UiResources.Window.Background, brush => _mainBackgroundBrush = brush);
 		this.OnThemeBrush(UiResources.Window.Text, brush => _mainTextBrush = brush);
 		this.OnThemeBrush(UiResources.Editor.LineNumber, brush => _lineNumberBrush = brush);
@@ -202,13 +209,12 @@ internal sealed partial class EditorView : Control
 		this.OnThemeBrush(UiResources.Editor.CursorPrimaryForeground, brush => _blockCursorDecorator.PrimaryForeground = brush);
 		this.OnThemeBrush(UiResources.Editor.SelectionForeground, brush => _selectionDecorator.Foreground = brush);
 		this.OnThemeBrush(UiResources.Editor.SelectionPrimaryForeground, brush => _selectionDecorator.PrimaryForeground = brush);
-		_textDecorators = [_selectionDecorator, _blockCursorDecorator];
-		this.OnThemeBrush(UiResources.Popup.Background, brush => _popupBackground = brush);
+		this.OnThemeBrush(UiResources.Popup.Background, brush => _popupBackground = brush.WithOpacity(_popupBackgroundOpacity));
 		this.OnThemeBrush(UiResources.Diagnostics.Hint, brush => _diagnosticHintBrush = brush);
 		this.OnThemeBrush(UiResources.Diagnostics.Info, brush => _diagnosticInfoBrush = brush);
 		this.OnThemeBrush(UiResources.Diagnostics.Warning, brush => _diagnosticWarningBrush = brush);
 		this.OnThemeBrush(UiResources.Diagnostics.Error, brush => _diagnosticErrorBrush = brush);
-		this.OnThemeBrush(UiResources.Editor.ScrollBar, brush => _scrollBarBrush = brush.WithOpacity(0.5));
+		this.OnThemeBrush(UiResources.Editor.ScrollBar, brush => _scrollBarBrush = brush);
 		this.OnThemeBrush(UiResources.Editor.FocusBubble, brush =>
 		{
 			if (brush is ISolidColorBrush solid)
@@ -330,7 +336,7 @@ internal sealed partial class EditorView : Control
 			ClipToBounds = true,
 			Child = _hoverScroll,
 		};
-		border.BindThemeBrush(Border.BackgroundProperty, UiResources.Popup.Background);
+		border.BindThemeBrush(Border.BackgroundProperty, UiResources.Popup.Background,_popupBackgroundOpacity);
 		border.PointerPressed += (_, e) => e.Handled = true;
 
 		_hoverPopup = new Popup
@@ -2853,7 +2859,7 @@ internal sealed partial class EditorView : Control
 			{
 				new Setter(TemplatedControl.BackgroundProperty, _menuSelectedBackground),
 				new Setter(TemplatedControl.ForegroundProperty, _menuSelectedForeground),
-				new Setter(TemplatedControl.BorderBrushProperty, CompletionAccentBrush),
+				//new Setter(TemplatedControl.BorderBrushProperty, CompletionAccentBrush),
 			},
 		});
 		return theme;

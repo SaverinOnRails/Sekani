@@ -56,11 +56,17 @@ public sealed class LSPClient
 	private List<Registration<DefinitionRegistrationOptions>> _definitionRegsitrationOptions = [];
 	private List<Registration<ReferenceRegistrationOptions>> _referenceRegistrationOptions = [];
 	private List<Registration<HoverRegistrationOptions>> _hoverRegistrationOptions = [];
+	private List<Registration<DiagnosticRegistrationOptions>> _diagnosticRegistrationOptions = [];
 
 
-	//Push Diagnostics
+	//Push and Pull Diagnostics
 	public event Action<Uri>? DiagnosticsChanged;
+	private const string PushSource = "push";
+	private static readonly TimeSpan PullDelay = TimeSpan.FromMilliseconds(250);
+	private readonly Lock _diagnosticsLock = new();
+	private readonly Dictionary<Uri, Dictionary<string, Diagnostic[]>> _diagnosticSources = [];
 	private readonly ConcurrentDictionary<Uri, IReadOnlyList<Diagnostic>> _diagnostics = [];
+	private readonly Dictionary<string, CancellationTokenSource> _pulls = [];
 
 	//Completions
 	public event Action<Uri>? CompletionsChanged;
@@ -90,6 +96,7 @@ public sealed class LSPClient
 		_connection.OnNotification<RegistrationParams>(LSPMethod.RegisterCapability, OnRegisterCapability);
 		_connection.OnNotification<PublishDiagnosticsParams>(LSPMethod.PublishDiagnostics, OnPublishDiagnostics);
 		_connection.OnRequest<ConfigurationParams, JsonElement>(LSPMethod.WorkspaceConfiguration, OnWorkspaceConfiguration);
+		_connection.OnRequest(LSPMethod.DiagnosticRefresh, PullOpenDocuments);
 		_connection.StartListening();
 		_connection.Disconnected += Disconnected;
 
@@ -126,10 +133,95 @@ public sealed class LSPClient
 		return node;
 	}
 
-	private void OnPublishDiagnostics(PublishDiagnosticsParams @params)
+	private void OnPublishDiagnostics(PublishDiagnosticsParams @params) =>
+		SetDiagnostics(@params.Uri, PushSource, @params.Diagnostics);
+
+	private void SetDiagnostics(Uri uri, string source, Diagnostic[] items, CancellationToken ct = default)
 	{
-		_diagnostics[@params.Uri] = @params.Diagnostics;
-		DiagnosticsChanged?.Invoke(@params.Uri);
+		lock (_diagnosticsLock)
+		{
+			if (ct.IsCancellationRequested) return;
+			if (!_diagnosticSources.TryGetValue(uri, out var sources))
+				_diagnosticSources[uri] = sources = [];
+			sources[source] = items;
+			_diagnostics[uri] = [.. sources.Values.SelectMany(d => d)];
+		}
+		DiagnosticsChanged?.Invoke(uri);
+	}
+
+	private void ClearPulledDiagnostics(Uri uri)
+	{
+		lock (_diagnosticsLock)
+		{
+			if (!_diagnosticSources.TryGetValue(uri, out var sources)) return;
+			foreach (var source in sources.Keys.Where(s => s != PushSource).ToList())
+				sources.Remove(source);
+			_diagnostics[uri] = [.. sources.Values.SelectMany(d => d)];
+		}
+		DiagnosticsChanged?.Invoke(uri);
+	}
+
+	private void PullOpenDocuments() =>
+		_notifications.Writer.TryWrite(() =>
+		{
+			foreach (var path in FileVersion.Keys) SchedulePull(path);
+			return Task.CompletedTask;
+		});
+
+	private void SchedulePull(string path)
+	{
+		CancelPull(path);
+		var identifiers = DiagnosticIdentifiers(path);
+		if (identifiers.Count == 0) return;
+
+		var cts = _pulls[path] = new();
+		_ = PullDiagnosticsAsync(new Uri(path), identifiers, cts.Token);
+	}
+
+	private void CancelPull(string path)
+	{
+		if (_pulls.Remove(path, out var cts)) cts.Cancel();
+	}
+
+	private async Task PullDiagnosticsAsync(Uri uri, HashSet<string?> identifiers, CancellationToken ct)
+	{
+		try
+		{
+			await Task.Delay(PullDelay, ct);
+		}
+		catch (OperationCanceledException)
+		{
+			return;
+		}
+		await Task.WhenAll(identifiers.Select(identifier => PullDiagnosticsAsync(uri, identifier, ct)));
+	}
+
+	private async Task PullDiagnosticsAsync(Uri uri, string? identifier, CancellationToken ct)
+	{
+		var @params = new DocumentDiagnosticParams
+		{
+			TextDocument = new() { Uri = uri },
+			Identifier = identifier,
+		};
+		var report = await EnqueueRequestAsync<DocumentDiagnosticParams, DocumentDiagnosticReport>(LSPMethod.Diagnostic, @params, ct);
+		if (report?.Items is { } items)
+			SetDiagnostics(uri, $"pull:{identifier}", items, ct);
+	}
+
+	private HashSet<string?> DiagnosticIdentifiers(string path)
+	{
+		var identifiers = new HashSet<string?>();
+		lock (_registrationsLock)
+		{
+			foreach (var registration in _diagnosticRegistrationOptions)
+			{
+				if (MatchesSelector(registration.RegisterOptions.DocumentSelector, path))
+					identifiers.Add(registration.RegisterOptions.Identifier);
+			}
+		}
+		if (_serverCapabilities?.DiagnosticProvider is { } provider)
+			identifiers.Add(provider.Identifier);
+		return identifiers;
 	}
 
 	public IReadOnlyList<Diagnostic> GetDiagnostics(Uri uri)
@@ -198,9 +290,15 @@ public sealed class LSPClient
 					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.HoverRegistrationOptions);
 					_hoverRegistrationOptions.Add(new() { Id = registration.Id, RegisterOptions = registerOptions! });
 				}
+				else if (registration.Method == LSPMethod.Diagnostic)
+				{
+					var registerOptions = JsonSerializer.Deserialize(registration.RegisterOptions, LspJsonContext.Default.DiagnosticRegistrationOptions);
+					_diagnosticRegistrationOptions.Add(new() { Id = registration.Id, RegisterOptions = registerOptions ?? new() });
+				}
 			}
 		}
 		_firstRegistration.TrySetResult();
+		if (@params.Registrations.Any(r => r.Method == LSPMethod.Diagnostic)) PullOpenDocuments();
 	}
 
 	//TODO
@@ -567,6 +665,7 @@ public sealed class LSPClient
 				}
 			};
 			await _connection.SendNotificationAsync(LSPMethod.DidOpen, param);
+			SchedulePull(path);
 		});
 	}
 
@@ -606,6 +705,7 @@ public sealed class LSPClient
 			ContentChanges = [change]
 		};
 		await _connection.SendNotificationAsync(LSPMethod.DidChange, param);
+		SchedulePull(path);
 	}
 
 	public async Task ShutdownAsync(TimeSpan timeout)
@@ -642,6 +742,8 @@ public sealed class LSPClient
 		{
 			ThrowIfNotActive();
 			if (!FileVersion.Remove(path)) return; //only close documents we opened
+			CancelPull(path);
+			ClearPulledDiagnostics(new Uri(path));
 
 			var param = new DidCloseTextDocumentParams()
 			{
@@ -673,6 +775,7 @@ public sealed class LSPClient
 				{
 					Configuration = true,
 					DidChangeConfiguration = new() { DynamicRegistration = false },
+					Diagnostics = new() { RefreshSupport = true },
 				},
 				TextDocument = new()
 				{
@@ -693,6 +796,10 @@ public sealed class LSPClient
 					{
 						DynamicRegistration = true,
 						ContentFormat = [MarkupKind.PlainText], //TODO: Have not implemented a markdown renderer yet
+					},
+					Diagnostic = new()
+					{
+						DynamicRegistration = true,
 					},
 					PublishDiagnostics = new()
 					{
