@@ -54,6 +54,7 @@ public sealed class SekaniDocument : IDisposable
 		}
 	}
 	public event EventHandler? SelectionsChanged;
+	public event Action<DocumentEdit>? Edited;
 
 	private readonly record struct PendingIndent(int Offset, string Text);
 	private PendingIndent? _pendingIndent;
@@ -349,6 +350,7 @@ public sealed class SekaniDocument : IDisposable
 		EditTreeSitter(e);
 		//TODO: This does this per cursor when LSP specifies a way to do it per edit so it's kinda slow when we have many cursors
 		EditLspDocument(e);
+		Edited?.Invoke(new(e.StartOffset, e.Operation == BufferOperation.Insertion ? e.Length : -e.Length));
 	}
 
 	//inform the Language Server of changed to the buffer in memory
@@ -2031,3 +2033,4 @@ public enum MotionSubKind
 }
 
 public readonly record struct WordSelectMotion(MotionKind motionKind, MotionSubKind motionSubKind);
+public readonly record struct DocumentEdit(int Offset, int Delta);

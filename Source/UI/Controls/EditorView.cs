@@ -447,6 +447,8 @@ internal sealed partial class EditorView : Control
 		{
 			if (smallSearch.Committed)
 			{
+				if (smallSearch.Type == SmallInputPromptSearchType.Buffer && smallSearch.SearchHits.Count > 0)
+					_editorContext.DocumentManager.SaveJump(smallSearch.OriginalSelectionSet);
 				DocumentView.SearchHits = smallSearch.SearchHits;
 				DocumentView.SearchHintActiveIndex = smallSearch.SearchHitOriginalIndex;
 			}
@@ -827,6 +829,14 @@ internal sealed partial class EditorView : Control
 				case Key.Space:
 					EnterSpaceMode();
 					break;
+				case Key.O when e.KeyModifiers == KeyModifiers.Control:
+					e.Handled = true;
+					if (_editorContext.DocumentManager.JumpBack()) RevealJump();
+					return;
+				case Key.I when e.KeyModifiers == KeyModifiers.Control:
+					e.Handled = true;
+					if (_editorContext.DocumentManager.JumpForward()) RevealJump();
+					return;
 			}
 		}
 		if (e.Key == Key.Escape)
@@ -2430,6 +2440,13 @@ internal sealed partial class EditorView : Control
 			_editorContext.BigInputPromptContext = new LocationPickerContext(locations, _editorContext);
 	}
 
+	private void RevealJump()
+	{
+		EnterNormalMode();
+		ClearMotionCountBuffer();
+		RevealCaretIfRequested();
+	}
+
 	private void RevealCaretIfRequested()
 	{
 		if (DocumentView is not { RevealCaret: true } view) return;
@@ -2450,9 +2467,11 @@ internal sealed partial class EditorView : Control
 		switch (e.Text)
 		{
 			case "g":
+				_editorContext.DocumentManager.SaveJump();
 				Document.GoToLine(MotionCount, _extendSelection);
 				break;
 			case "e":
+				_editorContext.DocumentManager.SaveJump();
 				Document.GoToLine(Document.LineCount + 1, _extendSelection);
 				break;
 			case "h":

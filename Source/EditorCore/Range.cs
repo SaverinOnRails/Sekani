@@ -130,6 +130,9 @@ public readonly record struct SelectionSet
 		return WithRange(index, updated);
 	}
 
+	public SelectionSet MapOffsets(Func<int, int> map) =>
+		new([.. Ranges.Select(r => new Range(map(r.Anchor), map(r.Head)))], PrimaryIndex);
+
 	public Range this[int index] => Ranges[index];
 	public int Count => Ranges.Count;
 

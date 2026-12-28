@@ -13,6 +13,12 @@ public class DocumentManager
 
 	public void OpenDocument(string path)
 	{
+		if (_context.ActiveDocumentView?.Document.FilePath != path) SaveJump();
+		Activate(path);
+	}
+
+	private void Activate(string path)
+	{
 		var _view = _documentViews.FirstOrDefault(p => p.Document.FilePath == path);
 		if (_view is not null)
 		{
@@ -20,16 +26,48 @@ public class DocumentManager
 			return;
 		}
 		var document = new SekaniDocument(path, _context.ConfigManager, _context.Clipboard, _context.ToastManager, _context.LspManager);
+		document.Edited += (documentEdit) => _context.Jumplist.ShiftForEdit(path, documentEdit.Offset, documentEdit.Delta);
 		var view = new DocumentView(document);
 		_documentViews.Add(view);
-		_context.Jumplist.Save();
 		SetActive(view);
 	}
+
+	public void SaveJump()
+	{
+		if (CurrentJump is { } jump) _context.Jumplist.Save(jump);
+	}
+
+	public void SaveJump(SelectionSet selections)
+	{
+		if (CurrentJump is { } jump) _context.Jumplist.Save(jump with { Selections = selections });
+	}
+
+	public bool JumpBack() => CurrentJump is { } current && GoTo(_context.Jumplist.Back(current));
+
+	public bool JumpForward() => GoTo(_context.Jumplist.Next());
+
+	private Jump? CurrentJump =>
+		_context.ActiveDocumentView?.Document is { FilePath: { } path } document
+			? new Jump(path, document.Selections)
+			: null;
+
+	private bool GoTo(Jump? jump)
+	{
+		if (jump is null || !File.Exists(jump.Path)) return false;
+		Activate(jump.Path);
+		if (_context.ActiveDocumentView is not { } view) return false;
+		view.Document.Selections = jump.Selections.MapOffsets(offset => Math.Min(offset, view.Document.BufferLength));
+		view.Document.UpdatePreferredVisualColumn();
+		view.RevealCaret = true;
+		return true;
+	}
+
 	public bool TryOpenLocation(Uri uri, LSPTextRange range)
 	{
 		if (!uri.IsFile || !File.Exists(uri.LocalPath)) return false;
 		var path = uri.LocalPath;
-		OpenDocument(path);
+		SaveJump();
+		Activate(path);
 		if (_context.ActiveDocumentView is not { } view || view.Document.FilePath != path) return false;
 		var document = view.Document;
 		var start = document.GetOffset(range.Start.ToCoordinate());
@@ -50,6 +88,7 @@ public class DocumentManager
 		{
 			SetActive(_documentViews.Count > 0 ? _documentViews[^1] : null);
 		}
+		_context.Jumplist.Clear(path);
 		view.Document.Dispose();
 	}
 

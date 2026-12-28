@@ -186,7 +186,8 @@ internal class PieceTable
 	//this is for the line cache and layouting, easier to think and update in terms of lines there
 	public event EventHandler<BufferLineChangeData>? BufferLineChangedEvent;
 
-	//this is more precise and specific for subscribers like treesitter than want to know exactly what changed and where
+	//This is more precise and specific for subscribers like treesitter than want to know exactly what changed and where
+	//This runs once for every cursor edit
 	public event EventHandler<BufferNetChangeData>? BufferNetChangedEvent;
 
 	public int BufferLength { get; private set; } = 0;
