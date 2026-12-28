@@ -32,7 +32,12 @@ public sealed class Jumplist
 			Save(current);
 			_index--;
 		}
-		return _index > 0 ? _jumps[--_index] : null;
+		while (_index > 0)
+		{
+			var jump = _jumps[--_index];
+			if (!jump.IsSameAs(current)) return jump;
+		}
+		return null;
 	}
 
 	public Jump? Next() => _index + 1 < _jumps.Count ? _jumps[++_index] : null;
@@ -48,7 +53,10 @@ public sealed class Jumplist
 			_jumps[i] = jump with { Selections = jump.Selections.MapOffsets(Shift) };
 		}
 	}
-	public void Clear(string path) {
-		
+
+	public void Clear(string path)
+	{
+		_index -= _jumps.Take(_index).Count(j => j.Path == path);
+		_jumps.RemoveAll(j => j.Path == path);
 	}
 }

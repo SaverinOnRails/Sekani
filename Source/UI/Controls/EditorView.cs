@@ -336,7 +336,7 @@ internal sealed partial class EditorView : Control
 			ClipToBounds = true,
 			Child = _hoverScroll,
 		};
-		border.BindThemeBrush(Border.BackgroundProperty, UiResources.Popup.Background,_popupBackgroundOpacity);
+		border.BindThemeBrush(Border.BackgroundProperty, UiResources.Popup.Background, _popupBackgroundOpacity);
 		border.PointerPressed += (_, e) => e.Handled = true;
 
 		_hoverPopup = new Popup
@@ -831,11 +831,11 @@ internal sealed partial class EditorView : Control
 					break;
 				case Key.O when e.KeyModifiers == KeyModifiers.Control:
 					e.Handled = true;
-					if (_editorContext.DocumentManager.JumpBack()) RevealJump();
+					Jump(-1);
 					return;
 				case Key.I when e.KeyModifiers == KeyModifiers.Control:
 					e.Handled = true;
-					if (_editorContext.DocumentManager.JumpForward()) RevealJump();
+					Jump(1);
 					return;
 			}
 		}
@@ -853,6 +853,14 @@ internal sealed partial class EditorView : Control
 		}
 	}
 
+	private void Jump(int direction = 1)
+	{
+		var jump = direction == 1 ? _editorContext.DocumentManager.JumpForward() : _editorContext.DocumentManager.JumpBack();
+		if (jump)
+			RevealJump();
+		else
+			_editorContext.ToastManager.ShowSimpleToast("Reached end of jumplist");
+	}
 	private bool TryHandleCompletionKey(KeyEventArgs e)
 	{
 		if (IsModifierKey(e.Key)) return false;

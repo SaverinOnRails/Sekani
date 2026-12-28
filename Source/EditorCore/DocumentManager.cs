@@ -53,10 +53,10 @@ public class DocumentManager
 
 	private bool GoTo(Jump? jump)
 	{
-		if (jump is null || !File.Exists(jump.Path)) return false;
+		if (jump is null) return false;
 		Activate(jump.Path);
 		if (_context.ActiveDocumentView is not { } view) return false;
-		view.Document.Selections = jump.Selections.MapOffsets(offset => Math.Min(offset, view.Document.BufferLength));
+		view.Document.Selections = jump.Selections;
 		view.Document.UpdatePreferredVisualColumn();
 		view.RevealCaret = true;
 		return true;

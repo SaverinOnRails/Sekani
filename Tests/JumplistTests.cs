@@ -127,6 +127,67 @@ public sealed class JumplistTests
 	}
 
 	[TestMethod]
+	public void ClearKeepsThePlaceInTheList()
+	{
+		var list = new Jumplist();
+		list.Save(At(1, "a"));
+		list.Save(At(2, "b"));
+		list.Save(At(3, "a"));
+		list.Save(At(4, "b"));
+		list.Save(At(5, "a"));
+		list.Back(At(6, "b"));
+		Assert.AreEqual(4, Head(list.Back(At(5, "a"))));
+
+		list.Clear("a");
+
+		Assert.AreEqual(6, Head(list.Next()));
+		Assert.AreEqual(4, Head(list.Back(At(6, "b"))));
+		Assert.AreEqual(2, Head(list.Back(At(4, "b"))));
+		Assert.IsNull(list.Back(At(2, "b")));
+	}
+
+	[TestMethod]
+	public void ClearAtTheEndStaysAtTheEnd()
+	{
+		var list = new Jumplist();
+		list.Save(At(1, "b"));
+		list.Save(At(2, "a"));
+
+		list.Clear("a");
+
+		Assert.IsNull(list.Next());
+		Assert.AreEqual(1, Head(list.Back(At(3, "b"))));
+		Assert.AreEqual(3, Head(list.Next()));
+	}
+
+	[TestMethod]
+	public void ClearingTheOnlyFileEmptiesTheList()
+	{
+		var list = new Jumplist();
+		list.Save(At(1));
+		list.Save(At(2));
+
+		list.Clear("a");
+
+		Assert.IsNull(list.Next());
+		Assert.IsNull(list.Back(At(3, "b")));
+	}
+
+	[TestMethod]
+	public void BackSkipsDuplicatesLeftByClear()
+	{
+		var list = new Jumplist();
+		list.Save(At(1, "b"));
+		list.Save(At(2, "b"));
+		list.Save(At(3, "a"));
+		list.Save(At(2, "b"));
+
+		list.Clear("a");
+
+		Assert.AreEqual(1, Head(list.Back(At(2, "b"))));
+	}
+
+	[TestMethod]
 	public void EditsInOneFileLeaveOtherFilesAlone() =>
 		Assert.AreEqual(500, Head(Shifted(At(500, "b"), (0, 40))));
 }
