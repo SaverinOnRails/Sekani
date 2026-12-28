@@ -1,0 +1,109 @@
+# Gruvbox (Light)
+# Ported from the Helix theme by Rohan Jain <crodjer@pm.me> and Jakub Bartodziej <kubabartodziej@gmail.com>
+# Original theme: https://github.com/morhetz/gruvbox
+
+type="light"
+[syntax]
+"annotation" = "fg1"
+"attribute" = { fg = "aqua1", modifiers = ["italic"] }
+"comment" = { fg = "gray", modifiers = ["italic"] }
+"constant" = "purple1"
+"constant.character" = "aqua1"
+"constant.character.escape" = "orange1"
+"constant.macro" = "aqua1"
+"constructor" = "purple1"
+"function" = "green1"
+"function.builtin" = "yellow1"
+"function.macro" = "blue1"
+"keyword" = "red1"
+"keyword.control.import" = "aqua1"
+"label" = "red1"
+"module" = "aqua1"
+"namespace" = "fg1"
+"operator" = "purple1"
+"punctuation" = "orange1"
+"special" = "purple0"
+"string" = "green1"
+"string.regexp" = "orange1"
+"string.special" = "orange1"
+"string.symbol" = "yellow1"
+"tag" = "aqua1"
+"type" = "yellow1"
+"type.enum.variant" = { modifiers = ["italic"] }
+"variable" = "fg1"
+"variable.builtin" = { fg = "orange1", modifiers = ["italic"] }
+"variable.other.member" = "blue1"
+"variable.parameter" = { fg = "blue1", modifiers = ["italic"] }
+
+# Markup
+"markup.heading" = "aqua1"
+"markup.bold" = { modifiers = ["bold"] }
+"markup.italic" = { modifiers = ["italic"] }
+"markup.strikethrough" = { modifiers = ["crossed_out"] }
+"markup.link.url" = { fg = "green1", modifiers = ["underlined"] }
+"markup.link.text" = "red1"
+"markup.raw" = "red1"
+
+# Diff
+"diff.plus" = "green1"
+"diff.delta" = "yellow1"
+"diff.minus" = "red1"
+
+# UI
+[ui]
+"background" = { bg = "bg0" }
+"text" = "fg1"
+"text.focus" = { fg = "green1", bg = "bg1" }
+"cursor" = { fg = "bg1", bg = "gray" }
+"cursor.primary" = { fg = "bg1", bg = "fg3" }
+"cursor.match" = { bg = "bg2" }
+"selection" = { bg = "bg2" }
+"selection.primary" = { bg = "bg3" }
+"cursorline.primary" = { bg = "bg1" }
+"cursorline.secondary" = { bg = "bg1" }
+"linenr" = { fg = "bg3" }
+"linenr.selected" = { fg = "yellow1" }
+"statusline" = { fg = "fg1", bg = "bg2" }
+"statusline.inactive" = { fg = "fg4", bg = "bg2" }
+"statusline.normal" = { fg = "bg1", bg = "fg3" }
+"statusline.insert" = { fg = "bg1", bg = "blue1" }
+"statusline.select" = { fg = "bg1", bg = "orange1" }
+"popup" = { fg = "fg1", bg = "bg1" }
+"menu" = { fg = "fg1", bg = "bg2" }
+"menu.selected" = { fg = "green1", bg = "bg1" }
+"focusbubble" = "yellow1"
+"scrollbar" = "gray"
+"hint" = "blue1"
+"info" = "aqua1"
+"warning" = "yellow1"
+"error" = "red1"
+
+[palette]
+bg0 = "#fbf1c7"
+bg1 = "#ebdbb2"
+bg2 = "#d5c4a1"
+bg3 = "#bdae93"
+bg4 = "#a89984"
+
+fg0 = "#282828"
+fg1 = "#3c3836"
+fg2 = "#504945"
+fg3 = "#665c54"
+fg4 = "#7c6f64"
+
+gray = "#928374"
+
+red0 = "#cc241d"
+red1 = "#9d0006"
+green0 = "#98971a"
+green1 = "#79740e"
+yellow0 = "#d79921"
+yellow1 = "#b57614"
+blue0 = "#458588"
+blue1 = "#076678"
+purple0 = "#b16286"
+purple1 = "#8f3f71"
+aqua0 = "#689d6a"
+aqua1 = "#427b58"
+orange0 = "#d65d0e"
+orange1 = "#af3a03"
