@@ -22,10 +22,11 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
         CreateClipboard(clipboard);
 
         //Managers 
-        DocumentManager = new(Clipboard!, this);
+        DocumentManager = new(this);
         ProjectManager = new();
         ToastManager = new ToastManager(ShadToastManager);
         ConfigManager = new ConfigManager();
+        Jumplist = new Jumplist();
         if (ConfigManager.EditorConfigError is { } configError)
             ToastManager.ShowErrorToast("Invalid config.toml, using defaults", configError);
         LspManager = new LspManager(ConfigManager, ToastManager);
@@ -101,5 +102,7 @@ public partial class MainViewModel : ViewModelBase, IEditorContext
     public LspManager LspManager { get; }
 
     public IThemeManager ThemeManager { get; }
+
+    public Jumplist Jumplist { get; }
 }
 

@@ -1,4 +1,5 @@
 namespace Sekani.EditorCore;
+
 using Sekani.EditorCore.Config;
 using Sekani.Integrations.LanguageServer;
 
@@ -33,7 +34,9 @@ public interface IEditorContext
     public LspManager LspManager { get; }
 
     //Does this really belong on the EditorContext?
-    public IThemeManager ThemeManager {get;}
+    public IThemeManager ThemeManager { get; }
+
+    public Jumplist Jumplist { get; } 
 
 }
 

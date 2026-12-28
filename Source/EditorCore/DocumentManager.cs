@@ -5,7 +5,7 @@ namespace Sekani.EditorCore;
 public class DocumentManager
 {
 	private readonly IEditorContext _context;
-	public DocumentManager(Clipboard clipboard, IEditorContext context)
+	public DocumentManager(IEditorContext context)
 	{
 		_context = context;
 	}
@@ -22,6 +22,7 @@ public class DocumentManager
 		var document = new SekaniDocument(path, _context.ConfigManager, _context.Clipboard, _context.ToastManager, _context.LspManager);
 		var view = new DocumentView(document);
 		_documentViews.Add(view);
+		_context.Jumplist.Save();
 		SetActive(view);
 	}
 	public bool TryOpenLocation(Uri uri, LSPTextRange range)
