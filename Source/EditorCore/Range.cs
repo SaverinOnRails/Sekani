@@ -133,6 +133,8 @@ public readonly record struct SelectionSet
 	public SelectionSet MapOffsets(Func<int, int> map) =>
 		new([.. Ranges.Select(r => new Range(map(r.Anchor), map(r.Head)))], PrimaryIndex);
 
+	public SelectionSet Transform(Func<Range, Range> move) => new([.. Ranges.Select(move)], PrimaryIndex);
+
 	public Range this[int index] => Ranges[index];
 	public int Count => Ranges.Count;
 

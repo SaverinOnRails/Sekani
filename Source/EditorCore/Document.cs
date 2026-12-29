@@ -1,6 +1,3 @@
-using System.Buffers;
-using System.Globalization;
-using System.Text;
 using Sekani.EditorCore.Config;
 using Sekani.Integrations.LanguageServer;
 using Sekani.Integrations.TreeSitter;
@@ -92,7 +89,7 @@ public sealed class SekaniDocument : IDisposable
 		{
 			int spaces = 0;
 			while (spaces < text.Length && text[text.Length - 1 - spaces] == ' ') spaces++;
-			int tabSize = Math.Max(1, _lineCache?.TabSize ?? 4);
+			int tabSize = Math.Max(1, _nonWrappingLineCache?.TabSize ?? 4);
 			remove = spaces % tabSize == 0 ? Math.Min(tabSize, spaces) : spaces % tabSize;
 			if (remove == 0) remove = 1;
 		}
@@ -764,141 +761,16 @@ public sealed class SekaniDocument : IDisposable
 		_preferredVisualColumn = visual.VisualCol;
 	}
 
-	private int? MoveCaretVertical(Range range, CaretVerticalDirection direction, out bool trailVisualLine)
-	{
-		trailVisualLine = false;
-		if (_lineCache is null)
-			throw new InvalidOperationException();
-
-		var pos = _pieceTable.GetCoordinate(range.Head);
-		pos.TrailVisualLine = range.TrailVisualLine;
-		var layout = _lineCache.GetOrCreate(pos.Line);
-
-		if (layout is null)
-			return null;
-
-		if (layout.VisualLines.Count > 1)
-		{
-			var visualLineIndex =
-				layout.GetVisualCoordinate(pos).VisualLine;
-			if (direction == CaretVerticalDirection.Down &&
-				visualLineIndex < layout.VisualLines.Count - 1)
-			{
-				var targetVisualPos = new VisualCoordinate(
-					_preferredVisualColumn,
-					visualLineIndex + 1);
-				Coordinate newpos = new(
-					layout.GetLogicalColumn(targetVisualPos),
-					pos.Line);
-				if (newpos != pos)
-				{
-					var offset = _pieceTable.GetOffset(newpos);
-
-					// CaretRange = new Range(offset, trailVisualLine: _preferredVisualColumn == 0);
-					trailVisualLine = _preferredVisualColumn == 0;
-					return offset;
-				}
-			}
-
-			if (direction == CaretVerticalDirection.Up &&
-				visualLineIndex > 0)
-			{
-				var targetVisualPos = new VisualCoordinate(
-					_preferredVisualColumn,
-					visualLineIndex - 1);
-
-				Coordinate newpos = new(
-					layout.GetLogicalColumn(targetVisualPos),
-					pos.Line)
-				{
-					TrailVisualLine = _preferredVisualColumn == 0
-				};
-				var offset = _pieceTable.GetOffset(newpos);
-				// CaretRange = new Range(offset, trailVisualLine: _preferredVisualColumn == 0);
-				trailVisualLine = _preferredVisualColumn == 0;
-				return offset;
-			}
-		}
-		if (direction == CaretVerticalDirection.Up)
-		{
-			if (pos.Line == 0)
-				return null;
-
-			var targetLine = pos.Line - 1;
-			var targetLineLayout = _lineCache.GetOrCreate(targetLine);
-
-			if (targetLineLayout is null)
-				return null;
-
-			var targetVisual = new VisualCoordinate(
-				_preferredVisualColumn,
-				targetLineLayout.VisualLines.Count - 1);
-
-			Coordinate newpos = new(
-				targetLineLayout.GetLogicalColumn(targetVisual),
-				pos.Line - 1)
-			{
-				TrailVisualLine = _preferredVisualColumn == 0
-			};
-			var offset = _pieceTable.GetOffset(newpos);
-			// CaretRange = new Range(offset, trailVisualLine: _preferredVisualColumn == 0);
-			trailVisualLine = _preferredVisualColumn == 0;
-			return offset;
-		}
-		else
-		{
-			if (pos.Line > LineCount)
-				return null;
-
-			var targetLine = pos.Line + 1;
-			var targetLineLayout = _lineCache.GetOrCreate(targetLine);
-
-			if (targetLineLayout is null)
-				return null;
-
-			var targetVisual = new VisualCoordinate(
-				_preferredVisualColumn,
-				0);
-
-			Coordinate newpos = new(
-				targetLineLayout.GetLogicalColumn(targetVisual),
-				pos.Line + 1);
-			if (newpos.Line >= _pieceTable.LineFeedCount) return null;
-			var offset = _pieceTable.GetOffset(newpos);
-			// CaretRange = new Range(offset);
-			trailVisualLine = _preferredVisualColumn == 0;
-			return offset;
-		}
-	}
 	public void CaretRight(int count, bool extendSelection) =>
-		MoveCaretHorizontal(count, 1, extendSelection);
+		MoveCaretHorizontal(count, extendSelection);
 
 	public void CaretLeft(int count, bool extendSelection) =>
-		MoveCaretHorizontal(count, -1, extendSelection);
+		MoveCaretHorizontal(-count, extendSelection);
 
-	private void MoveCaretHorizontal(int count, int direction, bool extendSelection)
+	private void MoveCaretHorizontal(int count, bool extendSelection)
 	{
 		BeginTransaction();
-		ForEachCursor((workingRanges, index) =>
-		{
-			for (int step = 0; step < count; step++)
-			{
-				var cursor = workingRanges[index];
-				var head = cursor.Head;
-
-				if (direction > 0 ? head >= _pieceTable.BufferLength : head <= 0)
-					break;
-
-				var offset = GetPosAdvance(head, direction);
-
-				if (extendSelection)
-					MoveHead(workingRanges, offset, index);
-				else
-					SetCursor(workingRanges, offset, index);
-
-			}
-		});
-
+		MoveCursors(range => Movement.Horizontal(TextContext, range, count, extendSelection));
 		UpdatePreferredVisualColumn();
 	}
 
@@ -981,95 +853,25 @@ public sealed class SekaniDocument : IDisposable
 
 	private void MoveCaretVertical(int count, CaretVerticalDirection direction, bool extendSelection)
 	{
+		if (_lineCache is null) throw new InvalidOperationException();
 		BeginTransaction();
-		ForEachCursor((workingRanges, index) =>
-		{
-			for (int step = 0; step < count; step++)
-			{
-				var offset = MoveCaretVertical(workingRanges[index], direction, out bool trailVisualLine);
-				if (offset is null) break;
-				if (extendSelection)
-				{
-					MoveHead(workingRanges, offset.Value, index, trailVisualLine);
-				}
-				else
-				{
-					SetCursor(workingRanges, offset.Value, index, trailVisualLine);
-				}
-			}
-		});
-	}
-	public int GetPosAdvance(int offset, int count)
-	{
-		while (count > 0)
-		{
-			offset = NextGraphemeBoundary(offset);
-			count--;
-		}
-
-		while (count < 0)
-		{
-			offset = PrevGraphemeBoundary(offset);
-			count++;
-		}
-		return offset;
+		var context = new MovementContext(_pieceTable, _lineCache);
+		MoveCursors(range => Movement.Vertical(context, range, direction, _preferredVisualColumn, count, extendSelection));
 	}
 
-	public int NextGraphemeBoundary(int offset)
-	{
-		var pos = GetCoordinate(offset);
-		var line = pos.Line;
-		var layout = _lineCache!.GetOrCreate(line);
-		var nextcol = layout!.NextCol(pos.Col);
-		int next = offset;
-		if (nextcol is null)
-		{
-			next++;
-		}
-		else
-		{
-			next = GetOffset(new Coordinate(nextcol.Value, line));
-		}
-		return next;
-	}
+	private MovementContext TextContext => new(_pieceTable, _nonWrappingLineCache!);
 
-	public int PrevGraphemeBoundary(int offset)
-	{
-		var pos = GetCoordinate(offset);
-		var line = pos.Line;
-		var layout = _lineCache!.GetOrCreate(line);
-		var prevcol = layout!.PrevCol(pos.Col);
-		int prev = offset;
-		if (prevcol is null)
-		{
-			prev--;
-		}
-		else
-		{
-			prev = GetOffset(new Coordinate(prevcol.Value, line));
-		}
-		return prev;
-	}
-	//TODO: Yes, this entire word selection implmentation is profoundly shitty and illegible and entirely based on trial and error. I will fix it someday maybe.
-	public void SelectToWordMotion(WordSelectMotion motion, int count, bool extendSelection)
-	{
-		ForEachCursor((workingRanges, index) =>
-		{
-			for (int step = 0; step < count; step++)
-			{
-				var offset = workingRanges[index].Head;
-				var wordFinder = GetWordFinderForMotion(motion);
-				var next = wordFinder(offset, out int? anchor, motion.motionSubKind);
-				if (next is not null && anchor is not null)
-				{
-					if (!extendSelection)
-						workingRanges[index] = new(anchor.Value, next.Value);
-					else
-						MoveHead(workingRanges, next.Value, index);
-				}
-			}
-		});
-	}
+	private void MoveCursors(Func<Range, Range> move) => Selections = Selections.Transform(move);
+
+	public int GetPosAdvance(int offset, int count) => Movement.Advance(TextContext, offset, count);
+
+	public int NextGraphemeBoundary(int offset) => Movement.NextGraphemeBoundary(TextContext, offset);
+
+	public int PrevGraphemeBoundary(int offset) => Movement.PrevGraphemeBoundary(TextContext, offset);
+
+	public void SelectToWordMotion(WordSelectMotion motion, int count, bool extendSelection) =>
+		MoveCursors(range => Movement.Word(TextContext, range, motion, count, extendSelection));
+
 	public LineCache CreateLineCache(int tabSize, bool wordWrap, int maxVisualColsPerLine)
 	{
 		_lineCache = new LineCache(_pieceTable, tabSize, wordWrap, maxVisualColsPerLine);
@@ -1112,7 +914,7 @@ public sealed class SekaniDocument : IDisposable
 		if (Selections.Count == 1)
 		{
 			var line = GetCoordinate(Selections[0].To).Line;
-			var lineEnd = GetOffset(new Coordinate(0, line)) + _lineCache!.GetOrCreate(line)!.LastGraphemeOffset();
+			var lineEnd = GetOffset(new Coordinate(0, line)) + _nonWrappingLineCache!.GetOrCreate(line)!.LastGraphemeOffset();
 			if (!IsDelimiterSandwich(lineEnd))
 			{
 				InsertLineWithPendingIndent(lineEnd, caretOnInsertedLine: false, ComputeIndentRelative(lineEnd, 0));
@@ -1126,7 +928,7 @@ public sealed class SekaniDocument : IDisposable
 			var coord = GetCoordinate(cursor.To);
 			var line = coord.Line;
 			var lineStartOffset = GetOffset(new Coordinate(0, line));
-			var endOfLine = _lineCache!.GetOrCreate(line)!.LastGraphemeOffset();
+			var endOfLine = _nonWrappingLineCache!.GetOrCreate(line)!.LastGraphemeOffset();
 			var offset = lineStartOffset + endOfLine;
 			insertions[i] = (offset, ComputeIndent(offset, 0));
 		}
@@ -1239,78 +1041,14 @@ public sealed class SekaniDocument : IDisposable
 		// MoveHead(sethigh);
 	}
 
-	public void PlaceCursorAtLineStart(bool extendSelection)
-	{
-		ForEachCursor((workingRanges, index) =>
-		{
-			var line = GetCoordinate(workingRanges[index].Head).Line;
-			var text = _pieceTable.PrintCleanLine(line);
-			int firstNonWhiteSpace = 0;
+	public void PlaceCursorAtLineStart(bool extendSelection) =>
+		MoveCursors(range => Movement.LineStart(TextContext, range, extendSelection));
 
-			for (int i = 0; i < text.Length; i++)
-			{
-				if (!char.IsWhiteSpace(text[i])) break;
-				firstNonWhiteSpace++;
-			}
-			//Move to first character if no non-whitespace exists
-			if (firstNonWhiteSpace == text.Length) firstNonWhiteSpace = 0;
-			var offset = GetOffset(new Coordinate(firstNonWhiteSpace, line));
-			if (extendSelection)
-				MoveHead(workingRanges, offset, index);
-			else
-				SetCursor(workingRanges, offset, index);
-		});
-	}
+	public void PlaceCursorAtLineEnd(bool extendSelection) =>
+		MoveCursors(range => Movement.LineEnd(TextContext, range, extendSelection));
 
-	public void SelectLine(int count)
-	{
-		ForEachCursor((workingRanges, index) =>
-		{
-			for (int step = 0; step < count; step++)
-			{
-				var range = workingRanges[index];
-				var pos = GetCoordinate(range.Head);
-				var layout = _lineCache!.GetOrCreate(pos.Line);
-				var linestart = GetOffset(new(0, pos.Line));
-				var lineend = GetOffset(new(layout.GraphemeBoundaries.LastOrDefault(), pos.Line));
-
-				if (range.From <= linestart && range.Head == lineend)
-				{
-					var nextline = pos.Line + 1;
-					layout = _lineCache.GetOrCreate(nextline);
-					if (layout is null) return;
-					var nextlineend = layout.GraphemeBoundaries.LastOrDefault();
-					MoveHead(workingRanges, GetOffset(new(nextlineend, nextline)), index);
-				}
-				else
-				{
-					if (range.From <= linestart)
-					{
-						MoveHead(workingRanges, lineend, index);
-					}
-					else
-					{
-						workingRanges[index] = new(linestart, lineend);
-					}
-				}
-			}
-		});
-	}
-	public void PlaceCursorAtLineEnd(bool extendSelection)
-	{
-		ForEachCursor((workingRanges, index) =>
-		{
-			var line = GetCoordinate(workingRanges[index].Head).Line;
-			var layout = _lineCache!.GetOrCreate(line);
-			if (layout is null) return;
-			var lastBoundary = layout.LastGraphemeOffset();
-			var offset = GetOffset(new Coordinate(lastBoundary, line));
-			if (extendSelection)
-				MoveHead(workingRanges, offset, index);
-			else
-				SetCursor(workingRanges, offset, index);
-		});
-	}
+	public void SelectLine(int count) =>
+		MoveCursors(range => Movement.SelectLine(TextContext, range, count));
 
 	public void AddNewLineAboveSelection()
 	{
@@ -1347,299 +1085,6 @@ public sealed class SekaniDocument : IDisposable
 	}
 
 
-	private delegate int? WordFinder(int offset, out int? anchorPos, MotionSubKind motionSubKind);
-	private WordFinder GetWordFinderForMotion(WordSelectMotion motion)
-	{
-		return motion.motionKind switch
-		{
-			MotionKind.NextWordStart => FindNextWordStart,
-			MotionKind.CurrentWordStart => FindCurrentWordStart,
-			MotionKind.NextWordEnd => FindNextWordEnd,
-			_ => throw new ArgumentOutOfRangeException(nameof(motion))
-		};
-	}
-
-	private int? FindNextWordEnd(int offset, out int? anchorPos, MotionSubKind motionSubKind)
-	{
-		anchorPos = null;
-		if (offset >= BufferLength)
-			return null;
-		anchorPos = FindAnchorPos(offset, MotionKind.NextWordEnd);
-		var current = anchorPos.Value;
-		if (current >= BufferLength)
-			return current;
-		var initialToken = CharTokenKind(GetGraphemeAtOffset(current));
-		var prevOffset = current;
-		while (true)
-		{
-			var next = GetPosAdvance(prevOffset, 1);
-			if (next >= BufferLength)
-				return next;
-			var newToken = CharTokenKind(GetGraphemeAtOffset(next));
-			if (CanEndWordEndScan(ref initialToken, newToken, motionSubKind))
-			{
-				if (prevOffset != offset) return prevOffset;
-				initialToken = newToken;
-				prevOffset = next;
-				continue;
-			}
-			prevOffset = next;
-		}
-	}
-
-	private int? FindNextWordStart(int offset, out int? anchorPos, MotionSubKind motionSubKind)
-	{
-		anchorPos = null;
-		if (offset >= BufferLength) return null;
-		anchorPos = FindAnchorPos(offset, MotionKind.NextWordStart);
-		var current = anchorPos.Value;
-		if (current >= BufferLength)
-			return current;
-		var initialToken = CharTokenKind(GetGraphemeAtOffset(current));
-		var prevOffset = current;
-		while (true)
-		{
-			var next = GetPosAdvance(prevOffset, 1);
-			if (next >= BufferLength) return next;
-			var newToken = CharTokenKind(GetGraphemeAtOffset(next));
-			if (CanEndNextWordStartScan(ref initialToken, newToken, motionSubKind))
-				return prevOffset;
-
-			prevOffset = next;
-		}
-	}
-
-	private int? FindCurrentWordStart(int offset, out int? anchorPos, MotionSubKind motionSubKind)
-	{
-		anchorPos = null;
-		if (offset == 0) return null;
-		anchorPos = FindAnchorPos(offset, MotionKind.CurrentWordStart);
-
-		//since we're going back we can start from offset instead of anchor pos
-		var current = offset;
-		if (current == 0) return null;
-		var initialToken = CharTokenKind(GetGraphemeAtOffset(current));
-		var prevOffset = current;
-		bool firstIter = true;
-		while (true)
-		{
-			var next = GetPosAdvance(prevOffset, -1);
-			if (next == 0) return next;
-			var newToken = CharTokenKind(GetGraphemeAtOffset(next));
-			if (firstIter)
-			{
-				firstIter = false;
-				if (initialToken != SelectionTokenKind.Whitespace && newToken != initialToken)
-				{
-					initialToken = newToken;
-					prevOffset = next;
-					continue;
-				}
-			}
-			if (CanEndCurrentWordStartScan(ref initialToken, newToken, motionSubKind))
-			{
-				if (prevOffset != offset) return prevOffset;
-				initialToken = newToken;
-				prevOffset = next;
-				continue;
-			}
-			prevOffset = next;
-		}
-	}
-
-	private int FindAnchorPos(int offset, MotionKind motionKind)
-	{
-		int advance = offset;
-		int advanceWidth = motionKind == MotionKind.CurrentWordStart ? -1 : 1;
-		var currentToken = CharTokenKind(GetGraphemeAtOffset(offset));
-		{
-			if (currentToken is SelectionTokenKind.Eol)
-			{
-				while (currentToken is SelectionTokenKind.Eol)
-				{
-					advance = GetPosAdvance(advance, advanceWidth);
-					if (advance >= BufferLength) return advance;
-					currentToken = CharTokenKind(GetGraphemeAtOffset(advance));
-				}
-				return motionKind == MotionKind.CurrentWordStart ? NextGraphemeBoundary(advance) : advance;
-			}
-		}
-		var next = GetPosAdvance(advance, advanceWidth);
-		var nextToken = CharTokenKind(GetGraphemeAtOffset(next));
-		{
-			advance = next;
-			if (nextToken is SelectionTokenKind.Eol)
-			{
-				while (nextToken is SelectionTokenKind.Eol)
-				{
-					advance = GetPosAdvance(advance, advanceWidth);
-					if (advance >= BufferLength) return advance;
-					nextToken = CharTokenKind(GetGraphemeAtOffset(advance));
-				}
-				return motionKind == MotionKind.CurrentWordStart ? NextGraphemeBoundary(advance) : advance;
-			}
-		}
-
-		if (motionKind is MotionKind.CurrentWordStart)
-		{
-			//block cursor semantics
-			if (currentToken == nextToken || currentToken is SelectionTokenKind.Whitespace) return NextGraphemeBoundary(offset);
-			return NextGraphemeBoundary(next);
-		}
-		if (motionKind is MotionKind.NextWordStart)
-		{
-			if (currentToken == nextToken || nextToken is SelectionTokenKind.Whitespace) return offset;
-		}
-
-		if (motionKind == MotionKind.NextWordEnd)
-		{
-			if (currentToken == SelectionTokenKind.Whitespace || currentToken == nextToken) return offset;
-		}
-		return next;
-	}
-
-	private bool CanEndCurrentWordStartScan(ref SelectionTokenKind originalToken, SelectionTokenKind newToken, MotionSubKind motionSubKind)
-	{
-		if (motionSubKind == MotionSubKind.Word)
-		{
-
-			if (originalToken != newToken && newToken == SelectionTokenKind.Eol)
-			{
-				return true;
-			}
-			if (originalToken == SelectionTokenKind.Whitespace || originalToken == SelectionTokenKind.Eol)
-			{
-				originalToken = newToken;
-				return false;
-			}
-			if (newToken != originalToken)
-			{
-				return true;
-			}
-			return false;
-		}
-		else
-		{
-			if (originalToken != newToken && newToken == SelectionTokenKind.Eol)
-			{
-				return true;
-			}
-			if (originalToken == SelectionTokenKind.Whitespace || originalToken == SelectionTokenKind.Eol)
-			{
-				originalToken = newToken;
-				return false;
-			}
-			return newToken == SelectionTokenKind.Whitespace || newToken == SelectionTokenKind.Eol;
-		}
-	}
-	private bool CanEndNextWordStartScan(ref SelectionTokenKind originalToken, SelectionTokenKind newToken, MotionSubKind motionSubKind)
-	{
-		if (motionSubKind == MotionSubKind.Word)
-		{
-			if (newToken == SelectionTokenKind.Whitespace)
-			{
-				originalToken = newToken;
-				return false;
-			}
-			if (newToken != originalToken) return true;
-			return false;
-		}
-		else
-		{
-			if (newToken == SelectionTokenKind.Whitespace)
-			{
-				originalToken = newToken;
-				return false;
-			}
-			return originalToken == SelectionTokenKind.Whitespace || newToken == SelectionTokenKind.Eol;
-		}
-	}
-
-	private bool CanEndWordEndScan(ref SelectionTokenKind originalToken, SelectionTokenKind newToken, MotionSubKind motionSubKind)
-	{
-		if (motionSubKind == MotionSubKind.Word)
-		{
-			if (newToken == SelectionTokenKind.Whitespace && originalToken != SelectionTokenKind.Whitespace)
-			{
-				return true;
-			}
-			if (originalToken == SelectionTokenKind.Whitespace && originalToken != newToken)
-			{
-				originalToken = newToken;
-				return false;
-			}
-			if (newToken != originalToken) return true;
-			return false;
-		}
-		else
-		{
-			if (newToken == SelectionTokenKind.Whitespace && originalToken != SelectionTokenKind.Whitespace || newToken == SelectionTokenKind.Eol)
-			{
-				return true;
-			}
-			if (originalToken == SelectionTokenKind.Whitespace && originalToken != newToken)
-			{
-				originalToken = newToken;
-				return false;
-			}
-			if (newToken == SelectionTokenKind.Whitespace && originalToken != newToken) return true;
-			return false;
-		}
-	}
-
-	public ReadOnlySpan<char> GetGraphemeAtOffset(int offset)
-	{
-		var pos = GetCoordinate(offset);
-		var layout = _lineCache!.GetOrCreate(pos.Line);
-		return layout!.GraphemeAt(pos.Col);
-	}
-
-	private SelectionTokenKind CharTokenKind(ReadOnlySpan<char> grapheme)
-	{
-		if (grapheme.IsEmpty)
-			return SelectionTokenKind.Unknown;
-		if (grapheme.SequenceEqual("\n") ||
-			grapheme.SequenceEqual("\r") ||
-			grapheme.SequenceEqual("\r\n") ||
-			grapheme.SequenceEqual("\u000B") ||
-			grapheme.SequenceEqual("\u000C") ||
-			grapheme.SequenceEqual("\u0085") ||
-			grapheme.SequenceEqual("\u2028") ||
-			grapheme.SequenceEqual("\u2029"))
-			return SelectionTokenKind.Eol;
-
-		if (grapheme.Trim().IsEmpty)
-			return SelectionTokenKind.Whitespace;
-
-		var status = Rune.DecodeFromUtf16(
-			grapheme,
-			out var rune,
-			out _);
-
-		if (status != OperationStatus.Done)
-			return SelectionTokenKind.Unknown;
-
-		if (Rune.IsLetterOrDigit(rune) || rune.Value == '_')
-			return SelectionTokenKind.AlphaNumerical;
-
-		switch (Rune.GetUnicodeCategory(rune))
-		{
-			case UnicodeCategory.ConnectorPunctuation:
-			case UnicodeCategory.DashPunctuation:
-			case UnicodeCategory.OpenPunctuation:
-			case UnicodeCategory.ClosePunctuation:
-			case UnicodeCategory.InitialQuotePunctuation:
-			case UnicodeCategory.FinalQuotePunctuation:
-			case UnicodeCategory.OtherPunctuation:
-			case UnicodeCategory.MathSymbol:
-			case UnicodeCategory.CurrencySymbol:
-			case UnicodeCategory.ModifierSymbol:
-				return SelectionTokenKind.Punctuation;
-
-			default:
-				return SelectionTokenKind.Unknown;
-		}
-	}
 	//For tests
 	internal string Print()
 	{
@@ -1783,122 +1228,8 @@ public sealed class SekaniDocument : IDisposable
 
 	public void DuplicateRanges(int count = 1, CaretVerticalDirection direction = CaretVerticalDirection.Down)
 	{
-		if (_lineCache is null || _nonWrappingLineCache is null || count <= 0) return;
-
-		List<Range> ranges = [];
-		int primaryIndex = Selections.PrimaryIndex;
-
-		for (int i = 0; i < Selections.Count; i++)
-		{
-			var range = Selections[i];
-			bool isPrimary = i == Selections.PrimaryIndex;
-
-			if (isPrimary)
-			{
-				primaryIndex = ranges.Count;
-			}
-			ranges.Add(range);
-
-			var headCoord = GetCoordinate(range.Head);
-			var anchorCoord = GetCoordinate(range.Anchor);
-
-			int minLine = Math.Min(headCoord.Line, anchorCoord.Line);
-			int maxLine = Math.Max(headCoord.Line, anchorCoord.Line);
-			int height = maxLine - minLine + 1;
-
-			int sels = 0;
-			int step = 1;
-
-			while (sels < count)
-			{
-				int lineDelta = step * height;
-
-				int targetAnchorLine = direction == CaretVerticalDirection.Down
-					? anchorCoord.Line + lineDelta
-					: anchorCoord.Line - lineDelta;
-
-				int targetHeadLine = direction == CaretVerticalDirection.Down
-					? headCoord.Line + lineDelta
-					: headCoord.Line - lineDelta;
-
-				if (targetAnchorLine < 0 || targetHeadLine < 0 ||
-					targetAnchorLine >= LineCount || targetHeadLine >= LineCount)
-				{
-					break;
-				}
-
-				if (!range.HasActiveSelection)
-				{
-					if (CanAlign(headCoord, new(0, targetHeadLine), out int alignedHeadCol))
-					{
-						var newPos = new Coordinate(alignedHeadCol, targetHeadLine);
-						if (isPrimary)
-						{
-							primaryIndex = ranges.Count;
-						}
-						ranges.Add(new Range(GetOffset(newPos), range.TrailVisualLine));
-						sels++;
-					}
-				}
-				else
-				{
-					if (CanAlign(anchorCoord, new(0, targetAnchorLine), out int alignedAnchorCol) &&
-						CanAlign(headCoord, new(0, targetHeadLine), out int alignedHeadCol))
-					{
-						var newAnchor = new Coordinate(alignedAnchorCol, targetAnchorLine);
-						var newHead = new Coordinate(alignedHeadCol, targetHeadLine);
-
-						if (isPrimary)
-						{
-							primaryIndex = ranges.Count;
-						}
-						ranges.Add(new Range(GetOffset(newAnchor), GetOffset(newHead), range.TrailVisualLine));
-						sels++;
-					}
-				}
-
-				if (direction == CaretVerticalDirection.Up &&
-					targetAnchorLine == 0 && targetHeadLine == 0)
-				{
-					break;
-				}
-
-				step++;
-			}
-		}
-		Selections = new(ranges, primaryIndex);
-	}
-
-	// Checks if two raw buffer coordinates align vertically
-	// This is probably slow, but the easiest way to do this is just to layout the lines without wrapping and then we can trivially compare the visual columns
-	private bool CanAlign(Coordinate root, Coordinate other, out int alignedLogicalColumnInOther)
-	{
-		alignedLogicalColumnInOther = -1;
-		if (_nonWrappingLineCache is null) return false;
-		var rootLayout = _nonWrappingLineCache.GetOrCreate(root.Line);
-		var otherLayout = _nonWrappingLineCache.GetOrCreate(other.Line);
-		var rootVisualCol = rootLayout!.GetVisualCoordinate(root).VisualCol;
-
-		//Binary search for a logical offset with the same root visual col
-		int low = 0;
-		int high = otherLayout!.GraphemeBoundaries.Count - 1;
-		while (low <= high)
-		{
-			int mid = low + (high - low) / 2;
-			var visualCol = otherLayout
-				.GetVisualCoordinate(new(mid, other.Line)).VisualCol;
-
-			if (visualCol == rootVisualCol)
-			{
-				alignedLogicalColumnInOther = mid;
-				return true;
-			}
-			if (visualCol < rootVisualCol)
-				low = mid + 1;
-			else
-				high = mid - 1;
-		}
-		return false;
+		if (_nonWrappingLineCache is null || count <= 0) return;
+		Selections = Movement.DuplicateRanges(TextContext, Selections, count, direction);
 	}
 
 	public void CollapseCursors()
@@ -2007,30 +1338,4 @@ public sealed class SekaniDocument : IDisposable
 	}
 }
 
-public enum CaretVerticalDirection
-{
-	Up,
-	Down
-}
-enum SelectionTokenKind
-{
-	AlphaNumerical,
-	Punctuation,
-	Whitespace,
-	Eol,
-	Unknown,
-}
-public enum MotionKind
-{
-	NextWordStart,
-	NextWordEnd,
-	CurrentWordStart,
-}
-public enum MotionSubKind
-{
-	Word,
-	WORD,
-}
-
-public readonly record struct WordSelectMotion(MotionKind motionKind, MotionSubKind motionSubKind);
 public readonly record struct DocumentEdit(int Offset, int Delta);

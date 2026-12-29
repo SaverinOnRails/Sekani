@@ -1141,4 +1141,22 @@ public sealed class SekaniDocumentTests
 		Assert.AreEqual("ab", fixture.ReadText());
 		AssertSelections(document, new Range(1));
 	}
+
+	[TestMethod]
+	[DataRow("\nfoo", 1)]
+	[DataRow("\n\nfoo", 2)]
+	[DataRow("\n\n", 1)]
+	[DataRow("\n\n", 2)]
+	public void CurrentWordStart_WithOnlyBlankLinesBefore_MovesToBufferStart(string text, int offset)
+	{
+		foreach (var subKind in Enum.GetValues<MotionSubKind>())
+		{
+			var document = CreateDocument(text).Document;
+			document.SetCursor(offset, 0);
+
+			document.SelectToWordMotion(new(MotionKind.CurrentWordStart, subKind), 1, extendSelection: false);
+
+			AssertSelections(document, new Range(0));
+		}
+	}
 }
