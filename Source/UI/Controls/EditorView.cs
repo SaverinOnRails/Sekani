@@ -38,7 +38,7 @@ internal sealed partial class EditorView : Control
 	private IBrush _secondaryCursorLineBrush = null!;
 	private Typeface _normalLineNumberFontFace = Typeface.Default;
 	private Typeface _focusedLineNumberTypeFace = Typeface.Default;
-	private readonly double _fontSize = 16.0F;
+	private double _fontSize => Math.Clamp(_ui.FontSize, 6, 72);
 	private LineCache _lineCache = null!;
 	private bool HasDocument => DocumentView is not null && _lineCache is not null;
 	private
@@ -429,7 +429,12 @@ internal sealed partial class EditorView : Control
 		base.OnDataContextChanged(e);
 		_themeManager?.ThemeChanged -= OnThemeChanged;
 		_editorContext = (IEditorContext)DataContext!;
-		if (_editorContext is not null) _ui = _editorContext.ConfigManager.Ui;
+		if (_editorContext is not null)
+		{
+			_ui = _editorContext.ConfigManager.Ui;
+			SetEditorMetrics();
+			_completionList.MaxHeight = _maxVisibleCompletionRows * (_editorMetrics.LineHeight + 6) + 8;
+		}
 		_editorContext?.PanelClosed += EditorInputPanelClosed;
 		_themeManager = _editorContext?.ThemeManager as ThemeManager;
 		_themeManager?.ThemeChanged += OnThemeChanged;
@@ -856,7 +861,7 @@ internal sealed partial class EditorView : Control
 	private void Jump(int direction = 1)
 	{
 		var jump = direction == 1 ? _editorContext.DocumentManager.JumpForward() : _editorContext.DocumentManager.JumpBack();
-		if(jump)
+		if (jump)
 			RevealJump();
 		else
 			_editorContext.ToastManager.ShowSimpleToast("Reached end of jumplist");
@@ -1081,7 +1086,7 @@ internal sealed partial class EditorView : Control
 	}
 	private void SetEditorMetrics()
 	{
-		_editorFontFace = new Typeface(BundledNerdFont);
+		_editorFontFace = ApplyConfigFontStyle(ResolveEditorFont().FontFamily);
 		_normalLineNumberFontFace = new Typeface(
 		_editorFontFace.FontFamily,
 		_editorFontFace.Style,
@@ -1092,19 +1097,77 @@ internal sealed partial class EditorView : Control
 		_editorFontFace.Style,
 		FontWeight.Bold);
 
-		var text = new FormattedText(
-			"#",
-			CultureInfo.InvariantCulture,
-			FlowDirection.LeftToRight,
-			_editorFontFace,
-			_fontSize,
-			Brushes.White);
+		var text = MeasureText("#", _editorFontFace);
 
 		var charAdvance = (float)text.WidthIncludingTrailingWhitespace;
 		var lineHeight = text.Height * 1.15;
 		var tabSize = 4;
 		_editorMetrics = new(charAdvance, lineHeight, tabSize);
 	}
+
+	private Typeface ResolveEditorFont()
+	{
+		var bundled = new Typeface(BundledNerdFont);
+		if (string.IsNullOrWhiteSpace(_ui.FontFamily)) return bundled;
+
+		var name = _ui.FontFamily.Trim();
+		if (!FontManager.Current.SystemFonts.Any(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase)))
+		{
+			_editorContext.ToastManager.ShowWarningToast("Font not found", $"Font '{name}' can not be found, falling back to default font.");
+			return bundled;
+		}
+
+		var typeface = new Typeface(name);
+		if (IsMonospaced(typeface)) return typeface;
+
+		_editorContext.ToastManager.ShowWarningToast("Unsupported font", $"Font '{name}' is not monospaced or could not be loaded, falling back to default font.");
+		return bundled;
+	}
+
+	private Typeface ApplyConfigFontStyle(FontFamily family)
+	{
+		var style = FontStyle.Normal;
+		var weight = FontWeight.Normal;
+		foreach (var option in _ui.FontStyle)
+		{
+			switch (option.Trim().ToLowerInvariant())
+			{
+				case "normal" or "regular": break;
+				case "italic": style = FontStyle.Italic; break;
+				case "oblique": style = FontStyle.Oblique; break;
+				case "thin": weight = FontWeight.Thin; break;
+				case "extra-light": weight = FontWeight.ExtraLight; break;
+				case "light": weight = FontWeight.Light; break;
+				case "medium" or "medium-bold": weight = FontWeight.Medium; break;
+				case "semi-bold": weight = FontWeight.SemiBold; break;
+				case "bold": weight = FontWeight.Bold; break;
+				case "extra-bold": weight = FontWeight.ExtraBold; break;
+				case "black": weight = FontWeight.Black; break;
+				default:
+					_editorContext.ToastManager.ShowWarningToast("Invalid font style", $"'{option}' is not a valid font-style. Ignoring option.");
+					break;
+			}
+		}
+		return new Typeface(family, style, weight);
+	}
+
+	private bool IsMonospaced(Typeface typeface)
+	{
+		try
+		{
+			double narrow = MeasureText("i", typeface).Width;
+
+			return Math.Abs(narrow - MeasureText("W", typeface).Width) < 0.01
+				&& Math.Abs(narrow - MeasureText(".", typeface).Width) < 0.01;
+		}
+		catch
+		{
+			return false;
+		}
+	}
+
+	private FormattedText MeasureText(string text, Typeface typeface) =>
+		new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, _fontSize, Brushes.White);
 
 	private double GetDocumentWidthInPixels()
 	{

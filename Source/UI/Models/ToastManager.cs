@@ -43,7 +43,7 @@ public sealed class ToastManager : IToastManager
 	{
 		Dispatcher.UIThread.Post(() =>
 		{
-			_toastManager.CreateToast(message).WithDelay(_delayS).OnTopRight().ShowWarning();
+			_toastManager.CreateToast(header).WithContent(message).WithDelay(_delayS).OnTopRight().ShowWarning();
 		});
 	}
 }

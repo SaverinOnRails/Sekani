@@ -40,7 +40,10 @@ public sealed record UiConfig
 	public bool SmoothScroll { get; init; } = true;
 	public LineNumberDisplay LineNumberDisplay { get; init; } = LineNumberDisplay.Absolute;
 	public double EditorOpacity { get; init; } = 0.9;
-	public bool FocusBubble {get;init;} = true;
+	public string? FontFamily { get; set; } = null;
+	public double FontSize { get; init; } = 15;
+	public List<string> FontStyle { get; init; } = ["semi-bold"];
+	public bool FocusBubble { get; init; } = true;
 }
 
 public enum LineNumberDisplay
