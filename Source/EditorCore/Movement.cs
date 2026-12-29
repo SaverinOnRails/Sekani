@@ -4,11 +4,11 @@ using System.Text;
 
 namespace Sekani.EditorCore;
 
-internal readonly record struct MovementContext(PieceTable Buffer, LineCache Lines);
+internal readonly record struct TextContext(PieceTable Buffer, LineCache Lines);
 
 internal static class Movement
 {
-	public static int Advance(MovementContext ctx, int offset, int count)
+	public static int Advance(TextContext ctx, int offset, int count)
 	{
 		while (count > 0)
 		{
@@ -24,21 +24,21 @@ internal static class Movement
 		return offset;
 	}
 
-	public static int NextGraphemeBoundary(MovementContext ctx, int offset)
+	public static int NextGraphemeBoundary(TextContext ctx, int offset)
 	{
 		var pos = ctx.Buffer.GetCoordinate(offset);
 		var nextCol = ctx.Lines.GetOrCreate(pos.Line)!.NextCol(pos.Col);
 		return nextCol is null ? offset + 1 : ctx.Buffer.GetOffset(new Coordinate(nextCol.Value, pos.Line));
 	}
 
-	public static int PrevGraphemeBoundary(MovementContext ctx, int offset)
+	public static int PrevGraphemeBoundary(TextContext ctx, int offset)
 	{
 		var pos = ctx.Buffer.GetCoordinate(offset);
 		var prevCol = ctx.Lines.GetOrCreate(pos.Line)!.PrevCol(pos.Col);
 		return prevCol is null ? offset - 1 : ctx.Buffer.GetOffset(new Coordinate(prevCol.Value, pos.Line));
 	}
 
-	public static Range Horizontal(MovementContext ctx, Range range, int count, bool extend)
+	public static Range Horizontal(TextContext ctx, Range range, int count, bool extend)
 	{
 		int direction = Math.Sign(count);
 		for (int step = 0; step < Math.Abs(count); step++)
@@ -50,7 +50,7 @@ internal static class Movement
 		return range;
 	}
 
-	public static Range Vertical(MovementContext ctx, Range range, CaretVerticalDirection direction, int preferredColumn, int count, bool extend)
+	public static Range Vertical(TextContext ctx, Range range, CaretVerticalDirection direction, int preferredColumn, int count, bool extend)
 	{
 		for (int step = 0; step < count; step++)
 		{
@@ -60,7 +60,7 @@ internal static class Movement
 		return range;
 	}
 
-	public static Range Word(MovementContext ctx, Range range, WordSelectMotion motion, int count, bool extend)
+	public static Range Word(TextContext ctx, Range range, WordSelectMotion motion, int count, bool extend)
 	{
 		for (int step = 0; step < count; step++)
 		{
@@ -78,7 +78,7 @@ internal static class Movement
 		return range;
 	}
 
-	public static Range LineStart(MovementContext ctx, Range range, bool extend)
+	public static Range LineStart(TextContext ctx, Range range, bool extend)
 	{
 		var line = ctx.Buffer.GetCoordinate(range.Head).Line;
 		var text = ctx.Buffer.PrintCleanLine(line);
@@ -90,14 +90,14 @@ internal static class Movement
 		return MoveTo(ctx, range, ctx.Buffer.GetOffset(new Coordinate(firstNonWhiteSpace, line)), extend);
 	}
 
-	public static Range LineEnd(MovementContext ctx, Range range, bool extend)
+	public static Range LineEnd(TextContext ctx, Range range, bool extend)
 	{
 		var line = ctx.Buffer.GetCoordinate(range.Head).Line;
 		if (ctx.Lines.GetOrCreate(line) is not { } layout) return range;
 		return MoveTo(ctx, range, ctx.Buffer.GetOffset(new Coordinate(layout.LastGraphemeOffset(), line)), extend);
 	}
 
-	public static Range SelectLine(MovementContext ctx, Range range, int count)
+	public static Range SelectLine(TextContext ctx, Range range, int count)
 	{
 		for (int step = 0; step < count; step++)
 		{
@@ -123,7 +123,7 @@ internal static class Movement
 		return range;
 	}
 
-	public static SelectionSet DuplicateRanges(MovementContext ctx, SelectionSet selections, int count, CaretVerticalDirection direction)
+	public static SelectionSet DuplicateRanges(TextContext ctx, SelectionSet selections, int count, CaretVerticalDirection direction)
 	{
 		List<Range> ranges = [];
 		int primaryIndex = selections.PrimaryIndex;
@@ -211,7 +211,7 @@ internal static class Movement
 
 	// Checks if two raw buffer coordinates align vertically
 	// This is probably slow, but the easiest way to do this is just to layout the lines without wrapping and then we can trivially compare the visual columns
-	private static bool CanAlign(MovementContext ctx, Coordinate root, Coordinate other, out int alignedLogicalColumnInOther)
+	private static bool CanAlign(TextContext ctx, Coordinate root, Coordinate other, out int alignedLogicalColumnInOther)
 	{
 		alignedLogicalColumnInOther = -1;
 		var rootLayout = ctx.Lines.GetOrCreate(root.Line);
@@ -240,12 +240,12 @@ internal static class Movement
 		return false;
 	}
 
-	private static Range MoveTo(MovementContext ctx, Range range, int offset, bool extend, bool trailVisualLine = false) =>
+	private static Range MoveTo(TextContext ctx, Range range, int offset, bool extend, bool trailVisualLine = false) =>
 		extend
 			? range.MoveHead(offset, (from, count) => Advance(ctx, from, count), trailVisualLine)
 			: new(offset, trailVisualLine);
 
-	private static int? VerticalOffset(MovementContext ctx, Range range, CaretVerticalDirection direction, int preferredColumn)
+	private static int? VerticalOffset(TextContext ctx, Range range, CaretVerticalDirection direction, int preferredColumn)
 	{
 		var pos = ctx.Buffer.GetCoordinate(range.Head);
 		pos.TrailVisualLine = range.TrailVisualLine;
@@ -275,14 +275,14 @@ internal static class Movement
 			ctx.Buffer.GetOffset(new(target.GetLogicalColumn(new(preferredColumn, targetVisualLine)), line));
 	}
 
-	private static ReadOnlySpan<char> GraphemeAt(MovementContext ctx, int offset)
+	private static ReadOnlySpan<char> GraphemeAt(TextContext ctx, int offset)
 	{
 		var pos = ctx.Buffer.GetCoordinate(offset);
 		return ctx.Lines.GetOrCreate(pos.Line)!.GraphemeAt(pos.Col);
 	}
 
 	//TODO: Yes, this entire word selection implmentation is profoundly shitty and illegible and entirely based on trial and error. I will fix it someday maybe.
-	private static int? FindNextWordEnd(MovementContext ctx, int offset, out int? anchorPos, MotionSubKind motionSubKind)
+	private static int? FindNextWordEnd(TextContext ctx, int offset, out int? anchorPos, MotionSubKind motionSubKind)
 	{
 		anchorPos = null;
 		if (offset >= ctx.Buffer.BufferLength)
@@ -310,7 +310,7 @@ internal static class Movement
 		}
 	}
 
-	private static int? FindNextWordStart(MovementContext ctx, int offset, out int? anchorPos, MotionSubKind motionSubKind)
+	private static int? FindNextWordStart(TextContext ctx, int offset, out int? anchorPos, MotionSubKind motionSubKind)
 	{
 		anchorPos = null;
 		if (offset >= ctx.Buffer.BufferLength) return null;
@@ -332,7 +332,7 @@ internal static class Movement
 		}
 	}
 
-	private static int? FindCurrentWordStart(MovementContext ctx, int offset, out int? anchorPos, MotionSubKind motionSubKind)
+	private static int? FindCurrentWordStart(TextContext ctx, int offset, out int? anchorPos, MotionSubKind motionSubKind)
 	{
 		anchorPos = null;
 		if (offset == 0) return null;
@@ -370,7 +370,7 @@ internal static class Movement
 		}
 	}
 
-	private static int FindAnchorPos(MovementContext ctx, int offset, MotionKind motionKind)
+	private static int FindAnchorPos(TextContext ctx, int offset, MotionKind motionKind)
 	{
 		int advance = offset;
 		int advanceWidth = motionKind == MotionKind.CurrentWordStart ? -1 : 1;

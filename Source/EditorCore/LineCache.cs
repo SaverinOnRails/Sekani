@@ -6,12 +6,21 @@ public sealed class LineCache
 	private readonly PieceTable _pieceTable;
 	private readonly List<WeakReference<LineLayout>?> _layoutCache = [];
 	public int Width { get; private set; } = 0;
-	private readonly int _tabSize;
+	private int _tabSize;
 	private readonly bool _wordWrap;
 	private int _maxVisualColsPerLine;
 	public int MaxVisualColsPerLine => _maxVisualColsPerLine;
 	public bool WordWrap => _wordWrap;
-	public int TabSize => _tabSize;
+	public int TabSize
+	{
+		get => _tabSize;
+		set
+		{
+			if (_tabSize == value) return;
+			_tabSize = value;
+			InvalidateAll();
+		}
+	}
 	public event EventHandler<VisualLineTreeUpdatedParams> VisualLineTreeUpdated;
 
 	private VisualLineTree _visualLineTree = new();
@@ -133,7 +142,7 @@ public sealed class LineCache
 	}
 
 
-	public void BuildVisualLinesIndexes()
+	public void BuildVisualLineTree()
 	{
 		_visualLineTree.Clear();
 		Width = 0;

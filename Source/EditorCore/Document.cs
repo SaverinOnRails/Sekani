@@ -33,7 +33,10 @@ public sealed class SekaniDocument : IDisposable
 	private LineCache? _lineCache;
 	private SyntaxCache? _syntaxCache;
 	public SyntaxCache? Syntax => TreeSitterClientActive ? _syntaxCache : null;
-	private LineCache? _nonWrappingLineCache;
+
+	//TODO: This should have a cache limit.
+	private readonly LineCache _nonWrappingLineCache;
+	private readonly TextContext _textContext;
 	private readonly LspManager? _lsp;
 	private TreeSitterClient? _treeSitterClient;
 	private bool _disposed;
@@ -89,7 +92,7 @@ public sealed class SekaniDocument : IDisposable
 		{
 			int spaces = 0;
 			while (spaces < text.Length && text[text.Length - 1 - spaces] == ' ') spaces++;
-			int tabSize = Math.Max(1, _nonWrappingLineCache?.TabSize ?? 4);
+			int tabSize = Math.Max(1, _nonWrappingLineCache.TabSize);
 			remove = spaces % tabSize == 0 ? Math.Min(tabSize, spaces) : spaces % tabSize;
 			if (remove == 0) remove = 1;
 		}
@@ -214,7 +217,7 @@ public sealed class SekaniDocument : IDisposable
 	public string FilePath => _filePath!;
 
 	//piece table stuff;
-	private PieceTable _pieceTable;
+	private readonly PieceTable _pieceTable;
 	private bool _holdResetTransaction = false;
 
 	void InitialSelection()
@@ -225,6 +228,8 @@ public sealed class SekaniDocument : IDisposable
 	public SekaniDocument(Clipboard? clipboard = null)
 	{
 		_pieceTable = new("");
+		_nonWrappingLineCache = new(_pieceTable, tabSize: 4);
+		_textContext = new(_pieceTable, _nonWrappingLineCache);
 		_clipboard = clipboard;
 		InitialSelection();
 		BeginTransaction();
@@ -269,6 +274,8 @@ public sealed class SekaniDocument : IDisposable
 		var buffer = File.ReadAllText(filePath);
 		InitialSelection();
 		_pieceTable = new(buffer);
+		_nonWrappingLineCache = new(_pieceTable, tabSize: 4);
+		_textContext = new(_pieceTable, _nonWrappingLineCache);
 		_clipboard = clipboard;
 		_toastManager = toastManager;
 		BeginTransaction();
@@ -770,7 +777,7 @@ public sealed class SekaniDocument : IDisposable
 	private void MoveCaretHorizontal(int count, bool extendSelection)
 	{
 		BeginTransaction();
-		MoveCursors(range => Movement.Horizontal(TextContext, range, count, extendSelection));
+		MoveCursors(range => Movement.Horizontal(_textContext, range, count, extendSelection));
 		UpdatePreferredVisualColumn();
 	}
 
@@ -855,27 +862,25 @@ public sealed class SekaniDocument : IDisposable
 	{
 		if (_lineCache is null) throw new InvalidOperationException();
 		BeginTransaction();
-		var context = new MovementContext(_pieceTable, _lineCache);
+		var context = new TextContext(_pieceTable, _lineCache);
 		MoveCursors(range => Movement.Vertical(context, range, direction, _preferredVisualColumn, count, extendSelection));
 	}
 
-	private MovementContext TextContext => new(_pieceTable, _nonWrappingLineCache!);
-
 	private void MoveCursors(Func<Range, Range> move) => Selections = Selections.Transform(move);
 
-	public int GetPosAdvance(int offset, int count) => Movement.Advance(TextContext, offset, count);
+	public int GetPosAdvance(int offset, int count) => Movement.Advance(_textContext, offset, count);
 
-	public int NextGraphemeBoundary(int offset) => Movement.NextGraphemeBoundary(TextContext, offset);
+	public int NextGraphemeBoundary(int offset) => Movement.NextGraphemeBoundary(_textContext, offset);
 
-	public int PrevGraphemeBoundary(int offset) => Movement.PrevGraphemeBoundary(TextContext, offset);
+	public int PrevGraphemeBoundary(int offset) => Movement.PrevGraphemeBoundary(_textContext, offset);
 
 	public void SelectToWordMotion(WordSelectMotion motion, int count, bool extendSelection) =>
-		MoveCursors(range => Movement.Word(TextContext, range, motion, count, extendSelection));
+		MoveCursors(range => Movement.Word(_textContext, range, motion, count, extendSelection));
 
 	public LineCache CreateLineCache(int tabSize, bool wordWrap, int maxVisualColsPerLine)
 	{
 		_lineCache = new LineCache(_pieceTable, tabSize, wordWrap, maxVisualColsPerLine);
-		_nonWrappingLineCache = new LineCache(_pieceTable, tabSize, false, 0);
+		_nonWrappingLineCache.TabSize = tabSize;
 		return _lineCache;
 	}
 
@@ -914,7 +919,7 @@ public sealed class SekaniDocument : IDisposable
 		if (Selections.Count == 1)
 		{
 			var line = GetCoordinate(Selections[0].To).Line;
-			var lineEnd = GetOffset(new Coordinate(0, line)) + _nonWrappingLineCache!.GetOrCreate(line)!.LastGraphemeOffset();
+			var lineEnd = GetOffset(new Coordinate(0, line)) + _nonWrappingLineCache.GetOrCreate(line)!.LastGraphemeOffset();
 			if (!IsDelimiterSandwich(lineEnd))
 			{
 				InsertLineWithPendingIndent(lineEnd, caretOnInsertedLine: false, ComputeIndentRelative(lineEnd, 0));
@@ -928,7 +933,7 @@ public sealed class SekaniDocument : IDisposable
 			var coord = GetCoordinate(cursor.To);
 			var line = coord.Line;
 			var lineStartOffset = GetOffset(new Coordinate(0, line));
-			var endOfLine = _nonWrappingLineCache!.GetOrCreate(line)!.LastGraphemeOffset();
+			var endOfLine = _nonWrappingLineCache.GetOrCreate(line)!.LastGraphemeOffset();
 			var offset = lineStartOffset + endOfLine;
 			insertions[i] = (offset, ComputeIndent(offset, 0));
 		}
@@ -1042,13 +1047,13 @@ public sealed class SekaniDocument : IDisposable
 	}
 
 	public void PlaceCursorAtLineStart(bool extendSelection) =>
-		MoveCursors(range => Movement.LineStart(TextContext, range, extendSelection));
+		MoveCursors(range => Movement.LineStart(_textContext, range, extendSelection));
 
 	public void PlaceCursorAtLineEnd(bool extendSelection) =>
-		MoveCursors(range => Movement.LineEnd(TextContext, range, extendSelection));
+		MoveCursors(range => Movement.LineEnd(_textContext, range, extendSelection));
 
 	public void SelectLine(int count) =>
-		MoveCursors(range => Movement.SelectLine(TextContext, range, count));
+		MoveCursors(range => Movement.SelectLine(_textContext, range, count));
 
 	public void AddNewLineAboveSelection()
 	{
@@ -1228,8 +1233,8 @@ public sealed class SekaniDocument : IDisposable
 
 	public void DuplicateRanges(int count = 1, CaretVerticalDirection direction = CaretVerticalDirection.Down)
 	{
-		if (_nonWrappingLineCache is null || count <= 0) return;
-		Selections = Movement.DuplicateRanges(TextContext, Selections, count, direction);
+		if (count <= 0) return;
+		Selections = Movement.DuplicateRanges(_textContext, Selections, count, direction);
 	}
 
 	public void CollapseCursors()

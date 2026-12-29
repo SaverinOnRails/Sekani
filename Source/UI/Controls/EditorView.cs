@@ -856,7 +856,7 @@ internal sealed partial class EditorView : Control
 	private void Jump(int direction = 1)
 	{
 		var jump = direction == 1 ? _editorContext.DocumentManager.JumpForward() : _editorContext.DocumentManager.JumpBack();
-		if (jump)
+		if(jump)
 			RevealJump();
 		else
 			_editorContext.ToastManager.ShowSimpleToast("Reached end of jumplist");
@@ -977,7 +977,7 @@ internal sealed partial class EditorView : Control
 			{
 				_lineCache.SetMaxVisualColsForWrap(MaxVisualColsPerLine);
 			}
-			_lineCache.BuildVisualLinesIndexes();
+			_lineCache.BuildVisualLineTree();
 			RestoreScrollAnchor();
 			CorrectScrollBarOffset();
 		}
@@ -1032,13 +1032,13 @@ internal sealed partial class EditorView : Control
 				if (_softWordWrap && _lineCache.MaxVisualColsPerLine != MaxVisualColsPerLine)
 				{
 					_lineCache.SetMaxVisualColsForWrap(MaxVisualColsPerLine);
-					_lineCache.BuildVisualLinesIndexes();
+					_lineCache.BuildVisualLineTree();
 				}
 			}
 			else
 			{
 				_lineCache = Document.CreateLineCache(_editorMetrics.TabSize, _softWordWrap, MaxVisualColsPerLine);
-				_lineCache.BuildVisualLinesIndexes();
+				_lineCache.BuildVisualLineTree();
 				newView.LineCache = _lineCache;
 			}
 			_lineCache.VisualLineTreeUpdated += LineCacheVisualLineTreeUpdated;
