@@ -291,7 +291,7 @@ public sealed class SekaniDocument : IDisposable
 					break;
 				case GrammarMissing missing:
 					toastManager.ShowWarningToast("Syntax highlighting unavailable",
-						$"Grammar for '{missing.Language}' is not installed. Treesitter is disabled.");
+						$"Grammar for '{missing.Language}' is not installed. Syntax is disabled.");
 					break;
 				case NoLanguage:
 					break;

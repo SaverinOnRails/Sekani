@@ -14,6 +14,10 @@ name = "agda"
 source = { git = "https://github.com/tree-sitter/tree-sitter-agda", rev = "e8d47a6987effe34d5595baf321d82d3519a8527" }
 
 [[grammar]]
+name = "jai"
+source = { git = "https://github.com/SogoCZE/tree-sitter-jai", rev = "fe508894d15dccbb1c241c1b2562b52feedb93ea" }
+
+[[grammar]]
 name = "asciidoc"
 source = { git = "https://github.com/cathaysia/tree-sitter-asciidoc", rev = "64617307736c1c16b07537810b28ce6098a64066" }
 
@@ -1046,6 +1050,13 @@ file-types = ["odin"]
 roots = ["ols.json"]
 comment-tokens = ["//"]
 language-servers = ["ols"]
+
+[[language]]
+name = "jai"
+scope = "source.jai"
+injection-regex = "jai"
+file-types = ["jai"]
+comment-tokens = ["//"]
 
 [[language]]
 name = "openscad"
