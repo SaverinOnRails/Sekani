@@ -1,0 +1,98 @@
+# Darcula
+# Ported from the Helix theme by Nick Ogden <nick@nickogden.org>
+
+type="dark"
+[syntax]
+"attribute" = "yellow"
+"comment" = { fg = "grey", modifiers = ["italic"] }
+"constant" = "lightblue"
+"constant.numeric" = "lightblue"
+"constant.character.escape" = "white"
+"constructor" = "yellow"
+"function" = "yellow"
+"function.macro" = "green"
+"keyword" = "orange"
+"label" = "purple"
+"namespace" = { fg = "purple", modifiers = ["italic"] }
+"operator" = "grey05"
+"special" = "green"
+"string" = "darkgreen"
+"tag" = "orange"
+"type" = "white"
+"type.builtin" = "orange"
+"type.parameter" = { fg = "white", modifiers = ["bold"] }
+"type.enum" = "white"
+"type.enum.variant" = "orange"
+"variable" = "white"
+"variable.other.member" = "yellow"
+
+# Markup
+"markup.heading.1" = "orange"
+"markup.heading.2" = "yellow"
+"markup.heading.3" = "darkred"
+"markup.heading.4" = "grey"
+"markup.heading.5" = "purple"
+"markup.heading.6" = "darkgreen"
+"markup.list" = "white"
+"markup.bold" = { fg = "white", modifiers = ["bold"] }
+"markup.italic" = { fg = "white", modifiers = ["italic"] }
+"markup.strikethrough" = { fg = "white", modifiers = ["crossed_out"] }
+"markup.link.url" = { fg = "lightblue", modifiers = ["underlined"] }
+"markup.link.text" = "white"
+"markup.quote" = "darkgreen"
+"markup.raw" = "purple"
+
+# Diff
+"diff.plus" = "green"
+"diff.delta" = "grey"
+"diff.minus" = "red"
+
+# UI
+[ui]
+"background" = { bg = "grey01" }
+"text" = "white"
+"text.focus" = "grey05"
+"cursor" = { fg = "grey01", bg = "grey04" }
+"cursor.primary" = { fg = "grey02", bg = "grey05" }
+"cursor.match" = { fg = "white" }
+"selection" = { bg = "grey02" }
+"selection.primary" = { bg = "blue" }
+"cursorline.primary" = { bg = "cursorline" }
+"cursorline.secondary" = { bg = "cursorline" }
+"linenr" = { fg = "grey03" }
+"linenr.selected" = { fg = "grey04" }
+"statusline" = { fg = "grey04", bg = "grey02" }
+"statusline.inactive" = { fg = "grey", bg = "grey02" }
+"statusline.normal" = { fg = "grey01", bg = "lightblue" }
+"statusline.insert" = { fg = "grey01", bg = "white" }
+"statusline.select" = { fg = "grey01", bg = "orange" }
+"popup" = { fg = "grey05", bg = "grey00" }
+"menu" = { fg = "grey05", bg = "grey00" }
+"menu.selected" = { fg = "grey01", bg = "grey04" }
+"focusbubble" = "orange"
+"scrollbar" = "grey"
+"hint" = "grey05"
+"info" = "grey05"
+"warning" = "orange"
+"error" = "red"
+
+[palette]
+grey00 = "#181818"
+grey01 = "#282828"
+grey02 = "#383838"
+grey03 = "#585858"
+grey04 = "#b8b8b8"
+grey05 = "#d8d8d8"
+cursorline = "#303030"
+
+white = "#d0d0d0"
+yellow = "#eedd82"
+orange = "#cc7832"
+red = "#ff6b68"
+darkred = "#a34a27"
+purple = "#9876aa"
+green = "#32cd32"
+grey = "#808080"
+darkgreen = "#629755"
+lightblue = "#6897bb"
+blue = "#104158"

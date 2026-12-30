@@ -1,0 +1,109 @@
+# Monokai
+# Ported from the Helix theme by Shafkath Shuhan <shafkathshuhannyc@gmail.com>
+
+type="dark"
+[syntax]
+"attribute" = "green"
+"comment" = "comment"
+"constant" = "text"
+"constant.builtin" = "purple"
+"constant.character" = "yellow"
+"constant.character.escape" = "purple"
+"constant.numeric" = "purple"
+"constructor" = "green"
+"function" = "green"
+"function.builtin" = "green"
+"function.macro" = "pink"
+"keyword" = "pink"
+"keyword.control" = "pink"
+"keyword.directive" = "pink"
+"label" = "pink"
+"module" = "green"
+"namespace" = "green"
+"operator" = "text"
+"punctuation" = "text"
+"punctuation.delimiter" = "text"
+"special" = "pink"
+"string" = "yellow"
+"string.regexp" = "regex"
+"tag" = "pink"
+"type" = "green"
+"type.builtin" = "blue"
+"type.enum.variant" = "text"
+"variable" = "text"
+"variable.builtin" = "pink"
+"variable.other.member" = "text"
+"variable.parameter" = "orange"
+
+# Markup
+"markup.heading" = "blue"
+"markup.list" = "pink"
+"markup.bold" = { fg = "yellow", modifiers = ["bold"] }
+"markup.italic" = { fg = "purple", modifiers = ["italic"] }
+"markup.strikethrough" = { modifiers = ["crossed_out"] }
+"markup.link.url" = { fg = "yellow", modifiers = ["underlined"] }
+"markup.link.text" = "pink"
+"markup.quote" = "blue"
+"markup.raw" = "green"
+
+# Diff
+"diff.plus" = "green"
+"diff.delta" = "orange"
+"diff.minus" = "pink"
+
+# UI
+[ui]
+"background" = { bg = "background" }
+"text" = "text"
+"text.focus" = "active_text"
+"cursor" = { fg = "background", bg = "cursor" }
+"cursor.primary" = { fg = "background", bg = "cursor" }
+"cursor.match" = { fg = "background", bg = "cursor_match" }
+"selection" = { bg = "selection" }
+"selection.primary" = { bg = "selection_primary" }
+"cursorline.primary" = { bg = "cursorline" }
+"cursorline.secondary" = { bg = "cursorline" }
+"linenr" = { fg = "linenr" }
+"linenr.selected" = { fg = "linenr_selected" }
+"statusline" = { fg = "active_text", bg = "highlight" }
+"statusline.inactive" = { fg = "cursor", bg = "highlight" }
+"statusline.normal" = { fg = "background", bg = "blue" }
+"statusline.insert" = { fg = "background", bg = "green" }
+"statusline.select" = { fg = "background", bg = "orange" }
+"popup" = { fg = "text", bg = "widget" }
+"menu" = { fg = "text", bg = "widget" }
+"menu.selected" = { fg = "active_text", bg = "highlight" }
+"focusbubble" = "pink"
+"scrollbar" = "linenr"
+"hint" = "hint"
+"info" = "info"
+"warning" = "warning"
+"error" = "error"
+
+[palette]
+background = "#272822"
+widget = "#1e1f1c"
+cursorline = "#24241e"
+highlight = "#414339"
+selection = "#878b91"
+selection_primary = "#575b61"
+cursor = "#a6a6a6"
+cursor_match = "#888888"
+linenr = "#90908a"
+linenr_selected = "#c2c2bf"
+
+text = "#f8f8f2"
+active_text = "#ffffff"
+comment = "#88846f"
+pink = "#f92672"
+green = "#a6e22e"
+yellow = "#e6db74"
+orange = "#fd971f"
+purple = "#ae81ff"
+blue = "#66d9ef"
+regex = "#ce9178"
+
+hint = "#eeeeb3"
+info = "#75beff"
+warning = "#cca700"
+error = "#f48771"
