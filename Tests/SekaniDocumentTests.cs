@@ -1159,4 +1159,41 @@ public sealed class SekaniDocumentTests
 			AssertSelections(document, new Range(0));
 		}
 	}
+
+	[TestMethod]
+	public void CaretDown_AfterLineEnd_KeepsLineEndColumn()
+	{
+		var document = CreateDocument("abcdef\nabcdef").Document;
+		document.SetCursor(0, 0);
+
+		document.PlaceCursorAtLineEnd(extendSelection: false);
+		document.CaretDown(1, extendSelection: false);
+
+		AssertSelections(document, new Range(13));
+	}
+
+	[TestMethod]
+	public void CaretDown_AfterGoToLine_UsesNewColumn()
+	{
+		var document = CreateDocument("abcdef\nabcdef").Document;
+		document.SetCursor(4, 0);
+		document.CaretDown(1, extendSelection: false);
+
+		document.GoToLine(1, extendSelection: false);
+		document.CaretDown(1, extendSelection: false);
+
+		Assert.AreEqual(7, document.PrimaryCursorRange.Head);
+	}
+
+	[TestMethod]
+	public void CaretDown_WithCursorsInDifferentColumns_KeepsEachColumn()
+	{
+		var fixture = CreateDocument("abcdefgh\nab\nabcdefgh");
+		var document = fixture.Document;
+		fixture.SetSelections(new Range(2), new Range(7));
+
+		document.CaretDown(2, extendSelection: false);
+
+		AssertSelections(document, new Range(14), new Range(19));
+	}
 }

@@ -112,7 +112,6 @@ public sealed class SekaniDocument : IDisposable
 		var caret = caretOnInsertedLine ? insertAt : insertAt + written;
 		Selections = new([new Range(caret)], 0);
 		_pendingIndent = indent.Length > 0 ? new PendingIndent(caret, indent) : null;
-		UpdatePreferredVisualColumn();
 	}
 
 	public bool IsModified { get; private set; }
@@ -132,7 +131,6 @@ public sealed class SekaniDocument : IDisposable
 	public int LineCount => _pieceTable.LineFeedCount;
 	public int BufferLength => _pieceTable.BufferLength;
 	public bool TreeSitterClientActive => _useTreesitter && _treeSitterClient?.Active == true;
-	private int _preferredVisualColumn = 0;
 	private bool _useTreesitter = true;
 
 	public IReadOnlyList<Diagnostic> Diagnostics
@@ -286,8 +284,8 @@ public sealed class SekaniDocument : IDisposable
 				case SyntaxData syntaxData:
 					_treeSitterClient = new(_pieceTable.Slice, syntaxData);
 					_treeSitterClient.ParseBuffer(string.Concat(_pieceTable.OriginalBuffer)); //send normalised line endings
-					if(_treeSitterClient.Active)
-						_syntaxCache = new(_pieceTable,_treeSitterClient);
+					if (_treeSitterClient.Active)
+						_syntaxCache = new(_pieceTable, _treeSitterClient);
 					break;
 				case GrammarMissing missing:
 					toastManager.ShowWarningToast("Syntax highlighting unavailable",
@@ -682,7 +680,6 @@ public sealed class SekaniDocument : IDisposable
 			ranges.Add(new Range(preview.Regions[regionIndex].NewCaret));
 		}
 		Selections = new SelectionSet(ranges, preview.PrimaryIndex);
-		UpdatePreferredVisualColumn();
 	}
 
 	private (int Start, int End, string Text) ResolveCompletionEdit(LSPCompletionContext context, CompletionItem item, int caretOffset)
@@ -753,21 +750,6 @@ public sealed class SekaniDocument : IDisposable
 		return offset;
 	}
 
-	public void UpdatePreferredVisualColumn()
-	{
-		if (_lineCache is null)
-			return;
-		var pos = _pieceTable.GetCoordinate(PrimaryCursorRange.Head);
-		var layout = _lineCache.GetOrCreate(pos.Line);
-
-		if (layout is null)
-			return;
-
-		var visual = layout.GetVisualCoordinate(PrimaryCursorPosition);
-
-		_preferredVisualColumn = visual.VisualCol;
-	}
-
 	public void CaretRight(int count, bool extendSelection) =>
 		MoveCaretHorizontal(count, extendSelection);
 
@@ -778,7 +760,6 @@ public sealed class SekaniDocument : IDisposable
 	{
 		BeginTransaction();
 		MoveCursors(range => Movement.Horizontal(_textContext, range, count, extendSelection));
-		UpdatePreferredVisualColumn();
 	}
 
 	private void DeleteCharsCore(List<Range> workingRanges, int cursorIndex, int startOffset, int length, ref int delta)
@@ -848,7 +829,6 @@ public sealed class SekaniDocument : IDisposable
 				DeleteCharsCore(workingRanges, index, start, length, ref delta);
 			}
 		});
-		UpdatePreferredVisualColumn();
 		UpdateCompletionsAfterDelete();
 	}
 
@@ -862,8 +842,10 @@ public sealed class SekaniDocument : IDisposable
 	{
 		if (_lineCache is null) throw new InvalidOperationException();
 		BeginTransaction();
+
+		//This needs the actual rendering linecache to correctly compute positions with wrapping and not the local non wrapping linecache
 		var context = new TextContext(_pieceTable, _lineCache);
-		MoveCursors(range => Movement.Vertical(context, range, direction, _preferredVisualColumn, count, extendSelection));
+		MoveCursors(range => Movement.Vertical(context, range, direction, count, extendSelection));
 	}
 
 	private void MoveCursors(Func<Range, Range> move) => Selections = Selections.Transform(move);
@@ -897,7 +879,8 @@ public sealed class SekaniDocument : IDisposable
 		{
 			Selections = new(selectionSet.Value);
 		}
-		else {
+		else
+		{
 			_toastManager!.ShowSimpleToast("Already at oldest change");
 		}
 	}
@@ -909,7 +892,8 @@ public sealed class SekaniDocument : IDisposable
 		{
 			Selections = new(selectionSet.Value);
 		}
-		else {
+		else
+		{
 			_toastManager!.ShowSimpleToast("Already at newest change");
 		}
 	}
@@ -949,7 +933,6 @@ public sealed class SekaniDocument : IDisposable
 				plan.BeforeCursor.Length,
 				ref delta);
 		});
-		UpdatePreferredVisualColumn();
 	}
 
 	private void TypeCharsCore(List<Range> workingRanges,
@@ -990,7 +973,6 @@ public sealed class SekaniDocument : IDisposable
 		}
 		workingRanges[cursorIndex] = new(cursorHead);
 		delta += written;
-		UpdatePreferredVisualColumn();
 	}
 
 
@@ -1086,7 +1068,6 @@ public sealed class SekaniDocument : IDisposable
 				indent.Length,
 				ref delta);
 		});
-		UpdatePreferredVisualColumn();
 	}
 
 
@@ -1138,7 +1119,6 @@ public sealed class SekaniDocument : IDisposable
 			delta += insert.Length;
 		});
 		CommitTransaction();
-		UpdatePreferredVisualColumn();
 	}
 
 	private (int Offset, string Text) GetPasteInsertion(Range range, string text, bool linewise, bool after)
@@ -1339,7 +1319,6 @@ public sealed class SekaniDocument : IDisposable
 				plan.BeforeCursor.Length,
 				ref delta);
 		});
-		UpdatePreferredVisualColumn();
 	}
 }
 

@@ -50,14 +50,22 @@ internal static class Movement
 		return range;
 	}
 
-	public static Range Vertical(TextContext ctx, Range range, CaretVerticalDirection direction, int preferredColumn, int count, bool extend)
+	public static Range Vertical(TextContext ctx, Range range, CaretVerticalDirection direction, int count, bool extend)
 	{
+		int column = range.PreferredVisualColumn ?? VisualColumn(ctx, range);
 		for (int step = 0; step < count; step++)
 		{
-			if (VerticalOffset(ctx, range, direction, preferredColumn) is not { } offset) break;
-			range = MoveTo(ctx, range, offset, extend, trailVisualLine: preferredColumn == 0);
+			if (VerticalOffset(ctx, range, direction, column) is not { } offset) break;
+			range = MoveTo(ctx, range, offset, extend, trailVisualLine: column == 0);
 		}
-		return range;
+		return range.WithPreferredVisualColumn(column);
+	}
+
+	private static int VisualColumn(TextContext ctx, Range range)
+	{
+		var pos = ctx.Buffer.GetCoordinate(range.Head);
+		pos.TrailVisualLine = range.TrailVisualLine;
+		return ctx.Lines.GetOrCreate(pos.Line)?.GetVisualCoordinate(pos).VisualCol ?? 0;
 	}
 
 	public static Range Word(TextContext ctx, Range range, WordSelectMotion motion, int count, bool extend)

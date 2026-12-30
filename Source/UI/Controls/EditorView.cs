@@ -1753,7 +1753,6 @@ internal sealed partial class EditorView : Control
 		Document.BeginTransaction();
 		CollapseCursors();
 		Document.SetCursor(pos);
-		Document.UpdatePreferredVisualColumn();
 		_caretVisible = true;
 		_pointerPressedOnCoordinate = true;
 		Redraw();

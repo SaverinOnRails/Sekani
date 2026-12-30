@@ -12,6 +12,8 @@ public readonly struct Range
 	//This is entirely for rendering and should not be here tbh. Does not affect any buffer or cursor operations
 	public bool TrailVisualLine { get; } = false;
 
+	public int? PreferredVisualColumn { get; }
+
 	public int Head { get; }
 
 	public bool HasActiveSelection => Anchor != Head;
@@ -31,6 +33,19 @@ public readonly struct Range
 		Anchor = anchor;
 		Head = head;
 		TrailVisualLine = trailVisualLine;
+	}
+
+	private Range(int anchor, int head, bool trailVisualLine, int? preferredVisualColumn)
+	{
+		Anchor = anchor;
+		Head = head;
+		TrailVisualLine = trailVisualLine;
+		PreferredVisualColumn = preferredVisualColumn;
+	}
+
+	public Range WithPreferredVisualColumn(int preferredVisualColumn)
+	{
+		return new(Anchor, Head, TrailVisualLine, preferredVisualColumn);
 	}
 
 	//Not sure if this required the actual textspan
@@ -88,6 +103,13 @@ public readonly struct Range
 	public int From => Math.Min(Anchor, Head);
 	public int To => Math.Max(Anchor, Head);
 	public int Width => To - From;
+
+	// Leave preferred visual column out of equality
+	public override bool Equals(object? obj) =>
+		obj is Range other && Anchor == other.Anchor && Head == other.Head && TrailVisualLine == other.TrailVisualLine;
+
+	public override int GetHashCode() => HashCode.Combine(Anchor, Head, TrailVisualLine);
+
 	public override string ToString()
 	{
 		return $"Anchor: {Anchor} , Head : {Head}";

@@ -57,7 +57,6 @@ public class DocumentManager
 		Activate(jump.Path);
 		if (_context.ActiveDocumentView is not { } view) return false;
 		view.Document.Selections = jump.Selections;
-		view.Document.UpdatePreferredVisualColumn();
 		view.RevealCaret = true;
 		return true;
 	}
