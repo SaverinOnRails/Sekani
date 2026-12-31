@@ -45,7 +45,7 @@ internal sealed partial class EditorView : Control
 	const float _baseLineNumberWidth = 20;
 	private readonly DispatcherTimer _tooltipTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
 	private List<Diagnostic> _hoveredDiagnostics = [];
-	private LSPTextRange? _hoveredSymbol;
+	private LSPTextRange? _hoveredRange;
 	private CancellationTokenSource? _tooltipCts;
 	private Popup _hoverPopup = null!;
 	private ScrollViewer _hoverScroll = null!;
@@ -238,12 +238,13 @@ internal sealed partial class EditorView : Control
 	{
 		var diagnostics = _hoveredDiagnostics;
 		if (diagnostics.Count > 0) OpenTooltip(diagnostics, null);
-		if (_hoveredSymbol is not { } symbol) return;
+		if (_hoveredRange is not { Start: var position }) return;
 
 		var cts = _tooltipCts = new();
-		var hover = await RequestHoverAsync(symbol.Start, cts.Token);
-		if (cts.IsCancellationRequested || string.IsNullOrEmpty(hover)) return;
-		OpenTooltip(diagnostics, hover);
+		var response = await RequestHoverAsync(position, cts.Token);
+		if (cts.IsCancellationRequested || response is not { Content.Length: > 0 } hover) return;
+		if (hover.Range is { } range && ContainsPosition(range, position.ToCoordinate())) _hoveredRange = range;
+		OpenTooltip(diagnostics, hover.Content);
 	}
 
 	private void OpenTooltip(IReadOnlyList<Diagnostic> diagnostics, string? hover)
@@ -274,7 +275,7 @@ internal sealed partial class EditorView : Control
 		_tooltipCts?.Cancel();
 		_tooltipCts = null;
 		_hoveredDiagnostics = [];
-		_hoveredSymbol = null;
+		_hoveredRange = null;
 		ToolTip.SetIsOpen(this, false);
 		ToolTip.SetTip(this, null);
 	}
@@ -312,9 +313,9 @@ internal sealed partial class EditorView : Control
 		TextWrapping = TextWrapping.Wrap,
 	};
 
-	private Task<string?> RequestHoverAsync(LSPTextPosition position, CancellationToken ct) =>
+	private Task<HoverResponse?> RequestHoverAsync(LSPTextPosition position, CancellationToken ct) =>
 		string.IsNullOrEmpty(Document.FilePath)
-			? Task.FromResult<string?>(null)
+			? Task.FromResult<HoverResponse?>(null)
 			: _editorContext.LspManager.HoverAsync(Document.FilePath, position, ct);
 
 	private void InitHoverPopup()
@@ -362,9 +363,9 @@ internal sealed partial class EditorView : Control
 		var cursor = Document.PrimaryCursorPosition;
 		var cts = _hoverPopupCts = new();
 
-		var hover = await RequestHoverAsync(new() { Line = cursor.Line, Character = cursor.Col }, cts.Token);
+		var response = await RequestHoverAsync(cursor.ToLspPosition(), cts.Token);
 		if (cts.IsCancellationRequested) return;
-		if (string.IsNullOrEmpty(hover))
+		if (response is not { Content.Length: > 0 } hover)
 		{
 			HideHoverPopup();
 			_editorContext.ToastManager.ShowSimpleToast("No hover information");
@@ -376,7 +377,7 @@ internal sealed partial class EditorView : Control
 			return;
 		}
 
-		_hoverScroll.Content = CreateHoverContent(hover);
+		_hoverScroll.Content = CreateHoverContent(hover.Content);
 		_hoverScroll.Offset = default;
 		_hoverPopup.PlacementRect = anchor;
 		_hoverPopup.IsOpen = true;
@@ -1824,37 +1825,26 @@ internal sealed partial class EditorView : Control
 			}
 		}
 
-		var symbol = SymbolRangeAt(point);
-		if (symbol == _hoveredSymbol && hovered.Count == _hoveredDiagnostics.Count && hovered.SequenceEqual(_hoveredDiagnostics, ReferenceEqualityComparer.Instance))
+		//See if hover pos is inside the range,
+		var hoverTarget = pos is not null && IsOverText(pos, point) ? pos.ToLspPosition() : null;
+		var sameTarget = _hoveredRange is { } range ? pos is not null && ContainsPosition(range, pos) : hoverTarget is null;
+		if (sameTarget && hovered.Count == _hoveredDiagnostics.Count && hovered.SequenceEqual(_hoveredDiagnostics, ReferenceEqualityComparer.Instance))
 			return;
 
 		HideTooltip();
-		if (hovered.Count == 0 && symbol is null) return;
+		if (hovered.Count == 0 && hoverTarget is null) return;
 		_hoveredDiagnostics = hovered;
-		_hoveredSymbol = symbol;
+
+		//Set hovered range start and end to hovertarget only, Server might send us the resolved hovered symbol later.
+		_hoveredRange = hoverTarget is null ? null : new() { Start = hoverTarget, End = hoverTarget };
 		_tooltipTimer.Start();
 	}
 
-	private LSPTextRange? SymbolRangeAt(Point point)
+	private bool IsOverText(Coordinate pos, Point point)
 	{
-		if (MousePosToCursor(point) is not { } pos) return null;
-		if (GetCharRect(pos) is not { } rect || !rect.Contains(point)) return null;
-
+		if (GetCharRect(pos) is not { } rect || !rect.Contains(point)) return false;
 		var text = _lineCache.GetOrCreate(pos.Line)?.LogicalText ?? "";
-		if (pos.Col >= text.Length || char.IsWhiteSpace(text[pos.Col])) return null;
-
-		int start = pos.Col;
-		int end = pos.Col + 1;
-		if (LSPClient.IsWordChar(text[start]))
-		{
-			while (start > 0 && LSPClient.IsWordChar(text[start - 1])) start--;
-			while (end < text.Length && LSPClient.IsWordChar(text[end])) end++;
-		}
-		return new()
-		{
-			Start = new() { Line = pos.Line, Character = start },
-			End = new() { Line = pos.Line, Character = end },
-		};
+		return pos.Col < text.Length && !char.IsWhiteSpace(text[pos.Col]);
 	}
 
 	private static bool ContainsPosition(LSPTextRange range, Coordinate pos)

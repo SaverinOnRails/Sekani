@@ -453,7 +453,7 @@ public sealed class LSPClient
 		return ParseLocations(await EnqueueRequestAsync<ReferenceParams, Location[]>(LSPMethod.References, @params, ct));
 	}
 
-	public async Task<string?> HoverAsync(string path, LSPTextPosition position, CancellationToken ct = default)
+	public async Task<HoverResponse?> HoverAsync(string path, LSPTextPosition position, CancellationToken ct = default)
 	{
 		if (!Active || !SupportsHover(path)) return null;
 
@@ -463,7 +463,7 @@ public sealed class LSPClient
 			Position = position,
 		};
 		var hover = await EnqueueRequestAsync<HoverParams, Hover>(LSPMethod.Hover, @params, ct);
-		return hover is null ? null : HoverText(hover.Contents).Trim();
+		return hover is null ? null : new(HoverText(hover.Contents).Trim(), hover.Range);
 	}
 
 	//MarkupContent is the only form that is not deprectated, will leave this in for backwards compatibility

@@ -205,4 +205,8 @@ public static class RangeExtensions
 	{
 		return new(range.Character, range.Line);
 	}
+	public static LSPTextPosition ToLspPosition(this Coordinate pos)
+	{
+		return new() { Character = pos.Col, Line = pos.Line };
+	}
 }

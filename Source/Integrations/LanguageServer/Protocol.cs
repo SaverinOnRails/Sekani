@@ -195,8 +195,11 @@ internal record Hover
 {
 	public required JsonElement Contents { get; set; }
 
-	public LSPTextRange? Range {get;set;}
+	public LSPTextRange? Range { get; set; }
 }
+
+public readonly record struct HoverResponse(string Content, LSPTextRange? Range);
+
 
 internal interface TextDocumentRegsitrationOptions
 {

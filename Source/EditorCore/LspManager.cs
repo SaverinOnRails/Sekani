@@ -218,10 +218,10 @@ public sealed class LspManager
 			? client.FindReferencesAsync(path, position, includeDeclaration, ct)
 			: Task.FromResult<IReadOnlyList<LspLocation>>([]);
 
-	public Task<string?> HoverAsync(string path, LSPTextPosition position, CancellationToken ct = default) =>
+	public Task<HoverResponse?> HoverAsync(string path, LSPTextPosition position, CancellationToken ct = default) =>
 		TryGetClient(path, out var client, out _)
 			? client.HoverAsync(path, position, ct)
-			: Task.FromResult<string?>(null);
+			: Task.FromResult<HoverResponse?>(null);
 
 	public IReadOnlyList<Diagnostic> GetDiagnostics(string path) =>
 		TryGetClient(path, out var client, out var uri) ? client.GetDiagnostics(uri) : [];
@@ -247,7 +247,8 @@ public sealed class LspManager
 		{
 			_toasts.ShowErrorToast("LSP InActive", $"LSP {key.Server} at {key.RootDirectory} is inactive. Please check its config");
 		}
-		else {
+		else
+		{
 			_toasts.ShowSuccessToast("LSP started", $"LSP {key.Server} at {key.RootDirectory} is running");
 		}
 	}
@@ -359,14 +360,14 @@ public static class LspRootFinder
 			if (Exists(dir.FullName, ".git")) { gitRoot = dir.FullName; break; }
 			if (PathComparer.Equals(Path.TrimEndingDirectorySeparator(dir.FullName), home)) break;
 		}
-		
+
 		//Reverse the chain so ancestors closer to home or git root are looked at first
 		chain.Reverse();
 		foreach (var marker in markers)
-			foreach (var dir in chain) 
+			foreach (var dir in chain)
 				if (Exists(dir, marker))
 					return dir;
-			
+
 		return gitRoot ?? start;
 	}
 
