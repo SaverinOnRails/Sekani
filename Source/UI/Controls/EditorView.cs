@@ -291,8 +291,8 @@ internal sealed partial class EditorView : Control
 		var content = new Border { Padding = new Thickness(10, 8, 12, 8), Child = stack };
 		if (diagnostics.Count > 0)
 		{
-			content.BorderBrush = GetDiagnosticBrush(diagnostics.Min(d => d.Severity ?? DiagnosticSeverity.Error));
-			content.BorderThickness = new Thickness(2, 0, 0, 0);
+			// content.BorderBrush = GetDiagnosticBrush(diagnostics.Min(d => d.Severity ?? DiagnosticSeverity.Error));
+			// content.BorderThickness = new Thickness(2, 0, 0, 0);
 		}
 		return content;
 	}
@@ -422,7 +422,10 @@ internal sealed partial class EditorView : Control
 			TextWrapping = TextWrapping.Wrap,
 			Margin = new Thickness(0, 4, 0, 0),
 		};
-		return new StackPanel { Children = { header, message } };
+		var border = new Border() { BorderThickness = new(5,0,0,0) , BorderBrush = GetDiagnosticBrush(diagnostic.Severity), Padding = new(5) };
+		var panel = new StackPanel { Children = { header, message } };
+		border.Child = panel;
+		return border;
 	}
 
 	protected override void OnDataContextChanged(EventArgs e)
