@@ -54,7 +54,7 @@ internal sealed partial class EditorView : Control
 	private static readonly IBrush TooltipSeparator = new SolidColorBrush(Colors.White, 0.06);
 	private const double MutedTextOpacity = 0.6;
 	private IBrush _popupBackground = null!;
-	private double _popupBackgroundOpacity = 0.9;
+	private double _popupBackgroundOpacity = 0.99;
 	private IBrush _popupForeground = null!;
 	private IBrush _menuSelectedBackground = null!;
 	private IBrush _menuSelectedForeground = null!;
@@ -282,11 +282,9 @@ internal sealed partial class EditorView : Control
 
 	private Border CreateTooltipContent(IReadOnlyList<Diagnostic> diagnostics, string? hover)
 	{
-		var stack = new StackPanel();
-		foreach (var diagnostic in diagnostics)
-			AddTooltipEntry(stack, CreateDiagnosticTooltipEntry(diagnostic));
-		if (hover is not null)
-			AddTooltipEntry(stack, new Border { MaxHeight = 320, ClipToBounds = true, Child = CreateHoverContent(hover) });
+		var stack = CreateHoverStack(diagnostics, hover is null
+			? null
+			: new Border { MaxHeight = 320, ClipToBounds = true, Child = CreateHoverContent(hover) });
 
 		var content = new Border { Padding = new Thickness(10, 8, 12, 8), Child = stack };
 		if (diagnostics.Count > 0)
@@ -297,6 +295,16 @@ internal sealed partial class EditorView : Control
 		return content;
 	}
 
+	private StackPanel CreateHoverStack(IReadOnlyList<Diagnostic> diagnostics, Control? hover)
+	{
+		var stack = new StackPanel();
+		foreach (var diagnostic in diagnostics)
+			AddTooltipEntry(stack, CreateDiagnosticTooltipEntry(diagnostic));
+		if (hover is not null)
+			AddTooltipEntry(stack, hover);
+		return stack;
+	}
+
 	private static void AddTooltipEntry(StackPanel stack, Control entry)
 	{
 		if (stack.Children.Count > 0)
@@ -304,7 +312,7 @@ internal sealed partial class EditorView : Control
 		stack.Children.Add(entry);
 	}
 
-	private Control CreateHoverContent(string hover) => new TextBlock
+	private Control CreateHoverContent(string hover) => new SelectableTextBlock
 	{
 		Text = hover,
 		Foreground = _popupForeground,
@@ -363,22 +371,32 @@ internal sealed partial class EditorView : Control
 		var cursor = Document.PrimaryCursorPosition;
 		var cts = _hoverPopupCts = new();
 
+		var diagnostics = DiagnosticsAt(cursor);
+		if (diagnostics.Count > 0) OpenHoverPopup(cursor, diagnostics, null);
+
 		var response = await RequestHoverAsync(cursor.ToLspPosition(), cts.Token);
 		if (cts.IsCancellationRequested) return;
-		if (response is not { Content.Length: > 0 } hover)
+		if (response is { Content.Length: > 0 } hover)
 		{
-			HideHoverPopup();
-			_editorContext.ToastManager.ShowSimpleToast("No hover information");
+			OpenHoverPopup(cursor, diagnostics, hover.Content);
 			return;
 		}
+		if (diagnostics.Count > 0) return;
+
+		HideHoverPopup();
+		_editorContext.ToastManager.ShowSimpleToast("No hover information");
+	}
+
+	private void OpenHoverPopup(Coordinate cursor, IReadOnlyList<Diagnostic> diagnostics, string? hover)
+	{
 		if (GetCharRect(cursor) is not { } anchor)
 		{
 			HideHoverPopup();
 			return;
 		}
 
-		_hoverScroll.Content = CreateHoverContent(hover.Content);
-		_hoverScroll.Offset = default;
+		_hoverScroll.Content = CreateHoverStack(diagnostics, hover is null ? null : CreateHoverContent(hover));
+		if (!_hoverPopup.IsOpen) _hoverScroll.Offset = default;
 		_hoverPopup.PlacementRect = anchor;
 		_hoverPopup.IsOpen = true;
 	}
@@ -394,7 +412,7 @@ internal sealed partial class EditorView : Control
 	{
 		var severity = diagnostic.Severity ?? DiagnosticSeverity.Error;
 		var header = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
-		header.Children.Add(new TextBlock
+		header.Children.Add(new SelectableTextBlock
 		{
 			Text = severity.ToString(),
 			Foreground = GetDiagnosticBrush(severity),
@@ -404,7 +422,7 @@ internal sealed partial class EditorView : Control
 		var origin = string.Join(" ", new[] { diagnostic.Source, diagnostic.Code?.ToString() }.Where(p => !string.IsNullOrEmpty(p)));
 		if (origin.Length > 0)
 		{
-			header.Children.Add(new TextBlock
+			header.Children.Add(new SelectableTextBlock
 			{
 				Text = origin,
 				Foreground = _popupForeground,
@@ -413,7 +431,7 @@ internal sealed partial class EditorView : Control
 				FontSize = 14,
 			});
 		}
-		var message = new TextBlock
+		var message = new SelectableTextBlock
 		{
 			Text = diagnostic.Message,
 			Foreground = _popupForeground,
@@ -1818,15 +1836,7 @@ internal sealed partial class EditorView : Control
 		}
 
 		var pos = MousePosToCursor(point);
-		List<Diagnostic> hovered = [];
-		if (pos is not null)
-		{
-			foreach (var diagnostic in Document.Diagnostics)
-			{
-				if (diagnostic.Severity == DiagnosticSeverity.Hint) continue;
-				if (ContainsPosition(diagnostic.Range, pos)) hovered.Add(diagnostic);
-			}
-		}
+		var hovered = pos is null ? [] : DiagnosticsAt(pos);
 
 		//See if hover pos is inside the range,
 		var hoverTarget = pos is not null && IsOverText(pos, point) ? pos.ToLspPosition() : null;
@@ -1842,6 +1852,9 @@ internal sealed partial class EditorView : Control
 		_hoveredRange = hoverTarget is null ? null : new() { Start = hoverTarget, End = hoverTarget };
 		_tooltipTimer.Start();
 	}
+
+	private List<Diagnostic> DiagnosticsAt(Coordinate pos) =>
+		[.. Document.Diagnostics.Where(d => d.Severity != DiagnosticSeverity.Hint && ContainsPosition(d.Range, pos))];
 
 	private bool IsOverText(Coordinate pos, Point point)
 	{
@@ -2515,6 +2528,7 @@ internal sealed partial class EditorView : Control
 		if (DocumentView is not { RevealCaret: true } view) return;
 		view.RevealCaret = false;
 		Dispatcher.UIThread.Post(() => EnsureCaretVisible(verticalScrollToCenterOfPage: true), DispatcherPriority.Loaded);
+		_shouldDrawCaretFocusBubble = true;
 		HoldCaretAndRedraw();
 	}
 

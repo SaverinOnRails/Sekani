@@ -19,7 +19,6 @@ public sealed class SekaniDocument : IDisposable
 		["{"] = "}",
 		["["] = "]",
 		["\""] = "\"",
-		["'"] = "'",
 	};
 	public Coordinate PrimaryCursorPosition
 	{
@@ -1177,6 +1176,7 @@ public sealed class SekaniDocument : IDisposable
 		}
 	}
 	//Search the whole document for the query
+	//TODO: Insertions should correctly offset the search hits
 	public async Task<(List<SearchHit> Hits, int TargetIndex)> FindInDocumentAsync(
 		string text,
 		int offset)
