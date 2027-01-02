@@ -51,7 +51,7 @@ internal static class TreeSitterLanguageRegistry
 				return null;
 			}
 
-			return new TreeSitterAssets(tsLanguage, highlightQuery, libraryHandle);
+			return new TreeSitterAssets(tsLanguage, highlightQuery, new HighlightPredicates(highlightQuery), libraryHandle);
 		}
 		catch (Exception e)
 		{
@@ -68,6 +68,7 @@ internal static class TreeSitterLanguageRegistry
 internal sealed record TreeSitterAssets(
 	TSLanguage Language,
 	TSQuery HighlightQuery,
+	HighlightPredicates Predicates,
 	nint LibraryHandle);
 
 public record struct SyntaxData(string LibraryPath,

@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.IO.Enumeration;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Sekani.Integrations.TreeSitter;
 using Tomlyn.Model;
 using Tomlyn.Serialization;
@@ -182,6 +183,11 @@ internal sealed class Language
 	public List<string> CommentTokens { get; init; } = [];
 
 	public List<string> LanguageServers { get; init; } = [];
+
+	public bool NameMatches(string name) =>
+		string.Equals(Name, name, StringComparison.OrdinalIgnoreCase) ||
+		FileTypeMatches($"file.{name}") ||
+		(InjectionRegex is { } pattern && Regex.IsMatch(name, $"^(?:{pattern})$", RegexOptions.IgnoreCase));
 
 	public bool FileTypeMatches(string path)
 	{

@@ -387,6 +387,8 @@ public sealed class SekaniDocument : IDisposable
 		return change;
 	}
 
+	public string GetLineText(int line) => _pieceTable.PrintCleanLine(line);
+
 	public string GetBufferText(int offset, int length)
 	{
 		if (length <= 0) return "";

@@ -36,47 +36,52 @@ public interface IEditorContext
     //Does this really belong on the EditorContext?
     public IThemeManager ThemeManager { get; }
 
-    public Jumplist Jumplist { get; } 
+    public Jumplist Jumplist { get; }
 
 }
 
-public interface IInputPromptContext
+
+public interface ISmallInputPromptContext
 {
     public void Commit();
 }
-public interface ISmallInputPromptContext : IInputPromptContext;
 
-public interface IBigInputPromptContext : IInputPromptContext;
+public interface IBigInputPromptContext
+{
+    public void Commit(int index);
+}
 
-public readonly record struct BigInputPromptEntry(int Index, string Label);
+public readonly record struct BigInputPromptListEntry(int ItemIndex, string Label);
 
 public abstract class BigInputPromptListContext : IBigInputPromptContext
 {
-    public abstract IReadOnlyList<BigInputPromptEntry> Entries { get; }
-    public int SelectedIndex { get; set; } = -1;
+    public abstract IReadOnlyList<BigInputPromptListEntry> Entries { get; }
     protected readonly IEditorContext _editorContext;
+    public virtual bool HasPreview { get; } = true;
 
     protected BigInputPromptListContext(IEditorContext context)
     {
         _editorContext = context;
     }
 
-    public abstract void Commit();
+    public virtual FilePreviewTarget? PreviewFor(int index) => null;
+
+    public abstract void Commit(int index);
 }
 
 public abstract class BigInputPromptListContext<T> : BigInputPromptListContext
 {
     public IReadOnlyList<T> Items { get; }
-    public override IReadOnlyList<BigInputPromptEntry> Entries { get; }
+    public override IReadOnlyList<BigInputPromptListEntry> Entries { get; }
 
     protected BigInputPromptListContext(IReadOnlyList<T> items, Func<T, string> label, IEditorContext context)
         : base(context)
     {
         Items = items;
-        Entries = [.. items.Select((item, index) => new BigInputPromptEntry(index, label(item)))];
+        Entries = [.. items.Select((item, index) => new BigInputPromptListEntry(index, label(item)))];
     }
 
-    public T? Selected => SelectedIndex >= 0 && SelectedIndex < Items.Count ? Items[SelectedIndex] : default;
+    // public T? Selected => SelectedIndex >= 0 && SelectedIndex < Items.Count ? Items[SelectedIndex] : default;
 }
 
 public class BigInputPrompBufferPickerContext : BigInputPromptListContext<string>
@@ -84,9 +89,12 @@ public class BigInputPrompBufferPickerContext : BigInputPromptListContext<string
     public BigInputPrompBufferPickerContext(IReadOnlyList<string> openDocuments, IEditorContext context)
         : base(openDocuments, path => path, context) { }
 
-    public override void Commit()
+    public override FilePreviewTarget? PreviewFor(int index) => new FilePreviewTarget(Items[index]);
+
+    public override void Commit(int index)
     {
-        if (Selected is { } path) _editorContext.DocumentManager.OpenDocument(path);
+        var selected = Items[index];
+        if (selected is { } path) _editorContext.DocumentManager.OpenDocument(path);
     }
 }
 
@@ -95,9 +103,12 @@ public class CommandPaletteContext : BigInputPromptListContext<string>
     public CommandPaletteContext(IReadOnlyList<string> commands, IEditorContext context)
         : base(commands, command => command, context) { }
 
-    public override void Commit()
+    public override bool HasPreview { get; } = false;
+
+    public override void Commit(int index)
     {
-        if (Selected is { } command) _editorContext.HandleCommand(command);
+        var selected = Items[index];
+        if (selected is { } command) _editorContext.HandleCommand(command);
     }
 }
 
@@ -112,10 +123,16 @@ public class LocationPickerContext : BigInputPromptListContext<LspLocation>
         return $"{location.Uri.LocalPath}:{start.Line + 1}:{start.Character + 1}";
     }
 
-    public override void Commit()
+    public override FilePreviewTarget? PreviewFor(int index)
     {
-        if (SelectedIndex < 0 || SelectedIndex >= Items.Count) return;
-        var location = Items[SelectedIndex];
+        var location = Items[index];
+        return location.Uri.IsFile ? new FilePreviewTarget(location.Uri.LocalPath, location.Range) : null;
+    }
+
+    public override void Commit(int index)
+    {
+        if (index < 0 || index >= Items.Count) return;
+        var location = Items[index];
         if (!_editorContext.DocumentManager.TryOpenLocation(location.Uri, location.Range))
             _editorContext.ToastManager.ShowWarningToast("Cannot open location", location.Uri.ToString());
     }

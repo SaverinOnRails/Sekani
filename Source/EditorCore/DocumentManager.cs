@@ -32,6 +32,9 @@ public class DocumentManager
 		SetActive(view);
 	}
 
+	public SekaniDocument? FindOpen(string path) =>
+		_documentViews.FirstOrDefault(p => p.Document.FilePath == path)?.Document;
+
 	public void SaveJump()
 	{
 		if (CurrentJump is { } jump) _context.Jumplist.Save(jump);

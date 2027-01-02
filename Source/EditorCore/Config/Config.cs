@@ -78,6 +78,14 @@ public sealed class ConfigManager
 		return LocateSyntaxData(language.Name);
 	}
 
+	internal SyntaxLookup GetSyntaxDataByName(string name)
+	{
+		Console.WriteLine($"getting syntax data for name {name}");
+		var language = _languageConfig.Languages.FirstOrDefault(p => p.NameMatches(name));
+		if (language is null) return new NoLanguage();
+		return LocateSyntaxData(language.Name);
+	}
+
 	internal LanguageServerLaunch? GetLanguageServerFor(string file)
 	{
 		var language = _languageConfig.Languages.FirstOrDefault(p => p.FileTypeMatches(file));

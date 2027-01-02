@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -21,6 +22,9 @@ namespace SekaniUI.Controls;
 public class BigInputPrompt : FocusablePromptControl
 {
 	private ListBox? _fileList;
+	private TextPreview? _preview;
+	private PreviewLoader? _previewLoader;
+	private CancellationTokenSource? _previewCts;
 	private int _filterRequestVersion;
 	private IBrush _menuForeground = null!;
 	private IBrush _menuSelectedBackground = null!;
@@ -41,12 +45,14 @@ public class BigInputPrompt : FocusablePromptControl
 
 	public Control MainContainer()
 	{
-		var wrapperGrid = new Grid() { ColumnDefinitions = new("25*,50*,25*") };
+		var hasPreview = _listContext is { } listContext &&
+			listContext.HasPreview;
+		var wrapperGrid = new Grid() { ColumnDefinitions = new(hasPreview ? "10*,80*,10*" : "25*,50*,25*") };
 
 		var mainGrid = new Grid() { Height = 700, RowDefinitions = new("70, *") };
-		mainGrid.BindThemeBrush(Grid.BackgroundProperty, UiResources.Menu.Background, 0.9);
+		mainGrid.BindThemeBrush(Grid.BackgroundProperty, UiResources.Menu.Background, 0.99);
 		mainGrid.BindThemeBrush(TextElement.ForegroundProperty, UiResources.Menu.Foreground);
-		mainGrid.BackdropEffect = new BlurEffect() { Radius = 30 };
+		// mainGrid.BackdropEffect = new BlurEffect() { Radius = 30 };
 		Grid.SetColumn(mainGrid, 1);
 		wrapperGrid.Children.Add(mainGrid);
 
@@ -60,7 +66,7 @@ public class BigInputPrompt : FocusablePromptControl
 			Background = Brushes.Transparent,
 			VerticalAlignment = VerticalAlignment.Stretch,
 			Focusable = false,
-			ItemTemplate = new FuncDataTemplate<BigInputPromptEntry>((entry, _) => new TextBlock
+			ItemTemplate = new FuncDataTemplate<BigInputPromptListEntry>((entry, _) => new TextBlock
 			{
 				Text = entry.Label,
 				Padding = new Thickness(8, 6),
@@ -102,7 +108,53 @@ public class BigInputPrompt : FocusablePromptControl
 		Grid.SetRow(_fileList, 1);
 		mainGrid.Children.Add(_fileList);
 
+		if (hasPreview) AddPreview(mainGrid, _fileList);
+
 		return wrapperGrid;
+	}
+
+	private void AddPreview(Grid mainGrid, ListBox fileList)
+	{
+		mainGrid.ColumnDefinitions = new("2*,3*");
+		Grid.SetColumnSpan(_textBox!, 2);
+
+		_previewLoader = new PreviewLoader(Context.DocumentManager, Context.ConfigManager);
+		_preview = new TextPreview(Context.ThemeManager as ThemeManager, EditorFont.Resolve(Context.ConfigManager.Ui))
+		{
+			Margin = new Thickness(0, 0, 15, 15),
+		};
+		Grid.SetRow(_preview, 1);
+		Grid.SetColumn(_preview, 1);
+		mainGrid.Children.Add(_preview);
+
+		fileList.SelectionChanged += (_, _) => _ = UpdatePreviewAsync();
+		_ = UpdatePreviewAsync();
+	}
+
+	private async Task UpdatePreviewAsync()
+	{
+		_previewCts?.Cancel();
+		if (_fileList is not { } fileList || _preview is not { } preview || _previewLoader is not { } loader) return;
+
+		if (fileList.SelectedItem is not BigInputPromptListEntry entry)
+		{
+			// Filtering clears the selection before reselecting, keep the old preview to avoid a flash
+			if (fileList.ItemCount == 0) preview.Content = null;
+			return;
+		}
+		if (_listContext?.PreviewFor(entry.ItemIndex) is not { } target)
+		{
+			preview.Content = null;
+			return;
+		}
+
+		var cts = _previewCts = new CancellationTokenSource();
+		try
+		{
+			var content = await loader.LoadAsync(target, cts.Token);
+			if (!cts.IsCancellationRequested) preview.Content = content;
+		}
+		catch (OperationCanceledException) { }
 	}
 
 	private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
@@ -135,10 +187,9 @@ public class BigInputPrompt : FocusablePromptControl
 
 	private void CommitSelection()
 	{
-		if (_fileList?.SelectedItem is BigInputPromptEntry selected && _listContext is { } listContext)
+		if (_fileList?.SelectedItem is BigInputPromptListEntry selected && _listContext is { } listContext)
 		{
-			listContext.SelectedIndex = selected.Index;
-			listContext.Commit();
+			listContext.Commit(selected.ItemIndex);
 		}
 		CloseControl(this);
 	}
@@ -178,14 +229,11 @@ public class BigInputPrompt : FocusablePromptControl
 
 		var requestVersion = ++_filterRequestVersion;
 		var entries = listContext.Entries;
-		if (string.IsNullOrWhiteSpace(query))
-		{
-			fileList.ItemsSource = entries;
-			return;
-		}
-		var filtered = entries
-			.Where(entry => entry.Label.Contains(query, StringComparison.OrdinalIgnoreCase))
-			.ToList();
+		var filtered = string.IsNullOrWhiteSpace(query)
+			? entries
+			: entries
+				.Where(entry => entry.Label.Contains(query, StringComparison.OrdinalIgnoreCase))
+				.ToList();
 		if (requestVersion != _filterRequestVersion ||
 			!ReferenceEquals(_fileList, fileList) ||
 			!ReferenceEquals(_listContext, listContext))
@@ -202,6 +250,11 @@ public class BigInputPrompt : FocusablePromptControl
 	protected override void OnDeactivated()
 	{
 		_filterRequestVersion++;
+		_previewCts?.Cancel();
+		_previewCts = null;
+		_previewLoader?.Dispose();
+		_previewLoader = null;
+		_preview = null;
 		_fileList = null;
 	}
 }

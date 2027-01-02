@@ -38,7 +38,8 @@ internal sealed partial class EditorView : Control
 	private IBrush _secondaryCursorLineBrush = null!;
 	private Typeface _normalLineNumberFontFace = Typeface.Default;
 	private Typeface _focusedLineNumberTypeFace = Typeface.Default;
-	private double _fontSize => Math.Clamp(_ui.FontSize, 6, 72);
+	private EditorFont _editorFont = null!;
+	private double _fontSize => _editorFont.Size;
 	private LineCache _lineCache = null!;
 	private bool HasDocument => DocumentView is not null && _lineCache is not null;
 	private
@@ -80,8 +81,6 @@ internal sealed partial class EditorView : Control
 	private IBrush _diagnosticErrorBrush = null!;
 	private Color _focusBubbleColor = Color.FromRgb(196, 168, 46);
 	private IBrush _primaryCursorBrush = null!;
-	internal const double DimOpacity = 0.6;
-	private static readonly FontFamily BundledNerdFont = new("avares://SekaniUI/Assets/Fonts#JetBrainsMono Nerd Font");
 
 	private double LineNumberSectDisplayWidth =>
 	  _baseLineNumberWidth +
@@ -1108,7 +1107,8 @@ internal sealed partial class EditorView : Control
 	}
 	private void SetEditorMetrics()
 	{
-		_editorFontFace = ApplyConfigFontStyle(ResolveEditorFont().FontFamily);
+		_editorFont = EditorFont.Resolve(_ui, _editorContext?.ToastManager);
+		_editorFontFace = _editorFont.Typeface;
 		_normalLineNumberFontFace = new Typeface(
 		_editorFontFace.FontFamily,
 		_editorFontFace.Style,
@@ -1119,77 +1119,9 @@ internal sealed partial class EditorView : Control
 		_editorFontFace.Style,
 		FontWeight.Bold);
 
-		var text = MeasureText("#", _editorFontFace);
-
-		var charAdvance = (float)text.WidthIncludingTrailingWhitespace;
-		var lineHeight = text.Height * 1.15;
 		var tabSize = 4;
-		_editorMetrics = new(charAdvance, lineHeight, tabSize);
+		_editorMetrics = new(_editorFont.CharAdvance, _editorFont.LineHeight, tabSize);
 	}
-
-	private Typeface ResolveEditorFont()
-	{
-		var bundled = new Typeface(BundledNerdFont);
-		if (string.IsNullOrWhiteSpace(_ui.FontFamily)) return bundled;
-
-		var name = _ui.FontFamily.Trim();
-		if (!FontManager.Current.SystemFonts.Any(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase)))
-		{
-			_editorContext.ToastManager.ShowWarningToast("Font not found", $"Font '{name}' can not be found, falling back to default font.");
-			return bundled;
-		}
-
-		var typeface = new Typeface(name);
-		if (IsMonospaced(typeface)) return typeface;
-
-		_editorContext.ToastManager.ShowWarningToast("Unsupported font", $"Font '{name}' is not monospaced or could not be loaded, falling back to default font.");
-		return bundled;
-	}
-
-	private Typeface ApplyConfigFontStyle(FontFamily family)
-	{
-		var style = FontStyle.Normal;
-		var weight = FontWeight.Normal;
-		foreach (var option in _ui.FontStyle)
-		{
-			switch (option.Trim().ToLowerInvariant())
-			{
-				case "normal" or "regular": break;
-				case "italic": style = FontStyle.Italic; break;
-				case "oblique": style = FontStyle.Oblique; break;
-				case "thin": weight = FontWeight.Thin; break;
-				case "extra-light": weight = FontWeight.ExtraLight; break;
-				case "light": weight = FontWeight.Light; break;
-				case "medium" or "medium-bold": weight = FontWeight.Medium; break;
-				case "semi-bold": weight = FontWeight.SemiBold; break;
-				case "bold": weight = FontWeight.Bold; break;
-				case "extra-bold": weight = FontWeight.ExtraBold; break;
-				case "black": weight = FontWeight.Black; break;
-				default:
-					_editorContext.ToastManager.ShowWarningToast("Invalid font style", $"'{option}' is not a valid font-style. Ignoring option.");
-					break;
-			}
-		}
-		return new Typeface(family, style, weight);
-	}
-
-	private bool IsMonospaced(Typeface typeface)
-	{
-		try
-		{
-			double narrow = MeasureText("i", typeface).Width;
-
-			return Math.Abs(narrow - MeasureText("W", typeface).Width) < 0.01
-				&& Math.Abs(narrow - MeasureText(".", typeface).Width) < 0.01;
-		}
-		catch
-		{
-			return false;
-		}
-	}
-
-	private FormattedText MeasureText(string text, Typeface typeface) =>
-		new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, _fontSize, Brushes.White);
 
 	private double GetDocumentWidthInPixels()
 	{
@@ -2200,15 +2132,7 @@ internal sealed partial class EditorView : Control
 					//This reallocates the formatted text even if only the syntax changed. Rare case but probably could be better.
 					else
 					{
-						ft = new FormattedText(
-						  text.ToString(),
-						  CultureInfo.InvariantCulture,
-						  FlowDirection.LeftToRight,
-						  _editorFontFace,
-						  _fontSize,
-						  _mainTextBrush);
-						if (syntaxLine is not null)
-							ApplySyntax(ft, syntaxLine, lineLayout, visualLine);
+						ft = SyntaxText.Create(lineLayout, visualLine, syntaxLine, _themeManager, _editorFont, _mainTextBrush);
 						lineLayout.VisualLineRenderCache[j] = new RenderedVisualLine(ft, syntaxLine);
 					}
 
@@ -2217,15 +2141,7 @@ internal sealed partial class EditorView : Control
 						decorator.Decorate(i, visualLine, syntaxLine, decorations);
 					if (decorations.Count > 0)
 					{
-						ft = new FormattedText(
-						  text.ToString(),
-						  CultureInfo.InvariantCulture,
-						  FlowDirection.LeftToRight,
-						  _editorFontFace,
-						  _fontSize,
-						  _mainTextBrush);
-						if (syntaxLine is not null)
-							ApplySyntax(ft, syntaxLine, lineLayout, visualLine);
+						ft = SyntaxText.Create(lineLayout, visualLine, syntaxLine, _themeManager, _editorFont, _mainTextBrush);
 						ApplyDecorations(ft, decorations, lineLayout, visualLine);
 					}
 
@@ -2258,14 +2174,14 @@ internal sealed partial class EditorView : Control
 						{
 							foreach (var span in syntaxLine.SpansWithin(visualLine.LogicalOffset, visualLine.LogicalLength))
 							{
-								if (!_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) || SyntaxForeground(paint) is not { } brush) continue;
+								if (!_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) || SyntaxText.Foreground(paint, _mainTextBrush) is not { } brush) continue;
 								for (int c = span.Start; c < span.End; c++)
 									charBrushes[c] = brush;
 							}
 						}
 						foreach (var decoration in decorations)
 						{
-							if (SyntaxForeground(decoration.Paint) is not { } brush) continue;
+							if (SyntaxText.Foreground(decoration.Paint, _mainTextBrush) is not { } brush) continue;
 							for (int c = decoration.Start; c < decoration.End; c++)
 								charBrushes[c] = brush;
 						}
@@ -2316,45 +2232,14 @@ internal sealed partial class EditorView : Control
 
 
 
-	private void ApplySyntax(FormattedText ft, SyntaxLine syntaxLine, LineLayout lineLayout, VisualLine visualLine)
-	{
-		if (_themeManager is null) return;
-		var map = LogicalToVisualMap(lineLayout, visualLine);
-		if (map.IsEmpty) return;
-
-		foreach (var span in syntaxLine.SpansWithin(visualLine.LogicalOffset, visualLine.LogicalLength))
-			if (_themeManager.TryGetSyntaxPaint(span.Capture, out var paint))
-				ApplyPaint(ft, paint, span.Start, span.End, map);
-	}
-
 	private void ApplyDecorations(FormattedText ft, List<LineDecoration> decorations, LineLayout lineLayout, VisualLine visualLine)
 	{
-		var map = LogicalToVisualMap(lineLayout, visualLine);
+		var map = SyntaxText.LogicalToVisualMap(lineLayout, visualLine);
 		if (map.IsEmpty) return;
 
 		foreach (var decoration in decorations)
-			ApplyPaint(ft, decoration.Paint, decoration.Start, decoration.End, map);
+			SyntaxText.ApplyPaint(ft, decoration.Paint, decoration.Start, decoration.End, map, _mainTextBrush);
 	}
-
-	//Returns a span of logical positions in a visual line after expanding tabs to spaces
-	private static ReadOnlySpan<int> LogicalToVisualMap(LineLayout lineLayout, VisualLine visualLine) =>
-		CollectionsMarshal.AsSpan((List<int>)lineLayout.LogicalOffsetToVisualOffsetArena)
-			.Slice(visualLine.ArenaStartIndex, visualLine.ArenaLength);
-
-	private void ApplyPaint(FormattedText ft, SyntaxPaint paint, int start, int end, ReadOnlySpan<int> map)
-	{
-		var visualStart = map[Math.Min(start, map.Length - 1)];
-		var visualEnd = map[Math.Min(end, map.Length - 1)];
-		var length = visualEnd - visualStart;
-		if (length <= 0) return;
-		if (SyntaxForeground(paint) is { } foreground) ft.SetForegroundBrush(foreground, visualStart, length);
-		if (paint.Weight != FontWeight.Normal) ft.SetFontWeight(paint.Weight, visualStart, length);
-		if (paint.Style != FontStyle.Normal) ft.SetFontStyle(paint.Style, visualStart, length);
-		if (paint.Decorations is not null) ft.SetTextDecorations(paint.Decorations, visualStart, length);
-	}
-
-	private IBrush? SyntaxForeground(SyntaxPaint paint) =>
-		paint.Dim ? (paint.Foreground ?? _mainTextBrush).WithOpacity(DimOpacity) : paint.Foreground;
 
 	private Rect? GetCursorRect(Sekani.EditorCore.Range cursor)
 	{
@@ -2967,7 +2852,7 @@ internal sealed partial class EditorView : Control
 		var kind = new TextBlock
 		{
 			Text = CompletionKindIcon(item.Kind),
-			FontFamily = BundledNerdFont,
+			FontFamily = EditorFont.Bundled,
 			FontSize = _fontSize,
 			Width = 28,
 			TextAlignment = TextAlignment.Center,
@@ -3210,7 +3095,7 @@ internal interface ITextDecorator
 // 	public void PrepareForFrame(SekaniDocument document, ThemeManager? themeManager, IBrush defaultForeground, int firstLine, int lastLine)
 // 	{
 // 		_themeManager = themeManager;
-// 		_dimmedDefault = defaultForeground.WithOpacity(EditorView.DimOpacity);
+// 		_dimmedDefault = defaultForeground.WithOpacity(SyntaxText.DimOpacity);
 // 		_ranges.Clear();
 // 		foreach (var diagnostic in document.Diagnostics)
 // 		{
@@ -3242,7 +3127,7 @@ internal interface ITextDecorator
 // 				var s = Math.Max(span.Start, start);
 // 				var e = Math.Min(span.End, end);
 // 				if (e <= s || !_themeManager.TryGetSyntaxPaint(span.Capture, out var paint) || paint.Foreground is null) continue;
-// 				output.Add(new LineDecoration(paint with { Foreground = paint.Foreground.WithOpacity(EditorView.DimOpacity), Dim = false }, s, e));
+// 				output.Add(new LineDecoration(paint with { Foreground = paint.Foreground.WithOpacity(SyntaxText.DimOpacity), Dim = false }, s, e));
 // 			}
 // 		}
 // 	}

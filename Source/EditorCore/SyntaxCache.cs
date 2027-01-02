@@ -4,6 +4,19 @@ namespace Sekani.EditorCore;
 
 public sealed record SyntaxLine(TreeSitterHighlightSpan[] Spans)
 {
+	public static SyntaxLine FromHighlights(List<TreeSitterHighlightSpan> highlights, int start, int end)
+	{
+		var spans = new List<TreeSitterHighlightSpan>();
+		foreach (var span in highlights)
+		{
+			var s = Math.Max(span.Start, start) - start;
+			var e = Math.Min(span.End, end) - start;
+			if (e > s)
+				spans.Add(span with { Start = s, End = e });
+		}
+		return new SyntaxLine([.. spans]);
+	}
+
 	public IEnumerable<TreeSitterHighlightSpan> SpansWithin(int offset, int length)
 	{
 		var end = offset + length;
@@ -47,16 +60,7 @@ public sealed class SyntaxCache : IDisposable
 
 		var start = LineStart(line);
 		var end = LineStart(line + 1);
-		var spans = new List<TreeSitterHighlightSpan>();
-		foreach (var span in _client.GetHighlights(start, end))
-		{
-			var s = Math.Max(span.Start, start) - start;
-			var e = Math.Min(span.End, end) - start;
-			if (e > s)
-				spans.Add(span with { Start = s, End = e });
-		}
-
-		var syntaxLine = new SyntaxLine([.. spans]);
+		var syntaxLine = SyntaxLine.FromHighlights(_client.GetHighlights(start, end), start, end);
 		_cache[line] = syntaxLine;
 		return syntaxLine;
 	}
