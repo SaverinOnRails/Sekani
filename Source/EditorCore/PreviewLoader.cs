@@ -12,7 +12,7 @@ public sealed class PreviewLoader(DocumentManager documents, ConfigManager confi
 
 	// Guards _source: its native tree must not be freed while a background load is reading it
 	private readonly SemaphoreSlim _gate = new(1, 1);
-	private PreviewSource? _source;
+	private RawTextPreviewSource? _source;
 	private string? _sourcePath;
 	private bool _disposed;
 
@@ -27,7 +27,7 @@ public sealed class PreviewLoader(DocumentManager documents, ConfigManager confi
 		try
 		{
 			ObjectDisposedException.ThrowIf(_disposed, this);
-			return await Task.Run(() => LoadFile(target), ct);
+			return await Task.Run(() => LoadFile(target, ct), ct);
 		}
 		finally
 		{
@@ -35,7 +35,7 @@ public sealed class PreviewLoader(DocumentManager documents, ConfigManager confi
 		}
 	}
 
-	private TextPreviewContent LoadFile(FilePreviewTarget target)
+	private TextPreviewContent LoadFile(FilePreviewTarget target, CancellationToken ct)
 	{
 		if (_source is null || _sourcePath != target.Path)
 		{
@@ -63,7 +63,8 @@ public sealed class PreviewLoader(DocumentManager documents, ConfigManager confi
 			if (size <= MaxHighlightedFileSize && config.GetSyntaxDataForLanguage(target.Path) is SyntaxData data)
 				syntaxData = data;
 
-			_source = new PreviewSource(text, syntaxData);
+			ct.ThrowIfCancellationRequested();
+			_source = new RawTextPreviewSource(text, syntaxData);
 			_sourcePath = target.Path;
 		}
 
@@ -87,7 +88,7 @@ public sealed class PreviewLoader(DocumentManager documents, ConfigManager confi
 	}
 }
 
-internal sealed class PreviewSource : IDisposable
+internal sealed class RawTextPreviewSource : IDisposable
 {
 	private readonly string _text;
 	private readonly List<int> _lineStarts = [0];
@@ -95,7 +96,7 @@ internal sealed class PreviewSource : IDisposable
 
 	public int LineCount => _lineStarts.Count;
 
-	public PreviewSource(string text, SyntaxData? syntaxData)
+	public RawTextPreviewSource(string text, SyntaxData? syntaxData)
 	{
 		_text = PieceTable.NormalizeLineEndings(text);
 		for (int i = 0; i < _text.Length; i++)
@@ -112,13 +113,13 @@ internal sealed class PreviewSource : IDisposable
 			? _client.GetHighlights(LineStart(first), LineStart(end))
 			: null;
 
-		var lines = new List<PreviewLine>(end - first);
+		var lines = new List<PreviewLogicalLine>(end - first);
 		for (int line = first; line < end; line++)
 		{
 			var lineStart = LineStart(line);
 			var lineEnd = LineStart(line + 1);
 			var syntax = highlights is null ? null : SyntaxLine.FromHighlights(highlights, lineStart, lineEnd);
-			lines.Add(PreviewLine.Create(_text[lineStart..lineEnd], syntax));
+			lines.Add(PreviewLogicalLine.Create(_text[lineStart..lineEnd], syntax));
 		}
 		return new(lines, first, focus);
 	}
