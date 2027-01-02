@@ -29,15 +29,6 @@ public sealed record TextPreviewContent(
 
 	public static TextPreviewContent Message(string text) => new([PreviewLine.Create(text, null)]);
 
-	public static TextPreviewContent FromText(string text, string? language, ConfigManager config)
-	{
-		SyntaxData? syntaxData = null;
-		if (language is not null && config.GetSyntaxDataByName(language) is SyntaxData data)
-			syntaxData = data;
-
-		using var source = new PreviewSource(text, syntaxData);
-		return source.Slice(0, source.LineCount, null);
-	}
 
 	public static TextPreviewContent FromDocument(SekaniDocument document, LSPTextRange? focus)
 	{

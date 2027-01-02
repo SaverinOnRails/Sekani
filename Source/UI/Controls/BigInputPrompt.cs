@@ -47,10 +47,11 @@ public class BigInputPrompt : FocusablePromptControl
 	{
 		var hasPreview = _listContext is { } listContext &&
 			listContext.HasPreview;
-		var wrapperGrid = new Grid() { ColumnDefinitions = new(hasPreview ? "10*,80*,10*" : "25*,50*,25*") };
 
+		//Left and right are just empty spaces
+		var wrapperGrid = new Grid() { ColumnDefinitions = new(hasPreview ? "10*,80*,10*" : "25*,50*,25*") };
 		var mainGrid = new Grid() { Height = 700, RowDefinitions = new("70, *") };
-		mainGrid.BindThemeBrush(Grid.BackgroundProperty, UiResources.Menu.Background, 0.99);
+		mainGrid.BindThemeBrush(Grid.BackgroundProperty, UiResources.Menu.Background);
 		mainGrid.BindThemeBrush(TextElement.ForegroundProperty, UiResources.Menu.Foreground);
 		// mainGrid.BackdropEffect = new BlurEffect() { Radius = 30 };
 		Grid.SetColumn(mainGrid, 1);
@@ -116,16 +117,21 @@ public class BigInputPrompt : FocusablePromptControl
 	private void AddPreview(Grid mainGrid, ListBox fileList)
 	{
 		mainGrid.ColumnDefinitions = new("2*,3*");
-		Grid.SetColumnSpan(_textBox!, 2);
-
 		_previewLoader = new PreviewLoader(Context.DocumentManager, Context.ConfigManager);
 		_preview = new TextPreview(Context.ThemeManager as ThemeManager, EditorFont.Resolve(Context.ConfigManager.Ui))
 		{
 			Margin = new Thickness(0, 0, 15, 15),
 		};
-		Grid.SetRow(_preview, 1);
-		Grid.SetColumn(_preview, 1);
-		mainGrid.Children.Add(_preview);
+
+		//PreviewBorder
+		Border previewBorder = new() { Padding = new(15), BorderThickness = new(1), Margin = new(5) };
+		previewBorder.Child = _preview;
+		previewBorder.BindThemeBrush(Border.BorderBrushProperty, UiResources.Editor.FocusBubble, 0.5);
+		previewBorder.BindThemeBrush(Border.BackgroundProperty, UiResources.Window.Background);
+		Grid.SetRow(_preview, 0);
+		Grid.SetRowSpan(previewBorder, 2);
+		Grid.SetColumn(previewBorder, 1);
+		mainGrid.Children.Add(previewBorder);
 
 		fileList.SelectionChanged += (_, _) => _ = UpdatePreviewAsync();
 		_ = UpdatePreviewAsync();

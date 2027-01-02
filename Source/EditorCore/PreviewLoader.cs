@@ -16,12 +16,13 @@ public sealed class PreviewLoader(DocumentManager documents, ConfigManager confi
 	private string? _sourcePath;
 	private bool _disposed;
 
-	// Call on the UI thread, an open document is read directly
 	public async Task<TextPreviewContent> LoadAsync(FilePreviewTarget target, CancellationToken ct)
 	{
+		//Check if target is an already open buffer
 		if (documents.FindOpen(target.Path) is { } document)
 			return TextPreviewContent.FromDocument(document, target.Focus);
 
+		//Load the file off the UI thread
 		await _gate.WaitAsync(ct);
 		try
 		{
